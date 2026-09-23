@@ -1,0 +1,324 @@
+package com.gymfiik.app.repository
+
+import androidx.room.withTransaction
+import com.gymfiik.app.data.local.AppDatabase
+import com.gymfiik.app.data.local.dao.WorkoutSessionDao
+import com.gymfiik.app.data.local.dao.WorkoutTemplateDao
+import com.gymfiik.app.data.local.mappers.toDomain
+import com.gymfiik.app.data.local.mappers.toEntity
+import com.gymfiik.app.domain.model.WorkoutSession
+import com.gymfiik.app.domain.model.WorkoutSessionExercise
+import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.domain.model.WorkoutTemplateExercise
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/**
+ * Repository for workout templates (fichas) and workout sessions —
+ * the single Room access point used by the ficha, session and history
+ * ViewModels.
+ *
+ * History preservation rules (spec + design):
+ * - Templates are never physically deleted. Archiving
+ *   ([archiveTemplate]) and reactivating ([reactivateTemplate]) only
+ *   flip the `active` flag, so sessions started from a ficha keep a
+ *   valid reference; the database additionally blocks the delete via
+ *   its foreign keys. No hard-delete method is exposed.
+ * - Starting a session copies the ficha's exercise list into the
+ *   session ([startSession]), so editing or reordering the ficha
+ *   later never rewrites the recorded history.
+ * - Sessions and logged sets are append-only: there is no update or
+ *   delete flow for recorded sets or finished sessions.
+ *
+ * ViewModels still validate input for immediate UX feedback; this
+ * repository re-checks the spec rules as the last line of defense
+ * before persisting, throwing [IllegalArgumentException] with a
+ * user-presentable Portuguese message.
+ *
+ * @param database Used for `withTransaction` so multi-row writes
+ * (template creation/replacement, session start, set logging) are
+ * atomic.
+ */
+class WorkoutRepository(
+    private val templateDao: WorkoutTemplateDao,
+    private val sessionDao: WorkoutSessionDao,
+    private val database: AppDatabase
+) {
+
+    // ------------------------------------------------------------------
+    // Templates (fichas)
+    // ------------------------------------------------------------------
+
+    /** Observes the fichas available for workouts, ordered by name. */
+    fun observeActiveTemplates(): Flow<List<WorkoutTemplate>> =
+        templateDao.observeActiveTemplates().map { list -> list.map { it.toDomain() } }
+
+    /** Observes every ficha, including archived ones (for reactivation). */
+    fun observeAllTemplates(): Flow<List<WorkoutTemplate>> =
+        templateDao.observeAllTemplates().map { list -> list.map { it.toDomain() } }
+
+    /** Returns one ficha by id, or null when it does not exist. */
+    suspend fun getTemplateById(id: Long): WorkoutTemplate? =
+        templateDao.getTemplateById(id)?.toDomain()
+
+    /** Returns the ordered exercise lines of a ficha. */
+    suspend fun getTemplateExercises(templateId: Long): List<WorkoutTemplateExercise> =
+        templateDao.getTemplateExercises(templateId).map { it.toDomain() }
+
+    /**
+     * Creates a ficha with its ordered exercise list and returns the
+     * new template id. Exercise order is normalized to `0..n-1`
+     * (unique and stable).
+     *
+     * @throws IllegalArgumentException when the name is blank or the
+     * list is empty (spec: "nome obrigatório", "pelo menos 1
+     * exercício").
+     */
+    suspend fun createTemplate(
+        template: WorkoutTemplate,
+        exercises: List<WorkoutTemplateExercise>
+    ): Long {
+        require(template.name.isNotBlank()) { "Nome da ficha é obrigatório" }
+        require(exercises.isNotEmpty()) { "A ficha precisa de pelo menos um exercício" }
+
+        val now = System.currentTimeMillis()
+        return database.withTransaction {
+            val templateId = templateDao.insertTemplate(
+                template
+                    .copy(id = 0, createdAt = now, updatedAt = now)
+                    .toEntity()
+            )
+            insertOrderedExercises(templateId, exercises)
+            templateId
+        }
+    }
+
+    /**
+     * Updates a ficha (name/notes). `updatedAt` is bumped to now;
+     * `createdAt` is preserved. To flip the active state prefer the
+     * dedicated [archiveTemplate]/[reactivateTemplate] flows.
+     *
+     * @throws IllegalArgumentException when the name is blank or the
+     * ficha does not exist.
+     */
+    suspend fun updateTemplate(template: WorkoutTemplate) {
+        require(template.name.isNotBlank()) { "Nome da ficha é obrigatório" }
+        require(template.id != 0L) { "Ficha sem id não pode ser atualizada" }
+        requireNotNull(templateDao.getTemplateById(template.id)) {
+            "Ficha ${template.id} não encontrada"
+        }
+        templateDao.updateTemplate(
+            template
+                .copy(updatedAt = System.currentTimeMillis())
+                .toEntity()
+        )
+    }
+
+    /**
+     * Archive flow (soft delete): hides the ficha from the active
+     * list while every session recorded from it stays intact.
+     *
+     * @throws IllegalArgumentException when the ficha does not exist.
+     */
+    suspend fun archiveTemplate(templateId: Long): Unit =
+        setTemplateActive(templateId, active = false)
+
+    /** Reactivation flow: makes an archived ficha active again. */
+    suspend fun reactivateTemplate(templateId: Long): Unit =
+        setTemplateActive(templateId, active = true)
+
+    private suspend fun setTemplateActive(templateId: Long, active: Boolean) {
+        val existing = requireNotNull(templateDao.getTemplateById(templateId)) {
+            "Ficha $templateId não encontrada"
+        }
+        templateDao.updateTemplate(
+            existing.copy(active = active, updatedAt = System.currentTimeMillis())
+        )
+    }
+
+    /**
+     * Atomically replaces the whole ordered exercise list of a ficha.
+     * This single primitive covers adding, removing and reordering
+     * exercises, and editing targets (séries/reps/descanso) and
+     * per-exercise notes: the caller builds the final list and saves
+     * it once. Order is normalized to `0..n-1` (unique and stable) and
+     * ids are regenerated (nothing references template exercise rows,
+     * so reinserting is history-safe).
+     *
+     * @throws IllegalArgumentException when the list is empty or the
+     * ficha does not exist.
+     */
+    suspend fun replaceTemplateExercises(
+        templateId: Long,
+        exercises: List<WorkoutTemplateExercise>
+    ) {
+        require(templateId != 0L) { "Ficha inválida" }
+        require(exercises.isNotEmpty()) { "A ficha precisa de pelo menos um exercício" }
+
+        database.withTransaction {
+            requireNotNull(templateDao.getTemplateById(templateId)) {
+                "Ficha $templateId não encontrada"
+            }
+            templateDao
+                .getTemplateExercises(templateId)
+                .forEach { templateDao.deleteTemplateExercise(it) }
+            insertOrderedExercises(templateId, exercises)
+        }
+    }
+
+    /**
+     * Removes a single exercise line from a ficha. Recorded sessions
+     * are untouched (their exercises are copies made at session start).
+     *
+     * @throws IllegalArgumentException when the line is not found in
+     * the given ficha.
+     */
+    suspend fun removeTemplateExercise(templateId: Long, templateExerciseId: Long) {
+        val existing = templateDao
+            .getTemplateExercises(templateId)
+            .firstOrNull { it.id == templateExerciseId }
+        requireNotNull(existing) {
+            "Exercício $templateExerciseId não encontrado na ficha $templateId"
+        }
+        templateDao.deleteTemplateExercise(existing)
+    }
+
+    private suspend fun insertOrderedExercises(
+        templateId: Long,
+        exercises: List<WorkoutTemplateExercise>
+    ) {
+        exercises.forEachIndexed { index, exercise ->
+            templateDao.insertTemplateExercise(
+                exercise
+                    .copy(id = 0, templateId = templateId, orderIndex = index)
+                    .toEntity()
+            )
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Sessions (treinos) and history
+    // ------------------------------------------------------------------
+
+    /** Observes all sessions, most recent first. */
+    fun observeSessions(): Flow<List<WorkoutSession>> =
+        sessionDao.observeSessions().map { list -> list.map { it.toDomain() } }
+
+    /** Returns one session by id, or null when it does not exist. */
+    suspend fun getSessionById(id: Long): WorkoutSession? =
+        sessionDao.getSessionById(id)?.toDomain()
+
+    /** Returns the exercises executed in a session, in template order. */
+    suspend fun getSessionExercises(sessionId: Long): List<WorkoutSessionExercise> =
+        sessionDao.getSessionExercises(sessionId).map { it.toDomain() }
+
+    /** Returns the logged sets of one session exercise, by set number. */
+    suspend fun getSetsForSessionExercise(sessionExerciseId: Long): List<WorkoutSet> =
+        sessionDao.getSetsForSessionExercise(sessionExerciseId).map { it.toDomain() }
+
+    /**
+     * Starts a workout session and returns the new session id.
+     *
+     * When [templateId] points to a ficha, its exercises are copied
+     * into the session in template order — the executed list stays
+     * stable even if the ficha is edited later. Only active fichas can
+     * start a session (the archived ones must be reactivated first).
+     * A null [templateId] starts a free/ad-hoc session with no
+     * pre-populated exercises.
+     *
+     * @throws IllegalArgumentException when the ficha does not exist,
+     * is archived, or has no exercises.
+     */
+    suspend fun startSession(templateId: Long?, notes: String? = null): Long {
+        val template = templateId?.let { id ->
+            val found = requireNotNull(templateDao.getTemplateById(id)) {
+                "Ficha $id não encontrada"
+            }
+            require(found.active) { "Ficha ${found.name} está arquivada" }
+            found
+        }
+
+        return database.withTransaction {
+            val sessionId = sessionDao.insertSession(
+                WorkoutSession(templateId = template?.id, notes = notes).toEntity()
+            )
+            if (template != null) {
+                val templateExercises = templateDao.getTemplateExercises(template.id)
+                require(templateExercises.isNotEmpty()) {
+                    "Ficha ${template.name} não tem exercícios"
+                }
+                templateExercises.forEach { templateExercise ->
+                    sessionDao.insertSessionExercise(
+                        WorkoutSessionExercise(
+                            sessionId = sessionId,
+                            exerciseId = templateExercise.exerciseId,
+                            orderIndex = templateExercise.orderIndex
+                        ).toEntity()
+                    )
+                }
+            }
+            sessionId
+        }
+    }
+
+    /**
+     * Logs a set (série) for a session exercise and returns it with
+     * the persisted id. [WorkoutSet.setNumber] is assigned
+     * automatically as the next sequential number, so numbering stays
+     * gap-free even after concurrent UI actions.
+     *
+     * @throws IllegalArgumentException when reps is not positive,
+     * weight is negative, or [rpe] is outside `1..10`
+     * (spec: "campos numéricos inválidos").
+     */
+    suspend fun logSet(
+        sessionExerciseId: Long,
+        reps: Int,
+        weightKg: Double,
+        rpe: Double? = null,
+        notes: String? = null
+    ): WorkoutSet {
+        require(reps > 0) { "Repetições devem ser maiores que zero" }
+        require(weightKg >= 0.0) { "Carga não pode ser negativa" }
+        rpe?.let { require(it in 1.0..10.0) { "RPE deve estar entre 1 e 10" } }
+
+        return database.withTransaction {
+            val setNumber = sessionDao
+                .getSetsForSessionExercise(sessionExerciseId)
+                .size + 1
+            val set = WorkoutSet(
+                sessionExerciseId = sessionExerciseId,
+                setNumber = setNumber,
+                reps = reps,
+                weightKg = weightKg,
+                rpe = rpe,
+                notes = notes
+            )
+            val id = sessionDao.insertSet(set.toEntity())
+            set.copy(id = id)
+        }
+    }
+
+    /**
+     * Finishes a session. `finishedAt` is set only on the first
+     * finish, so re-finishing never rewrites history; when [notes] is
+     * provided it replaces the session notes, otherwise the existing
+     * notes are kept.
+     *
+     * @throws IllegalArgumentException when the session does not exist.
+     */
+    suspend fun finishSession(sessionId: Long, notes: String? = null) {
+        val existing = requireNotNull(sessionDao.getSessionById(sessionId)) {
+            "Sessão $sessionId não encontrada"
+        }
+        if (existing.finishedAt == null || notes != null) {
+            sessionDao.updateSession(
+                existing.copy(
+                    finishedAt = existing.finishedAt ?: System.currentTimeMillis(),
+                    notes = notes ?: existing.notes
+                )
+            )
+        }
+    }
+}

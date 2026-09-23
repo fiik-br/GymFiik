@@ -14,6 +14,23 @@ interface WorkoutTemplateDao {
     @Query("SELECT * FROM workout_templates WHERE active = 1 ORDER BY name")
     fun observeActiveTemplates(): Flow<List<WorkoutTemplateEntity>>
 
+    /**
+     * All templates, including archived ones. Added in Task 5: the
+     * "arquivar/reativar ficha" flow needs to list archived templates
+     * before it can reactivate them.
+     */
+    @Query("SELECT * FROM workout_templates ORDER BY name")
+    fun observeAllTemplates(): Flow<List<WorkoutTemplateEntity>>
+
+    /**
+     * Added in Task 5: archive/reactivate and edit flows read the row
+     * first (to flip [WorkoutTemplateEntity.active] with a full-row
+     * `@Update` without losing fields), so a suspend get-by-id is the
+     * missing read primitive.
+     */
+    @Query("SELECT * FROM workout_templates WHERE id = :id")
+    suspend fun getTemplateById(id: Long): WorkoutTemplateEntity?
+
     @Query("SELECT * FROM workout_template_exercises WHERE templateId = :templateId ORDER BY orderIndex")
     suspend fun getTemplateExercises(templateId: Long): List<WorkoutTemplateExerciseEntity>
 

@@ -1,0 +1,19 @@
+package com.gymfiik.app.domain.model
+
+/**
+ * Domain view of a logged set (série) inside a session exercise,
+ * mirroring the spec's `WorkoutSet` model.
+ *
+ * Reps and weight are always recorded when logging a set;
+ * [rpe] (esforço percebido, 1–10) and [notes] are optional.
+ */
+data class WorkoutSet(
+    val id: Long = 0,
+    val sessionExerciseId: Long = 0,
+    val setNumber: Int,
+    val reps: Int,
+    val weightKg: Double,
+    val rpe: Double? = null,
+    val notes: String? = null,
+    val completedAt: Long = System.currentTimeMillis()
+)
