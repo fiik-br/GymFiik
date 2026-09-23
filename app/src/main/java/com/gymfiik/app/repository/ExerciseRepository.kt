@@ -1,12 +1,35 @@
 package com.gymfiik.app.repository
 
 import com.gymfiik.app.data.local.dao.ExerciseDao
+import com.gymfiik.app.data.local.entities.ExerciseEntity
 import com.gymfiik.app.data.local.mappers.toDomain
 import com.gymfiik.app.data.local.mappers.toEntity
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.validateExerciseInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+
+/**
+ * Merges an incoming exercise edit into the persisted row: catalog
+ * fields (name, muscle group, equipment, notes, photo) come from the
+ * caller, while identity and lifecycle (`createdAt`, `active`) are
+ * preserved from [existing]. A caller that constructs a domain object
+ * without loading it first (defaults: `active = true`,
+ * `createdAt = now`) can therefore neither falsify the creation date
+ * nor silently reactivate a deactivated exercise — activation
+ * changes go through
+ * [ExerciseRepository.setExerciseActive]/[ExerciseRepository.deactivateExercise].
+ */
+internal fun mergeExerciseUpdate(
+    existing: ExerciseEntity,
+    incoming: Exercise
+): ExerciseEntity = existing.copy(
+    name = incoming.name,
+    primaryMuscleGroup = incoming.primaryMuscleGroup,
+    equipment = incoming.equipment,
+    notes = incoming.notes,
+    photoUri = incoming.photoUri
+)
 
 /**
  * Repository for the exercise catalog — the single Room access point
@@ -37,6 +60,12 @@ class ExerciseRepository(private val dao: ExerciseDao) {
      * Inserts a new exercise when [Exercise.id] is `0`, otherwise
      * updates the existing row. Returns the persisted id.
      *
+     * On update, the stored `createdAt` and `active` values are
+     * preserved from the persisted row (see [mergeExerciseUpdate]), so
+     * an edit can never falsify the creation date or silently
+     * reactivate a deactivated exercise; changing the active state is
+     * only possible through [setExerciseActive].
+     *
      * @throws IllegalArgumentException when the name is blank
      * (spec: "nome obrigatório") or when updating an id that does not
      * exist.
@@ -48,10 +77,10 @@ class ExerciseRepository(private val dao: ExerciseDao) {
         return if (exercise.id == 0L) {
             dao.insert(exercise.toEntity())
         } else {
-            require(dao.getById(exercise.id) != null) {
+            val existing = requireNotNull(dao.getById(exercise.id)) {
                 "Exercício ${exercise.id} não encontrado"
             }
-            dao.update(exercise.toEntity())
+            dao.update(mergeExerciseUpdate(existing, exercise))
             exercise.id
         }
     }

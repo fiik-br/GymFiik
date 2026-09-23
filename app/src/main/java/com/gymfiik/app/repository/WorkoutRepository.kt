@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.data.local.dao.WorkoutSessionDao
 import com.gymfiik.app.data.local.dao.WorkoutTemplateDao
+import com.gymfiik.app.data.local.entities.WorkoutTemplateEntity
 import com.gymfiik.app.data.local.mappers.toDomain
 import com.gymfiik.app.data.local.mappers.toEntity
 import com.gymfiik.app.domain.model.WorkoutSession
@@ -13,6 +14,27 @@ import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+
+/**
+ * Merges an incoming ficha edit into the persisted row: editable
+ * fields (name, notes) come from the caller, while identity and
+ * lifecycle (`createdAt`, `active`) are preserved from [existing]. A
+ * caller that constructs a domain object without loading it first
+ * (defaults: `active = true`, `createdAt = now`) can therefore
+ * neither falsify the creation date nor silently reactivate an
+ * archived ficha — flipping the active state is only possible through
+ * [WorkoutRepository.archiveTemplate]/[WorkoutRepository.reactivateTemplate].
+ * `updatedAt` is set to the provided edit moment.
+ */
+internal fun mergeTemplateUpdate(
+    existing: WorkoutTemplateEntity,
+    incoming: WorkoutTemplate,
+    updatedAt: Long
+): WorkoutTemplateEntity = existing.copy(
+    name = incoming.name,
+    notes = incoming.notes,
+    updatedAt = updatedAt
+)
 
 /**
  * Repository for workout templates (fichas) and workout sessions —
@@ -95,9 +117,13 @@ class WorkoutRepository(
     }
 
     /**
-     * Updates a ficha (name/notes). `updatedAt` is bumped to now;
-     * `createdAt` is preserved. To flip the active state prefer the
-     * dedicated [archiveTemplate]/[reactivateTemplate] flows.
+     * Updates a ficha (name/notes). The stored `createdAt` and
+     * `active` are preserved from the persisted row (see
+     * [mergeTemplateUpdate]), so an edit can never falsify the
+     * creation date or silently reactivate an archived ficha;
+     * `updatedAt` is bumped to now. Flipping the active state is only
+     * possible through the dedicated [archiveTemplate]/
+     * [reactivateTemplate] flows.
      *
      * @throws IllegalArgumentException when the name is blank or the
      * ficha does not exist.
@@ -105,13 +131,11 @@ class WorkoutRepository(
     suspend fun updateTemplate(template: WorkoutTemplate) {
         require(template.name.isNotBlank()) { "Nome da ficha é obrigatório" }
         require(template.id != 0L) { "Ficha sem id não pode ser atualizada" }
-        requireNotNull(templateDao.getTemplateById(template.id)) {
+        val existing = requireNotNull(templateDao.getTemplateById(template.id)) {
             "Ficha ${template.id} não encontrada"
         }
         templateDao.updateTemplate(
-            template
-                .copy(updatedAt = System.currentTimeMillis())
-                .toEntity()
+            mergeTemplateUpdate(existing, template, updatedAt = System.currentTimeMillis())
         )
     }
 
