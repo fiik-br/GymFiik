@@ -189,11 +189,13 @@ include(":app")
 `build.gradle.kts`
 ```kotlin
 plugins {
-    id("com.android.application") version "8.13.0" apply false
-    kotlin("android") version "2.2.20" apply false
-    kotlin("plugin.compose") version "2.2.20" apply false
+    id("com.android.application") version "9.4.1" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.2.10" apply false
+    id("com.google.devtools.ksp") version "2.3.12" apply false
 }
 ```
+
+Nota de execução da Task 2: o ambiente usa Java 27, o que exige Gradle >= 9.8.0 e AGP 9.x. Por isso, o plano executado deve usar AGP 9.4.1, Kotlin embutido do AGP e KSP em vez de kapt.
 
 `gradle.properties`
 ```properties
@@ -207,8 +209,8 @@ android.nonTransitiveRClass=true
 ```kotlin
 plugins {
     id("com.android.application")
-    kotlin("android")
-    kotlin("plugin.compose")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -222,6 +224,10 @@ android {
         versionCode = 1
         versionName = "0.1.0"
     }
+
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {
@@ -233,7 +239,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.2")
     implementation("androidx.room:room-runtime:2.8.0")
     implementation("androidx.room:room-ktx:2.8.0")
-    kapt("androidx.room:room-compiler:2.8.0")
+    ksp("androidx.room:room-compiler:2.8.0")
     testImplementation("junit:junit:4.13.2")
 }
 ```
