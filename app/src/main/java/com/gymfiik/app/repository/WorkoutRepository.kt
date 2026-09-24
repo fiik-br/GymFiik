@@ -5,6 +5,7 @@ import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.data.local.dao.WorkoutSessionDao
 import com.gymfiik.app.data.local.dao.WorkoutTemplateDao
 import com.gymfiik.app.data.local.entities.WorkoutTemplateEntity
+import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
 import com.gymfiik.app.data.local.mappers.toDomain
 import com.gymfiik.app.data.local.mappers.toEntity
 import com.gymfiik.app.domain.model.WorkoutSession
@@ -12,6 +13,7 @@ import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
+import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -35,6 +37,52 @@ internal fun mergeTemplateUpdate(
     notes = incoming.notes,
     updatedAt = updatedAt
 )
+
+/**
+ * Merges an incoming targeted edit of one ficha exercise line into
+ * the persisted row (Task 4 review follow-up): target fields
+ * (séries/reps/descanso) and notes come from the caller, while
+ * identity, ficha membership and the stable order (`id`,
+ * `templateId`, `orderIndex`) are preserved from [existing] — a
+ * targeted edit can therefore never move a line or smuggle it into
+ * another ficha. Reordering has its own primitive
+ * ([WorkoutRepository.moveTemplateExercise]).
+ */
+internal fun mergeTemplateExerciseUpdate(
+    existing: WorkoutTemplateExerciseEntity,
+    incoming: WorkoutTemplateExercise
+): WorkoutTemplateExerciseEntity = existing.copy(
+    exerciseId = incoming.exerciseId,
+    targetSets = incoming.targetSets,
+    targetRepsMin = incoming.targetRepsMin,
+    targetRepsMax = incoming.targetRepsMax,
+    restSeconds = incoming.restSeconds,
+    notes = incoming.notes
+)
+
+/**
+ * Pure reorder behind [WorkoutRepository.moveTemplateExercise]:
+ * removes the line with [templateExerciseId] from its current
+ * position, reinserts it at [toPosition] (clamped to the list) and
+ * renumbers every line back to a unique, stable `0..n-1` sequence.
+ * Lines whose `orderIndex` did not change are returned as the exact
+ * same instances so the caller can skip needless writes.
+ */
+internal fun reorderTemplateExerciseLines(
+    lines: List<WorkoutTemplateExerciseEntity>,
+    templateExerciseId: Long,
+    toPosition: Int
+): List<WorkoutTemplateExerciseEntity> {
+    val fromIndex = lines.indexOfFirst { it.id == templateExerciseId }
+    if (fromIndex == -1) return lines
+    val targetIndex = toPosition.coerceIn(0, lines.size - 1)
+    if (fromIndex == targetIndex) return lines
+    val reordered = lines.toMutableList()
+    reordered.add(targetIndex, reordered.removeAt(fromIndex))
+    return reordered.mapIndexed { index, line ->
+        if (line.orderIndex == index) line else line.copy(orderIndex = index)
+    }
+}
 
 /**
  * Repository for workout templates (fichas) and workout sessions —
@@ -103,6 +151,7 @@ class WorkoutRepository(
     ): Long {
         require(template.name.isNotBlank()) { "Nome da ficha é obrigatório" }
         require(exercises.isNotEmpty()) { "A ficha precisa de pelo menos um exercício" }
+        exercises.forEach { requireValidTargets(it) }
 
         val now = System.currentTimeMillis()
         return database.withTransaction {
@@ -179,6 +228,7 @@ class WorkoutRepository(
     ) {
         require(templateId != 0L) { "Ficha inválida" }
         require(exercises.isNotEmpty()) { "A ficha precisa de pelo menos um exercício" }
+        exercises.forEach { requireValidTargets(it) }
 
         database.withTransaction {
             requireNotNull(templateDao.getTemplateById(templateId)) {
@@ -206,6 +256,95 @@ class WorkoutRepository(
             "Exercício $templateExerciseId não encontrado na ficha $templateId"
         }
         templateDao.deleteTemplateExercise(existing)
+    }
+
+    /**
+     * Targeted, in-place update of a single exercise line of a ficha
+     * (Task 4 review follow-up): edits targets (séries/reps/descanso)
+     * and notes without delete+reinsert. Identity, ficha membership
+     * and order are preserved (see [mergeTemplateExerciseUpdate]) and
+     * the ficha's `updatedAt` is bumped. Recorded sessions keep their
+     * own copies, so history is untouched.
+     *
+     * @throws IllegalArgumentException when the line does not belong
+     * to the given ficha or the targets are invalid.
+     */
+    suspend fun updateTemplateExercise(
+        templateId: Long,
+        templateExercise: WorkoutTemplateExercise
+    ) {
+        require(templateId != 0L) { "Ficha inválida" }
+        require(templateExercise.id != 0L) { "Exercício da ficha sem id não pode ser atualizado" }
+        requireValidTargets(templateExercise)
+
+        database.withTransaction {
+            val existing = templateDao
+                .getTemplateExerciseById(templateExercise.id)
+                ?.takeIf { it.templateId == templateId }
+            requireNotNull(existing) {
+                "Exercício ${templateExercise.id} não encontrado na ficha $templateId"
+            }
+            templateDao.updateTemplateExercise(
+                mergeTemplateExerciseUpdate(existing, templateExercise)
+            )
+            touchTemplate(templateId)
+        }
+    }
+
+    /**
+     * Targeted reorder (Task 4 review follow-up): moves one exercise
+     * line to a new position, rewriting the `orderIndex` of the
+     * affected rows in place with the DAO update primitive — no
+     * delete+reinsert. Order is renormalized to a unique, stable
+     * `0..n-1` sequence and the ficha's `updatedAt` is bumped.
+     *
+     * @throws IllegalArgumentException when the ficha has no
+     * exercises or the line does not belong to it.
+     */
+    suspend fun moveTemplateExercise(
+        templateId: Long,
+        templateExerciseId: Long,
+        toPosition: Int
+    ) {
+        require(templateId != 0L) { "Ficha inválida" }
+        require(templateExerciseId != 0L) { "Exercício da ficha inválido" }
+
+        database.withTransaction {
+            val lines = templateDao.getTemplateExercises(templateId)
+            require(lines.isNotEmpty()) { "Ficha $templateId não tem exercícios" }
+            require(lines.any { it.id == templateExerciseId }) {
+                "Exercício $templateExerciseId não encontrado na ficha $templateId"
+            }
+            val oldOrder = lines.associateBy { it.id }
+            reorderTemplateExerciseLines(lines, templateExerciseId, toPosition)
+                .forEach { line ->
+                    if (oldOrder.getValue(line.id).orderIndex != line.orderIndex) {
+                        templateDao.updateTemplateExercise(line)
+                    }
+                }
+            touchTemplate(templateId)
+        }
+    }
+
+    /** Bumps `updatedAt` of an existing ficha, preserving every other field. */
+    private suspend fun touchTemplate(templateId: Long) {
+        val template = requireNotNull(templateDao.getTemplateById(templateId)) {
+            "Ficha $templateId não encontrada"
+        }
+        templateDao.updateTemplate(
+            template.copy(updatedAt = System.currentTimeMillis())
+        )
+    }
+
+    /** Re-checks the target rules before persisting a line (last line of defense). */
+    private fun requireValidTargets(line: WorkoutTemplateExercise) {
+        val validation = validateTemplateExerciseTargets(
+            line.targetSets,
+            line.targetRepsMin,
+            line.targetRepsMax,
+            line.restSeconds
+        )
+        require(validation.valid) { validation.message ?: "Alvo inválido" }
     }
 
     private suspend fun insertOrderedExercises(

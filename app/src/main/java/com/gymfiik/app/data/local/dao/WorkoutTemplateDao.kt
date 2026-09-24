@@ -34,6 +34,14 @@ interface WorkoutTemplateDao {
     @Query("SELECT * FROM workout_template_exercises WHERE templateId = :templateId ORDER BY orderIndex")
     suspend fun getTemplateExercises(templateId: Long): List<WorkoutTemplateExerciseEntity>
 
+    /**
+     * Added in Task 7 (Task 4 review follow-up): read primitive for a
+     * single exercise line, so a targeted edit can check ownership
+     * without loading the whole ficha.
+     */
+    @Query("SELECT * FROM workout_template_exercises WHERE id = :id")
+    suspend fun getTemplateExerciseById(id: Long): WorkoutTemplateExerciseEntity?
+
     @Insert
     suspend fun insertTemplate(template: WorkoutTemplateEntity): Long
 
@@ -43,6 +51,16 @@ interface WorkoutTemplateDao {
 
     @Insert
     suspend fun insertTemplateExercise(templateExercise: WorkoutTemplateExerciseEntity): Long
+
+    /**
+     * Targeted in-place update of one exercise line (Task 4 review
+     * follow-up): editing targets/notes of a line no longer needs
+     * delete+reinsert, and reordering can rewrite `orderIndex` rows
+     * in place too. Recorded sessions keep their own copies, so this
+     * never rewrites history.
+     */
+    @Update
+    suspend fun updateTemplateExercise(templateExercise: WorkoutTemplateExerciseEntity)
 
     /** Removes one exercise line from a template; recorded sessions are untouched. */
     @Delete

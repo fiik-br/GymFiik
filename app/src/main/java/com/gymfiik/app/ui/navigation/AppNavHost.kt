@@ -17,12 +17,18 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.gymfiik.app.ui.screens.exercises.ExerciseFormScreen
 import com.gymfiik.app.ui.screens.exercises.ExercisesScreen
+import com.gymfiik.app.ui.screens.templates.WorkoutTemplateFormScreen
+import com.gymfiik.app.ui.screens.templates.WorkoutTemplatesScreen
 
 private const val START_DESTINATION = "home"
 private const val ROUTE_EXERCISES = "exercises"
 private const val ROUTE_EXERCISE_FORM = "exerciseForm"
 private const val ARG_EXERCISE_ID = "exerciseId"
-private const val QUERY_PREFIX = "?$ARG_EXERCISE_ID="
+private const val EXERCISE_QUERY_PREFIX = "?$ARG_EXERCISE_ID="
+private const val ROUTE_TEMPLATES = "templates"
+private const val ROUTE_TEMPLATE_FORM = "templateForm"
+private const val ARG_TEMPLATE_ID = "templateId"
+private const val TEMPLATE_QUERY_PREFIX = "?$ARG_TEMPLATE_ID="
 
 @Composable
 fun AppNavHost() {
@@ -33,8 +39,8 @@ fun AppNavHost() {
         startDestination = START_DESTINATION,
     ) {
         composable(START_DESTINATION) {
-            // Placeholder until the Home screen (Task 10); the button is the
-            // minimum wiring that makes the exercise area reachable.
+            // Placeholder until the Home screen (Task 10); the buttons are the
+            // minimum wiring that makes the exercise and ficha areas reachable.
             Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -43,6 +49,9 @@ fun AppNavHost() {
                 Text(text = "GymFiik")
                 Button(onClick = { navController.navigate(ROUTE_EXERCISES) }) {
                     Text(text = "Exercícios")
+                }
+                Button(onClick = { navController.navigate(ROUTE_TEMPLATES) }) {
+                    Text(text = "Fichas")
                 }
             }
         }
@@ -54,7 +63,7 @@ fun AppNavHost() {
             )
         }
         composable(
-            route = "$ROUTE_EXERCISE_FORM${QUERY_PREFIX}{$ARG_EXERCISE_ID}",
+            route = "$ROUTE_EXERCISE_FORM${EXERCISE_QUERY_PREFIX}{$ARG_EXERCISE_ID}",
             arguments = listOf(
                 navArgument(ARG_EXERCISE_ID) {
                     type = NavType.LongType
@@ -68,11 +77,38 @@ fun AppNavHost() {
                 onNavigateBack = { navController.popBackStack() },
             )
         }
+        composable(ROUTE_TEMPLATES) {
+            WorkoutTemplatesScreen(
+                onBack = { navController.popBackStack() },
+                onAddTemplate = { navController.navigateToTemplateForm(NEW_TEMPLATE_ID) },
+                onEditTemplate = { templateId -> navController.navigateToTemplateForm(templateId) },
+            )
+        }
+        composable(
+            route = "$ROUTE_TEMPLATE_FORM${TEMPLATE_QUERY_PREFIX}{$ARG_TEMPLATE_ID}",
+            arguments = listOf(
+                navArgument(ARG_TEMPLATE_ID) {
+                    type = NavType.LongType
+                    defaultValue = NEW_TEMPLATE_ID
+                }
+            ),
+        ) { entry ->
+            val templateId = entry.arguments?.getLong(ARG_TEMPLATE_ID) ?: NEW_TEMPLATE_ID
+            WorkoutTemplateFormScreen(
+                templateId = templateId,
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
     }
 }
 
 private fun NavHostController.navigateToExerciseForm(exerciseId: Long) {
-    navigate("$ROUTE_EXERCISE_FORM$QUERY_PREFIX$exerciseId")
+    navigate("$ROUTE_EXERCISE_FORM$EXERCISE_QUERY_PREFIX$exerciseId")
+}
+
+private fun NavHostController.navigateToTemplateForm(templateId: Long) {
+    navigate("$ROUTE_TEMPLATE_FORM$TEMPLATE_QUERY_PREFIX$templateId")
 }
 
 private const val NEW_EXERCISE_ID = 0L
+private const val NEW_TEMPLATE_ID = 0L

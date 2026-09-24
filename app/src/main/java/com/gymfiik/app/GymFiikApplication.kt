@@ -6,6 +6,7 @@ import androidx.room.Room
 import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.media.ExerciseImageStore
 import com.gymfiik.app.repository.ExerciseRepository
+import com.gymfiik.app.repository.WorkoutRepository
 
 class GymFiikApplication : Application() {
     lateinit var container: AppContainer
@@ -32,6 +33,14 @@ class AppContainer(context: Context) {
 
     val exerciseRepository: ExerciseRepository by lazy {
         ExerciseRepository(database.exerciseDao())
+    }
+
+    val workoutRepository: WorkoutRepository by lazy {
+        WorkoutRepository(
+            templateDao = database.workoutTemplateDao(),
+            sessionDao = database.workoutSessionDao(),
+            database = database
+        )
     }
 
     val exerciseImageStore: ExerciseImageStore by lazy {

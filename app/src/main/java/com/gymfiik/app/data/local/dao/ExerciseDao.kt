@@ -15,6 +15,15 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercises WHERE id = :id")
     suspend fun getById(id: Long): ExerciseEntity?
 
+    /**
+     * Added in Task 7: ficha forms resolve the names of their lines
+     * in one query. Includes deactivated exercises on purpose — a
+     * ficha keeps referencing them (history preservation), so the
+     * form must still show their names.
+     */
+    @Query("SELECT * FROM exercises WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<Long>): List<ExerciseEntity>
+
     @Insert
     suspend fun insert(exercise: ExerciseEntity): Long
 

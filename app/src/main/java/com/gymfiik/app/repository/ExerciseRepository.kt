@@ -57,6 +57,15 @@ class ExerciseRepository(private val dao: ExerciseDao) {
     suspend fun getExerciseById(id: Long): Exercise? = dao.getById(id)?.toDomain()
 
     /**
+     * Returns the exercises with the given ids, any active state
+     * included (fichas and history keep referencing deactivated
+     * exercises). Ids without a matching row are simply absent from
+     * the result; an empty id list short-circuits to an empty result.
+     */
+    suspend fun getExercisesByIds(ids: List<Long>): List<Exercise> =
+        if (ids.isEmpty()) emptyList() else dao.getByIds(ids).map { it.toDomain() }
+
+    /**
      * Inserts a new exercise when [Exercise.id] is `0`, otherwise
      * updates the existing row. Returns the persisted id.
      *
