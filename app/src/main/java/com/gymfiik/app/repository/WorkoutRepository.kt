@@ -372,6 +372,16 @@ class WorkoutRepository(
     suspend fun getSessionById(id: Long): WorkoutSession? =
         sessionDao.getSessionById(id)?.toDomain()
 
+    /**
+     * Returns the most recent session still running (`finishedAt`
+     * null), or null when no workout is in progress. The session
+     * screen uses it to resume an ongoing workout instead of silently
+     * starting a second concurrent one (spec: "nenhuma ação comum
+     * deve falhar em silêncio").
+     */
+    suspend fun getOngoingSession(): WorkoutSession? =
+        sessionDao.getLatestUnfinishedSession()?.toDomain()
+
     /** Returns the exercises executed in a session, in template order. */
     suspend fun getSessionExercises(sessionId: Long): List<WorkoutSessionExercise> =
         sessionDao.getSessionExercises(sessionId).map { it.toDomain() }

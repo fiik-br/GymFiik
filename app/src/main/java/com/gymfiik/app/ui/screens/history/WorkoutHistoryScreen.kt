@@ -1,0 +1,414 @@
+package com.gymfiik.app.ui.screens.history
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.domain.model.Exercise
+import com.gymfiik.app.domain.model.WorkoutSession
+import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.repository.ExerciseRepository
+import com.gymfiik.app.repository.WorkoutRepository
+import com.gymfiik.app.ui.components.describeWorkoutSet
+import com.gymfiik.app.ui.components.formatDateTime
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * Duration label of a finished session: whole minutes, or
+ * "menos de 1 min" for sub-minute workouts. Unfinished sessions
+ * return null (the detail shows "Em andamento" instead). A negative
+ * span (clock skew) is coerced rather than shown as a negative time.
+ */
+internal fun sessionDurationLabel(startedAt: Long, finishedAt: Long?): String? {
+    val finished = finishedAt ?: return null
+    val minutes = ((finished - startedAt) / 60_000L).coerceAtLeast(0L)
+    return if (minutes == 0L) "menos de 1 min" else "$minutes min"
+}
+
+/** One exercise of a history session with its logged sets. */
+data class SessionDetailExercise(
+    val exercise: Exercise,
+    val sets: List<WorkoutSet>,
+)
+
+/**
+ * Read-only state of the session detail: `loading` while it is being
+ * fetched, [error] when the session is missing or could not be read,
+ * otherwise the loaded [session] with its exercises.
+ */
+data class SessionDetailState(
+    val loading: Boolean = false,
+    val session: WorkoutSession? = null,
+    val templateName: String? = null,
+    val exercises: List<SessionDetailExercise> = emptyList(),
+    val error: String? = null,
+)
+
+/**
+ * ViewModel of the workout history: [sessions] feeds the list (most
+ * recent first, updated reactively as workouts finish) and
+ * [detail] backs the read-only detail screen. [templates] carries
+ * every ficha so row titles resolve without per-session queries.
+ */
+class WorkoutHistoryViewModel(
+    private val workoutRepository: WorkoutRepository,
+    private val exerciseRepository: ExerciseRepository,
+) : ViewModel() {
+
+    /** Every recorded session, most recent first (history is append-only). */
+    val sessions: StateFlow<List<WorkoutSession>> = workoutRepository.observeSessions()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Every ficha (archived included) for resolving session titles in the list. */
+    val templates: StateFlow<List<WorkoutTemplate>> = workoutRepository.observeAllTemplates()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _detail = MutableStateFlow(SessionDetailState())
+    val detail: StateFlow<SessionDetailState> = _detail.asStateFlow()
+
+    private var detailJob: Job? = null
+    private var loadedDetailId: Long? = null
+
+    /**
+     * Loads the detail of one session. Idempotent for the same id so
+     * recompositions (config changes) never reload over a rendered
+     * detail; a failed load stays retryable (back out and open again).
+     */
+    fun loadDetail(sessionId: Long) {
+        if (detailJob != null || loadedDetailId == sessionId) return
+        _detail.value = SessionDetailState(loading = true)
+        detailJob = viewModelScope.launch {
+            try {
+                val session = workoutRepository.getSessionById(sessionId)
+                if (session == null) {
+                    loadedDetailId = sessionId
+                    _detail.value = SessionDetailState(error = "Sessão não encontrada")
+                } else {
+                    val sessionExercises = workoutRepository.getSessionExercises(sessionId)
+                    val exercisesById = exerciseRepository
+                        .getExercisesByIds(sessionExercises.map { it.exerciseId })
+                        .associateBy { it.id }
+                    val exercises = sessionExercises.map { line ->
+                        SessionDetailExercise(
+                            exercise = exercisesById[line.exerciseId]
+                                ?: Exercise(id = line.exerciseId, name = "Exercício ${line.exerciseId}"),
+                            sets = workoutRepository.getSetsForSessionExercise(line.id),
+                        )
+                    }
+                    val templateName = session.templateId
+                        ?.let { workoutRepository.getTemplateById(it)?.name ?: "Ficha #${it}" }
+                        ?: "Treino livre"
+                    loadedDetailId = sessionId
+                    _detail.value = SessionDetailState(
+                        session = session,
+                        templateName = templateName,
+                        exercises = exercises,
+                    )
+                }
+            } catch (e: Exception) {
+                _detail.value = SessionDetailState(error = "Erro ao carregar o treino")
+            } finally {
+                detailJob = null
+            }
+        }
+    }
+
+    companion object {
+        /**
+         * Builds the ViewModel from the [GymFiikApplication] container —
+         * the only wiring the app needs instead of a DI framework.
+         */
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
+                val container = (application as GymFiikApplication).container
+                WorkoutHistoryViewModel(container.workoutRepository, container.exerciseRepository)
+            }
+        }
+    }
+}
+
+/**
+ * Workout history list: every recorded session, most recent first,
+ * with the ficha it came from and its status. Tapping a row opens the
+ * read-only session detail.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WorkoutHistoryScreen(
+    onBack: () -> Unit,
+    onOpenSession: (Long) -> Unit,
+    viewModel: WorkoutHistoryViewModel = viewModel(factory = WorkoutHistoryViewModel.Factory),
+) {
+    val sessions by viewModel.sessions.collectAsState()
+    val templates by viewModel.templates.collectAsState()
+    val templatesById = templates.associateBy { it.id }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Histórico") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (sessions.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(text = "Nenhum treino registrado", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Inicie um treino a partir de uma ficha e finalize-o para vê-lo aqui.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    items(sessions, key = { it.id }) { session ->
+                        SessionListItem(
+                            session = session,
+                            // Ficha renames reflect here reactively; a missing
+                            // row is only possible in a hand-edited database.
+                            title = session.templateId
+                                ?.let { templatesById[it]?.name ?: "Ficha #${it}" }
+                                ?: "Treino livre",
+                            onClick = { onOpenSession(session.id) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SessionListItem(
+    session: WorkoutSession,
+    title: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(72.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = formatDateTime(session.startedAt) +
+                    if (session.finishedAt == null) " · Em andamento" else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * Read-only session detail: when the workout happened, how long it
+ * took, its notes and every exercise with the logged sets — the
+ * copies taken at session start, so the record stays faithful even
+ * after the ficha was edited, archived or its exercises deactivated.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WorkoutSessionDetailScreen(
+    sessionId: Long,
+    onBack: () -> Unit,
+    viewModel: WorkoutHistoryViewModel = viewModel(factory = WorkoutHistoryViewModel.Factory),
+) {
+    val detail by viewModel.detail.collectAsState()
+
+    LaunchedEffect(sessionId) { viewModel.loadDetail(sessionId) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(detail.templateName ?: "Treino") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            val session = detail.session
+            when {
+                detail.loading -> Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+                session == null -> Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = detail.error ?: "Sessão não encontrada",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                else -> SessionDetailContent(detail, session)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SessionDetailContent(
+    detail: SessionDetailState,
+    session: WorkoutSession,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Início: ${formatDateTime(session.startedAt)}",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text = session.finishedAt
+                ?.let { "Fim: ${formatDateTime(it)}" }
+                ?: "Em andamento",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        sessionDurationLabel(session.startedAt, session.finishedAt)?.let {
+            Text(text = "Duração: $it", style = MaterialTheme.typography.bodyMedium)
+        }
+        session.notes?.takeIf { it.isNotBlank() }?.let {
+            Text(
+                text = "Observações: $it",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (detail.exercises.isEmpty()) {
+            Text(
+                text = "Nenhum exercício registrado nesta sessão.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Spacer(modifier = Modifier.height(4.dp))
+            detail.exercises.forEachIndexed { index, exercise ->
+                SessionExerciseCard(position = index, exercise = exercise)
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun SessionExerciseCard(
+    position: Int,
+    exercise: SessionDetailExercise,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = "${position + 1}. ${exercise.exercise.name}",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            if (exercise.sets.isEmpty()) {
+                Text(
+                    text = "Nenhuma série registrada",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                exercise.sets.forEach { set ->
+                    Text(
+                        text = describeWorkoutSet(set),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+    }
+}

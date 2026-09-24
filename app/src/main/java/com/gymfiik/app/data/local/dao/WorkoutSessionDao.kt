@@ -17,6 +17,10 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions WHERE id = :id")
     suspend fun getSessionById(id: Long): WorkoutSessionEntity?
 
+    /** Latest session still running (`finishedAt` null), or null when none is. */
+    @Query("SELECT * FROM workout_sessions WHERE finishedAt IS NULL ORDER BY startedAt DESC, id DESC LIMIT 1")
+    suspend fun getLatestUnfinishedSession(): WorkoutSessionEntity?
+
     @Query("SELECT * FROM workout_session_exercises WHERE sessionId = :sessionId ORDER BY orderIndex")
     suspend fun getSessionExercises(sessionId: Long): List<WorkoutSessionExerciseEntity>
 

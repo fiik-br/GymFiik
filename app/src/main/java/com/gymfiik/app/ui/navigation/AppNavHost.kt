@@ -17,6 +17,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.gymfiik.app.ui.screens.exercises.ExerciseFormScreen
 import com.gymfiik.app.ui.screens.exercises.ExercisesScreen
+import com.gymfiik.app.ui.screens.history.WorkoutHistoryScreen
+import com.gymfiik.app.ui.screens.history.WorkoutSessionDetailScreen
+import com.gymfiik.app.ui.screens.session.WorkoutSessionScreen
 import com.gymfiik.app.ui.screens.templates.WorkoutTemplateFormScreen
 import com.gymfiik.app.ui.screens.templates.WorkoutTemplatesScreen
 
@@ -29,6 +32,12 @@ private const val ROUTE_TEMPLATES = "templates"
 private const val ROUTE_TEMPLATE_FORM = "templateForm"
 private const val ARG_TEMPLATE_ID = "templateId"
 private const val TEMPLATE_QUERY_PREFIX = "?$ARG_TEMPLATE_ID="
+private const val ROUTE_SESSION = "session"
+private const val SESSION_QUERY_PREFIX = "?$ARG_TEMPLATE_ID="
+private const val ROUTE_HISTORY = "history"
+private const val ROUTE_HISTORY_DETAIL = "sessionDetail"
+private const val ARG_SESSION_ID = "sessionId"
+private const val SESSION_ID_QUERY_PREFIX = "?$ARG_SESSION_ID="
 
 @Composable
 fun AppNavHost() {
@@ -52,6 +61,12 @@ fun AppNavHost() {
                 }
                 Button(onClick = { navController.navigate(ROUTE_TEMPLATES) }) {
                     Text(text = "Fichas")
+                }
+                Button(onClick = { navController.navigateToSession(NO_TEMPLATE) }) {
+                    Text(text = "Treino")
+                }
+                Button(onClick = { navController.navigate(ROUTE_HISTORY) }) {
+                    Text(text = "Histórico")
                 }
             }
         }
@@ -82,6 +97,7 @@ fun AppNavHost() {
                 onBack = { navController.popBackStack() },
                 onAddTemplate = { navController.navigateToTemplateForm(NEW_TEMPLATE_ID) },
                 onEditTemplate = { templateId -> navController.navigateToTemplateForm(templateId) },
+                onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
             )
         }
         composable(
@@ -99,6 +115,49 @@ fun AppNavHost() {
                 onNavigateBack = { navController.popBackStack() },
             )
         }
+        composable(
+            route = "$ROUTE_SESSION$SESSION_QUERY_PREFIX{$ARG_TEMPLATE_ID}",
+            arguments = listOf(
+                navArgument(ARG_TEMPLATE_ID) {
+                    type = NavType.LongType
+                    defaultValue = NO_TEMPLATE
+                }
+            ),
+        ) { entry ->
+            val templateId = entry.arguments?.getLong(ARG_TEMPLATE_ID) ?: NO_TEMPLATE
+            WorkoutSessionScreen(
+                templateId = templateId,
+                onBack = { navController.popBackStack() },
+                onWorkoutFinished = {
+                    // Leaving the session entry destroys its ViewModel, so
+                    // the finished flag can never loop the navigation; the
+                    // history opens with the just-finished session on top.
+                    navController.popBackStack()
+                    navController.navigate(ROUTE_HISTORY) { launchSingleTop = true }
+                },
+            )
+        }
+        composable(ROUTE_HISTORY) {
+            WorkoutHistoryScreen(
+                onBack = { navController.popBackStack() },
+                onOpenSession = { sessionId -> navController.navigateToSessionDetail(sessionId) },
+            )
+        }
+        composable(
+            route = "$ROUTE_HISTORY_DETAIL$SESSION_ID_QUERY_PREFIX{$ARG_SESSION_ID}",
+            arguments = listOf(
+                navArgument(ARG_SESSION_ID) {
+                    type = NavType.LongType
+                    defaultValue = NO_SESSION
+                }
+            ),
+        ) { entry ->
+            val sessionId = entry.arguments?.getLong(ARG_SESSION_ID) ?: NO_SESSION
+            WorkoutSessionDetailScreen(
+                sessionId = sessionId,
+                onBack = { navController.popBackStack() },
+            )
+        }
     }
 }
 
@@ -110,5 +169,15 @@ private fun NavHostController.navigateToTemplateForm(templateId: Long) {
     navigate("$ROUTE_TEMPLATE_FORM$TEMPLATE_QUERY_PREFIX$templateId")
 }
 
+private fun NavHostController.navigateToSession(templateId: Long) {
+    navigate("$ROUTE_SESSION$SESSION_QUERY_PREFIX$templateId")
+}
+
+private fun NavHostController.navigateToSessionDetail(sessionId: Long) {
+    navigate("$ROUTE_HISTORY_DETAIL$SESSION_ID_QUERY_PREFIX$sessionId")
+}
+
 private const val NEW_EXERCISE_ID = 0L
 private const val NEW_TEMPLATE_ID = 0L
+private const val NO_TEMPLATE = 0L
+private const val NO_SESSION = 0L

@@ -1,0 +1,395 @@
+package com.gymfiik.app.ui.screens.session
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.domain.model.Exercise
+import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.repository.ExerciseRepository
+import com.gymfiik.app.repository.WorkoutRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** Editable field of the set form of one exercise (each field updates in isolation). */
+enum class SetField { REPS, WEIGHT, RPE, NOTES }
+
+/**
+ * Raw set-form text of one session exercise. Values stay raw text
+ * while typing and are only parsed/validated on "Registrar série",
+ * so a validation error never blocks typing (spec: "campos numéricos
+ * inválidos" surface after the tap, not on every keystroke).
+ */
+data class SetDraft(
+    val reps: String = "",
+    val weightKg: String = "",
+    val rpe: String = "",
+    val notes: String = "",
+)
+
+/** Result of parsing a [SetDraft] into repository-ready values. */
+internal sealed interface SetDraftParse {
+    data class Valid(
+        val reps: Int,
+        val weightKg: Double,
+        val rpe: Double?,
+        val notes: String?,
+    ) : SetDraftParse
+
+    data class Invalid(val message: String) : SetDraftParse
+}
+
+/**
+ * Parses/validates a set draft against the spec rules before the
+ * repository re-checks them (`WorkoutRepository.logSet`). Decimals
+ * accept the pt-BR comma ("82,5") as well as the dot; reps must be a
+ * positive whole number, weight is required but may be `0` (peso
+ * corporal) and RPE is optional within `1..10`.
+ */
+internal fun parseSetDraft(draft: SetDraft): SetDraftParse {
+    val reps = draft.reps.trim().toIntOrNull()
+        ?: return SetDraftParse.Invalid("Informe as repetições (número maior que zero)")
+    if (reps <= 0) return SetDraftParse.Invalid("Repetições devem ser maiores que zero")
+
+    val weight = parseLooseDecimal(draft.weightKg)
+        ?: return SetDraftParse.Invalid("Informe a carga em kg (use 0 para peso corporal)")
+    if (weight < 0.0) return SetDraftParse.Invalid("Carga não pode ser negativa")
+
+    val rpeText = draft.rpe.trim()
+    val rpe: Double? = if (rpeText.isEmpty()) {
+        null
+    } else {
+        val value = parseLooseDecimal(rpeText)
+        if (value == null || value !in 1.0..10.0) {
+            return SetDraftParse.Invalid("RPE deve estar entre 1 e 10")
+        }
+        value
+    }
+
+    return SetDraftParse.Valid(
+        reps = reps,
+        weightKg = weight,
+        rpe = rpe,
+        notes = draft.notes.trim().ifBlank { null },
+    )
+}
+
+/** Parses pt-BR friendly decimals: `12,5` and `12.5` are both accepted. */
+private fun parseLooseDecimal(text: String): Double? =
+    text.trim().replace(',', '.').toDoubleOrNull()
+
+/**
+ * Draft policy after a set is logged: the numbers stay (consecutive
+ * sets usually repeat them, so the next tap is one edit away) while
+ * the per-set note is cleared (a note belongs to the set it was
+ * logged with, and silently duplicating it would pollute history).
+ */
+internal fun draftAfterLoggedSet(draft: SetDraft): SetDraft = draft.copy(notes = "")
+
+/** One exercise of the ongoing session with the sets logged so far. */
+data class OngoingExercise(
+    val sessionExerciseId: Long,
+    val exercise: Exercise,
+    val sets: List<WorkoutSet>,
+)
+
+/** The session being executed, with its exercises in copy order. */
+data class OngoingSession(
+    val sessionId: Long,
+    val templateName: String,
+    val startedAt: Long,
+    val exercises: List<OngoingExercise>,
+)
+
+/**
+ * UI state of the workout session screen. `ongoing == null` means the
+ * ficha chooser is shown; [drafts]/[formErrors] are keyed by the
+ * session-exercise id so each exercise card edits and reports errors
+ * in isolation (rapid keystrokes in different cards never overwrite
+ * each other with stale sibling values).
+ */
+data class WorkoutSessionUiState(
+    val loaded: Boolean = false,
+    val starting: Boolean = false,
+    val logging: Boolean = false,
+    val finishing: Boolean = false,
+    val finished: Boolean = false,
+    val ongoing: OngoingSession? = null,
+    val drafts: Map<Long, SetDraft> = emptyMap(),
+    val formErrors: Map<Long, String> = emptyMap(),
+)
+
+/**
+ * ViewModel of the workout session flow: choose a ficha → start the
+ * session → log sets → finish. All Room access goes through
+ * [WorkoutRepository] (session start copies the ficha, so history is
+ * stable against later ficha edits) and [ExerciseRepository] (names
+ * resolve even for deactivated exercises); the UI only sees domain
+ * models.
+ *
+ * One-workout rule: on entry the ViewModel resumes the most recent
+ * unfinished session instead of offering to start another one, so a
+ * single back stack can never pile up concurrent "ongoing" sessions.
+ * Starting from a ficha shortcut while a workout is already running
+ * resumes the running one and says so (never fails silently).
+ */
+class WorkoutSessionViewModel(
+    private val workoutRepository: WorkoutRepository,
+    private val exerciseRepository: ExerciseRepository,
+) : ViewModel() {
+
+    /** Active fichas offered by the chooser (archived ones must be reactivated first). */
+    val templates: StateFlow<List<WorkoutTemplate>> = workoutRepository.observeActiveTemplates()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _state = MutableStateFlow(WorkoutSessionUiState())
+    val state: StateFlow<WorkoutSessionUiState> = _state.asStateFlow()
+
+    /** Transient errors/notices for the snackbar (chooser, finish, load). */
+    private val _message = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = _message.asStateFlow()
+
+    /** Guards the entry check so recompositions never re-run it. */
+    private var startJob: Job? = null
+
+    /**
+     * Entry point of the screen. Resumes the ongoing session when one
+     * exists; otherwise [templateId] != 0 auto-starts that ficha (the
+     * ficha-list "Iniciar treino" shortcut) or the chooser is shown.
+     * Idempotent (Job-guarded), so config changes never clobber what
+     * the user is doing.
+     */
+    fun start(templateId: Long = 0L) {
+        if (startJob != null) return
+        startJob = viewModelScope.launch {
+            val ongoing = try {
+                workoutRepository.getOngoingSession()
+            } catch (e: Exception) {
+                _message.value = "Erro ao carregar o treino"
+                null
+            }
+            when {
+                ongoing != null -> {
+                    loadOngoing(ongoing.id)
+                    if (templateId != 0L) _message.value = "Você já tem um treino em andamento"
+                }
+                templateId != 0L -> {
+                    _state.update { it.copy(starting = true) }
+                    startTemplateSession(templateId)
+                }
+                else -> _state.update { it.copy(loaded = true) }
+            }
+        }
+    }
+
+    /** Chooser action: starts a session from [templateId]. */
+    fun startFromTemplate(templateId: Long) {
+        val state = _state.value
+        if (!state.loaded || state.starting || state.ongoing != null) return
+        _state.update { it.copy(starting = true) }
+        viewModelScope.launch { startTemplateSession(templateId) }
+    }
+
+    private suspend fun startTemplateSession(templateId: Long) {
+        try {
+            val sessionId = workoutRepository.startSession(templateId)
+            loadOngoing(sessionId)
+        } catch (e: IllegalArgumentException) {
+            // e.g. ficha archived/emptied between the list and the tap.
+            _state.update { it.copy(starting = false, loaded = true) }
+            _message.value = e.message ?: "Ficha inválida"
+        } catch (e: Exception) {
+            _state.update { it.copy(starting = false, loaded = true) }
+            _message.value = "Erro ao iniciar o treino"
+        }
+    }
+
+    /** Updates a single set-form field of one exercise (no cross-field staleness while typing). */
+    fun updateDraft(sessionExerciseId: Long, field: SetField, value: String) = _state.update { state ->
+        val draft = state.drafts[sessionExerciseId] ?: SetDraft()
+        val updated = when (field) {
+            SetField.REPS -> draft.copy(reps = value)
+            SetField.WEIGHT -> draft.copy(weightKg = value)
+            SetField.RPE -> draft.copy(rpe = value)
+            SetField.NOTES -> draft.copy(notes = value)
+        }
+        state.copy(
+            drafts = state.drafts + (sessionExerciseId to updated),
+            formErrors = state.formErrors - sessionExerciseId,
+        )
+    }
+
+    /**
+     * Validates the draft and logs a set for one session exercise.
+     * Validation errors are shown inline in that exercise's card and
+     * keep everything typed; the persisted set returned by the
+     * repository is appended to that exercise only, leaving other
+     * cards and drafts untouched. On success the numbers stay
+     * pre-filled for the next set and the note is cleared (see
+     * [draftAfterLoggedSet]).
+     */
+    fun logSet(sessionExerciseId: Long) {
+        val state = _state.value
+        val ongoing = state.ongoing ?: return
+        if (state.logging) return
+        if (ongoing.exercises.none { it.sessionExerciseId == sessionExerciseId }) return
+        val parsed = parseSetDraft(state.drafts[sessionExerciseId] ?: SetDraft())
+        when (parsed) {
+            is SetDraftParse.Invalid -> {
+                _state.update {
+                    it.copy(formErrors = it.formErrors + (sessionExerciseId to parsed.message))
+                }
+                return
+            }
+            is SetDraftParse.Valid -> {
+                _state.update {
+                    it.copy(logging = true, formErrors = it.formErrors - sessionExerciseId)
+                }
+                viewModelScope.launch {
+                    try {
+                        val set = workoutRepository.logSet(
+                            sessionExerciseId = sessionExerciseId,
+                            reps = parsed.reps,
+                            weightKg = parsed.weightKg,
+                            rpe = parsed.rpe,
+                            notes = parsed.notes,
+                        )
+                        _state.update { current ->
+                            current.copy(
+                                logging = false,
+                                ongoing = current.ongoing?.let { o ->
+                                    o.copy(
+                                        exercises = o.exercises.map { e ->
+                                            if (e.sessionExerciseId == sessionExerciseId) {
+                                                e.copy(sets = e.sets + set)
+                                            } else {
+                                                e
+                                            }
+                                        }
+                                    )
+                                },
+                                drafts = current.drafts + (
+                                    sessionExerciseId to draftAfterLoggedSet(
+                                        current.drafts[sessionExerciseId] ?: SetDraft()
+                                    )
+                                    ),
+                                formErrors = current.formErrors - sessionExerciseId,
+                            )
+                        }
+                    } catch (e: IllegalArgumentException) {
+                        _state.update {
+                            it.copy(
+                                logging = false,
+                                formErrors = it.formErrors + (sessionExerciseId to (e.message ?: "Série inválida")),
+                            )
+                        }
+                    } catch (e: Exception) {
+                        _state.update {
+                            it.copy(
+                                logging = false,
+                                formErrors = it.formErrors + (sessionExerciseId to "Erro ao registrar a série"),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Finishes the session (optional notes replace the session notes).
+     * On success signals [WorkoutSessionUiState.finished] so the screen
+     * navigates to the history; on failure the message surfaces via
+     * [message] and the workout stays exactly as it was.
+     */
+    fun finish(notes: String?) {
+        val ongoing = _state.value.ongoing ?: return
+        if (_state.value.finishing) return
+        _state.update { it.copy(finishing = true) }
+        viewModelScope.launch {
+            try {
+                workoutRepository.finishSession(ongoing.sessionId, notes?.trim()?.ifBlank { null })
+                _state.update { it.copy(finishing = false, finished = true) }
+            } catch (e: IllegalArgumentException) {
+                _state.update { it.copy(finishing = false) }
+                _message.value = e.message ?: "Sessão não encontrada"
+            } catch (e: Exception) {
+                _state.update { it.copy(finishing = false) }
+                _message.value = "Erro ao finalizar o treino"
+            }
+        }
+    }
+
+    fun clearMessage() {
+        _message.value = null
+    }
+
+    /**
+     * Loads the running session into the state. The exercises are the
+     * copies taken at session start (`getSessionExercises`), so later
+     * ficha edits can never change what is being executed; exercise
+     * names resolve through the catalog including deactivated rows,
+     * falling back to a placeholder only for a hand-edited database.
+     */
+    private suspend fun loadOngoing(sessionId: Long) {
+        try {
+            val session = workoutRepository.getSessionById(sessionId)
+            if (session == null) {
+                _state.update { it.copy(loaded = true, starting = false, ongoing = null) }
+                _message.value = "Sessão não encontrada"
+                return
+            }
+            val sessionExercises = workoutRepository.getSessionExercises(sessionId)
+            val exercisesById = exerciseRepository
+                .getExercisesByIds(sessionExercises.map { it.exerciseId })
+                .associateBy { it.id }
+            val exercises = sessionExercises.map { line ->
+                OngoingExercise(
+                    sessionExerciseId = line.id,
+                    exercise = exercisesById[line.exerciseId]
+                        ?: Exercise(id = line.exerciseId, name = "Exercício ${line.exerciseId}"),
+                    sets = workoutRepository.getSetsForSessionExercise(line.id),
+                )
+            }
+            val templateName = session.templateId
+                ?.let { workoutRepository.getTemplateById(it)?.name ?: "Ficha #${it}" }
+                ?: "Treino livre"
+            _state.value = WorkoutSessionUiState(
+                loaded = true,
+                ongoing = OngoingSession(
+                    sessionId = sessionId,
+                    templateName = templateName,
+                    startedAt = session.startedAt,
+                    exercises = exercises,
+                ),
+            )
+        } catch (e: Exception) {
+            _state.update { it.copy(loaded = true, starting = false, ongoing = null) }
+            _message.value = "Erro ao carregar o treino"
+        }
+    }
+
+    companion object {
+        /**
+         * Builds the ViewModel from the [GymFiikApplication] container —
+         * the only wiring the app needs instead of a DI framework.
+         */
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
+                val container = (application as GymFiikApplication).container
+                WorkoutSessionViewModel(container.workoutRepository, container.exerciseRepository)
+            }
+        }
+    }
+}

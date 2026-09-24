@@ -47,9 +47,10 @@ import com.gymfiik.app.domain.model.WorkoutTemplate
 
 /**
  * Ficha list: active fichas first, archived ones below with a
- * "Reativar" action. Opens the form to create/edit, archives with a
- * confirmation (soft delete — sessions recorded from the ficha stay
- * intact) and reactivates directly.
+ * "Reativar" action. Opens the form to create/edit, starts a workout
+ * from the ficha ("Iniciar treino", the session screen owns the
+ * execution), archives with a confirmation (soft delete — sessions
+ * recorded from the ficha stay intact) and reactivates directly.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,6 +58,7 @@ fun WorkoutTemplatesScreen(
     onBack: () -> Unit,
     onAddTemplate: () -> Unit,
     onEditTemplate: (Long) -> Unit,
+    onStartWorkout: (Long) -> Unit,
     viewModel: WorkoutTemplateViewModel = viewModel(factory = WorkoutTemplateViewModel.Factory),
 ) {
     val templates by viewModel.templates.collectAsState()
@@ -102,6 +104,7 @@ fun WorkoutTemplatesScreen(
                             templates = active,
                             onEditTemplate = onEditTemplate,
                             onArchive = { pendingArchive = it },
+                            onStartWorkout = onStartWorkout,
                         )
                     } else {
                         if (active.isNotEmpty()) {
@@ -110,6 +113,7 @@ fun WorkoutTemplatesScreen(
                                 templates = active,
                                 onEditTemplate = onEditTemplate,
                                 onArchive = { pendingArchive = it },
+                                onStartWorkout = onStartWorkout,
                             )
                         }
                         item(key = "header-archived") { SectionHeader("Arquivadas") }
@@ -157,12 +161,14 @@ private fun LazyListScope.activeItems(
     templates: List<WorkoutTemplate>,
     onEditTemplate: (Long) -> Unit,
     onArchive: (WorkoutTemplate) -> Unit,
+    onStartWorkout: (Long) -> Unit,
 ) {
     items(templates, key = { it.id }) { template ->
         TemplateListItem(
             template = template,
             onClick = { onEditTemplate(template.id) },
             onArchive = { onArchive(template) },
+            onStartWorkout = { onStartWorkout(template.id) },
         )
     }
 }
@@ -217,6 +223,7 @@ private fun TemplateListItem(
     template: WorkoutTemplate,
     onClick: () -> Unit,
     onArchive: () -> Unit,
+    onStartWorkout: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -254,6 +261,13 @@ private fun TemplateListItem(
                 Icon(Icons.Filled.MoreVert, contentDescription = "Ações da ficha")
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Iniciar treino") },
+                    onClick = {
+                        menuOpen = false
+                        onStartWorkout()
+                    },
+                )
                 DropdownMenuItem(
                     text = { Text("Editar") },
                     onClick = {

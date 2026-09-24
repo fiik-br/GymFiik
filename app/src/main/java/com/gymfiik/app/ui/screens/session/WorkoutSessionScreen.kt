@@ -1,0 +1,409 @@
+package com.gymfiik.app.ui.screens.session
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.ui.components.describeWorkoutSet
+import com.gymfiik.app.ui.components.formatDateTime
+
+/**
+ * Workout session screen: with no workout running it lists the active
+ * fichas to choose from; once a session exists (resumed or just
+ * started) it shows the copied exercises in order, the sets logged so
+ * far and an inline form to register each new set, finishing with a
+ * confirmation that keeps the session notes. Errors surface inline in
+ * the card that caused them or as snackbars — input is never silently
+ * dropped (spec: "nenhuma ação comum deve falhar em silêncio").
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WorkoutSessionScreen(
+    templateId: Long = 0L,
+    onBack: () -> Unit,
+    onWorkoutFinished: () -> Unit,
+    viewModel: WorkoutSessionViewModel = viewModel(factory = WorkoutSessionViewModel.Factory),
+) {
+    val state by viewModel.state.collectAsState()
+    val templates by viewModel.templates.collectAsState()
+    val message by viewModel.message.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var showFinishDialog by remember { mutableStateOf(false) }
+    // Hoisted so a failed finish never loses the typed session notes.
+    var finishNotes by remember { mutableStateOf("") }
+
+    LaunchedEffect(templateId) { viewModel.start(templateId) }
+
+    LaunchedEffect(message) {
+        message?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearMessage()
+        }
+    }
+
+    // A finished workout lands on the history; the session entry is
+    // left via onWorkoutFinished so the finished flag can never loop.
+    LaunchedEffect(state.finished) {
+        if (state.finished) onWorkoutFinished()
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(state.ongoing?.templateName ?: "Iniciar treino") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            val ongoing = state.ongoing
+            when {
+                !state.loaded -> Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+                ongoing == null -> TemplateChooser(
+                    templates = templates,
+                    enabled = !state.starting,
+                    onStart = viewModel::startFromTemplate,
+                )
+                else -> OngoingSessionContent(
+                    ongoing = ongoing,
+                    drafts = state.drafts,
+                    formErrors = state.formErrors,
+                    enabled = !state.logging && !state.finishing,
+                    onDraftChange = viewModel::updateDraft,
+                    onLogSet = viewModel::logSet,
+                    onFinishRequest = { showFinishDialog = true },
+                )
+            }
+        }
+    }
+
+    if (showFinishDialog) {
+        FinishWorkoutDialog(
+            notes = finishNotes,
+            onNotesChange = { finishNotes = it },
+            onConfirm = {
+                viewModel.finish(finishNotes)
+                showFinishDialog = false
+            },
+            onDismiss = { showFinishDialog = false },
+        )
+    }
+}
+
+/**
+ * Ficha chooser of the session screen: tapping a ficha starts the
+ * workout right away (spec flow: "escolher ficha; iniciar sessão").
+ * Only active fichas are offered — the archived ones must be
+ * reactivated first.
+ */
+@Composable
+private fun TemplateChooser(
+    templates: List<WorkoutTemplate>,
+    enabled: Boolean,
+    onStart: (Long) -> Unit,
+) {
+    if (templates.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(text = "Nenhuma ficha ativa", style = MaterialTheme.typography.titleMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Crie ou reative uma ficha para começar a treinar.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(templates, key = { it.id }) { template ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(72.dp)
+                        .clickable(enabled = enabled) { onStart(template.id) }
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = template.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!template.notes.isNullOrBlank()) {
+                            Text(
+                                text = template.notes,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OngoingSessionContent(
+    ongoing: OngoingSession,
+    drafts: Map<Long, SetDraft>,
+    formErrors: Map<Long, String>,
+    enabled: Boolean,
+    onDraftChange: (Long, SetField, String) -> Unit,
+    onLogSet: (Long) -> Unit,
+    onFinishRequest: () -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "session-info") {
+            Text(
+                text = "Iniciado em ${formatDateTime(ongoing.startedAt)}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        itemsIndexed(ongoing.exercises, key = { _, exercise -> exercise.sessionExerciseId }) { index, exercise ->
+            OngoingExerciseCard(
+                position = index,
+                exercise = exercise,
+                draft = drafts[exercise.sessionExerciseId] ?: SetDraft(),
+                error = formErrors[exercise.sessionExerciseId],
+                enabled = enabled,
+                onDraftChange = { field, value ->
+                    onDraftChange(exercise.sessionExerciseId, field, value)
+                },
+                onLogSet = { onLogSet(exercise.sessionExerciseId) },
+            )
+        }
+        item(key = "finish") {
+            Button(
+                onClick = onFinishRequest,
+                enabled = enabled,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            ) {
+                Text("Finalizar treino")
+            }
+        }
+    }
+}
+
+@Composable
+private fun OngoingExerciseCard(
+    position: Int,
+    exercise: OngoingExercise,
+    draft: SetDraft,
+    error: String?,
+    enabled: Boolean,
+    onDraftChange: (SetField, String) -> Unit,
+    onLogSet: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "${position + 1}. ${exercise.exercise.name}",
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (exercise.sets.isEmpty()) {
+                Text(
+                    text = "Nenhuma série registrada",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                exercise.sets.forEach { set ->
+                    Text(
+                        text = describeWorkoutSet(set),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SetTextField(
+                    value = draft.reps,
+                    label = "Reps *",
+                    keyboardType = KeyboardType.Number,
+                    onValueChange = { onDraftChange(SetField.REPS, it) },
+                    modifier = Modifier.weight(1f),
+                    enabled = enabled,
+                )
+                SetTextField(
+                    value = draft.weightKg,
+                    label = "Carga (kg) *",
+                    keyboardType = KeyboardType.Decimal,
+                    onValueChange = { onDraftChange(SetField.WEIGHT, it) },
+                    modifier = Modifier.weight(1f),
+                    enabled = enabled,
+                )
+                SetTextField(
+                    value = draft.rpe,
+                    label = "RPE",
+                    keyboardType = KeyboardType.Decimal,
+                    onValueChange = { onDraftChange(SetField.RPE, it) },
+                    modifier = Modifier.weight(1f),
+                    enabled = enabled,
+                )
+            }
+            OutlinedTextField(
+                value = draft.notes,
+                onValueChange = { onDraftChange(SetField.NOTES, it) },
+                label = { Text("Observações da série") },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            error?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Button(
+                onClick = onLogSet,
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Registrar série")
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetTextField(
+    value: String,
+    label: String,
+    keyboardType: KeyboardType,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        enabled = enabled,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        modifier = modifier,
+    )
+}
+
+/**
+ * Finish confirmation: optional session notes can be added, the
+ * recorded sets are kept in the history either way. Canceling keeps
+ * the workout running; the typed notes survive a failed finish
+ * because they are hoisted in the screen.
+ */
+@Composable
+private fun FinishWorkoutDialog(
+    notes: String,
+    onNotesChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Finalizar treino?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("As séries registradas ficam salvas no histórico.")
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = onNotesChange,
+                    label = { Text("Observações do treino (opcional)") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text("Finalizar")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Continuar treino")
+            }
+        },
+    )
+}
