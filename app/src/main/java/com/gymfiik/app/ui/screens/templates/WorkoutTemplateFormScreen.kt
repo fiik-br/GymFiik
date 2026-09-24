@@ -317,7 +317,9 @@ private fun TargetTextField(
  * Catalog picker of the ficha form: multi-select with a simple name
  * filter, so a ficha can be assembled in one pass. Only the active
  * catalog is offered (deactivated exercises stay referenced where
- * they already are, but are not added to new fichas).
+ * they already are, but are not added to new fichas). Confirming
+ * adds every checked exercise from the full catalog — picks hidden
+ * behind the current filter are never dropped silently.
  */
 @Composable
 private fun ExercisePickerDialog(
@@ -397,7 +399,10 @@ private fun ExercisePickerDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(visible.filter { it.id in selectedIds }) },
+                // Adds the whole checked selection, including exercises
+                // hidden by the current filter (spec: "nenhuma ação comum
+                // deve falhar em silêncio").
+                onClick = { onConfirm(exercises.filter { it.id in selectedIds }) },
                 enabled = selectedIds.isNotEmpty(),
             ) {
                 Text("Adicionar")
