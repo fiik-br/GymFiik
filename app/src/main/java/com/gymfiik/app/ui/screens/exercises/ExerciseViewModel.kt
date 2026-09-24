@@ -14,15 +14,81 @@ import com.gymfiik.app.media.ExerciseImageStore
 import com.gymfiik.app.repository.ExerciseRepository
 import java.io.File
 import java.io.IOException
+import java.text.Normalizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/**
+ * Filter of the exercise list: a free-text query on the exercise
+ * name plus optional exact facets on muscle group and equipment
+ * (the values come from the catalog itself, so free-text fields
+ * still get usable filter chips).
+ */
+data class ExerciseListFilter(
+    val query: String = "",
+    val muscleGroup: String? = null,
+    val equipment: String? = null,
+) {
+    /** Whether any facet is constraining the list. */
+    val isActive: Boolean
+        get() = query.isNotBlank() || muscleGroup != null || equipment != null
+}
+
+/**
+ * Folds diacritics and lowercases, so a pt-BR search typed without
+ * accents still matches ("triceps" finds "Tríceps").
+ */
+internal fun normalizeSearchText(text: String): String =
+    Normalizer.normalize(text, Normalizer.Form.NFD)
+        .replace("\\p{Mn}+".toRegex(), "")
+        .lowercase()
+
+/** Whether [exercise] passes [filter] (query and facets combine with AND). */
+internal fun matchesExerciseFilter(exercise: Exercise, filter: ExerciseListFilter): Boolean {
+    val query = filter.query.trim()
+    if (query.isNotEmpty() &&
+        !normalizeSearchText(exercise.name).contains(normalizeSearchText(query))
+    ) {
+        return false
+    }
+    if (filter.muscleGroup != null && exercise.primaryMuscleGroup != filter.muscleGroup) return false
+    if (filter.equipment != null && exercise.equipment != filter.equipment) return false
+    return true
+}
+
+/** The catalog narrowed by [filter], keeping the repository's name order. */
+internal fun filterExercises(
+    exercises: List<Exercise>,
+    filter: ExerciseListFilter,
+): List<Exercise> = exercises.filter { matchesExerciseFilter(it, filter) }
+
+/**
+ * Sorted, de-duplicated facet options for the filter chips; blank
+ * and null values are dropped (they mean "not filled").
+ */
+internal fun distinctFilterOptions(values: List<String?>): List<String> =
+    values.mapNotNull { it?.trim() }.filter { it.isNotEmpty() }.distinct().sorted()
+
+/**
+ * State of the exercise list screen: [all] keeps the whole catalog
+ * (for the empty-state branching and the facet chip options) while
+ * [filtered] is what the list renders.
+ */
+data class ExerciseListUiState(
+    val all: List<Exercise> = emptyList(),
+    val filtered: List<Exercise> = emptyList(),
+    val muscleGroupOptions: List<String> = emptyList(),
+    val equipmentOptions: List<String> = emptyList(),
+    val filter: ExerciseListFilter = ExerciseListFilter(),
+)
 
 /**
  * Editable state of the exercise form. `photoAtLoad` keeps the path that
@@ -49,9 +115,9 @@ data class ExerciseFormState(
 /**
  * ViewModel of the exercise catalog flow (list, form and photos). The same
  * class backs both destinations, each navigation entry getting its own
- * instance: the list uses [exercises] + [deactivate], the form uses
- * [formState] + the load/save/photo actions. All Room access goes through
- * [ExerciseRepository]; all photo IO through [ExerciseImageStore].
+ * instance: the list uses [listState] (search/filter + [deactivate]), the
+ * form uses [formState] + the load/save/photo actions. All Room access
+ * goes through [ExerciseRepository]; all photo IO through [ExerciseImageStore].
  *
  * Photo policy (spec): chosen/captured images are copied into internal
  * storage immediately (picker read grants are short-lived), the persisted
@@ -63,12 +129,42 @@ class ExerciseViewModel(
     private val imageStore: ExerciseImageStore,
 ) : ViewModel() {
 
-    /** Active catalog ordered by name; empty list until the first emission. */
-    val exercises: StateFlow<List<Exercise>> = repository.observeActiveExercises()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private val _filter = MutableStateFlow(ExerciseListFilter())
+
+    /**
+     * Live state of the exercise list: the whole active catalog plus
+     * the view narrowed by the current [ExerciseListFilter] and the
+     * facet chip options derived from the catalog itself.
+     */
+    val listState: StateFlow<ExerciseListUiState> = combine(
+        repository.observeActiveExercises(),
+        _filter,
+    ) { catalog, filter ->
+        ExerciseListUiState(
+            all = catalog,
+            filtered = filterExercises(catalog, filter),
+            muscleGroupOptions = distinctFilterOptions(catalog.map { it.primaryMuscleGroup }),
+            equipmentOptions = distinctFilterOptions(catalog.map { it.equipment }),
+            filter = filter,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExerciseListUiState())
 
     private val _formState = MutableStateFlow(ExerciseFormState())
     val formState: StateFlow<ExerciseFormState> = _formState.asStateFlow()
+
+    /** Search query of the list (matches the exercise name, accent-insensitive). */
+    fun updateQuery(query: String) = _filter.update { it.copy(query = query) }
+
+    /** Facet action: null clears the muscle group filter (chip "Todos"). */
+    fun selectMuscleGroup(muscleGroup: String?) = _filter.update { it.copy(muscleGroup = muscleGroup) }
+
+    /** Facet action: null clears the equipment filter (chip "Todos"). */
+    fun selectEquipment(equipment: String?) = _filter.update { it.copy(equipment = equipment) }
+
+    /** Resets query and both facets. */
+    fun clearFilter() {
+        _filter.value = ExerciseListFilter()
+    }
 
     private val _listError = MutableStateFlow<String?>(null)
     val listError: StateFlow<String?> = _listError.asStateFlow()
@@ -169,7 +265,9 @@ class ExerciseViewModel(
      */
     fun save() {
         val state = _formState.value
-        if (state.saving) return
+        // Saved-state guard: the screen pops back on `saved`, and a
+        // second tap during that pop transition must not save twice.
+        if (state.saving || state.saved) return
         val validation = validateExerciseInput(state.name)
         if (!validation.valid) {
             _formState.update { it.copy(nameError = validation.message) }

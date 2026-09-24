@@ -219,7 +219,9 @@ fun ExerciseFormScreen(
 
                 Button(
                     onClick = { viewModel.save() },
-                    enabled = !state.saving,
+                    // Saved-state guard: `saved` pops the form, and a
+                    // second tap during that transition must not save twice.
+                    enabled = !state.saving && !state.saved,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),

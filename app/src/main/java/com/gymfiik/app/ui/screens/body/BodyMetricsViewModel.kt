@@ -80,6 +80,16 @@ internal sealed interface BodyMetricDraftParse {
 }
 
 /**
+ * Whether the form accepts another save tap: not while one is in
+ * flight, and never again after a completed save. The screen pops
+ * back on [BodyMetricFormState.saved], and a second tap during that
+ * pop transition must not duplicate the entry (registry is
+ * append-only, so a duplicate could not even be removed afterwards).
+ */
+internal fun canSubmitBodyMetricForm(state: BodyMetricFormState): Boolean =
+    !state.saving && !state.saved
+
+/**
  * Parses/validates the form draft before the repository re-checks it
  * (`BodyMetricsRepository.addEntry`). Decimals accept the pt-BR comma
  * ("82,5") as well as the dot; a filled metric must be a usable
@@ -187,11 +197,14 @@ class BodyMetricsViewModel(
      * checked here for immediate feedback and re-checked by
      * `addEntry` as the last line of defense). On success signals
      * [BodyMetricFormState.saved] so the screen pops back; failures
-     * record a message and keep everything the user typed.
+     * record a message and keep everything the user typed. Further
+     * taps are rejected while a save is in flight and after it
+     * completed (see [canSubmitBodyMetricForm]), so the pop
+     * transition can never duplicate the entry.
      */
     fun save() {
         val state = _formState.value
-        if (state.saving) return
+        if (!canSubmitBodyMetricForm(state)) return
         when (val parsed = parseBodyMetricDraft(state.date, state.draft)) {
             is BodyMetricDraftParse.Invalid ->
                 _formState.update { it.copy(formError = parsed.message) }

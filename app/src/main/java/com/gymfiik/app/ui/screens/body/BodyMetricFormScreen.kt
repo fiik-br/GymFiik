@@ -202,7 +202,7 @@ fun BodyMetricFormScreen(
             }
             Button(
                 onClick = { viewModel.save() },
-                enabled = !state.saving,
+                enabled = canSubmitBodyMetricForm(state),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),

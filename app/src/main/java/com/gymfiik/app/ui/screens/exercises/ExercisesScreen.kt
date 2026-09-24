@@ -1,6 +1,7 @@
 package com.gymfiik.app.ui.screens.exercises
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,18 +14,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -48,9 +54,10 @@ import com.gymfiik.app.ui.components.ExercisePhoto
 
 /**
  * Active exercise catalog: lists the exercises (photo thumbnail, name and
- * optional muscle group/equipment), opens the form to create/edit and
- * performs the soft delete (deactivate) with a confirmation, so history
- * keeps its references.
+ * optional muscle group/equipment) narrowed by a name search and
+ * muscle-group/equipment filter chips built from the catalog itself,
+ * opens the form to create/edit and performs the soft delete
+ * (deactivate) with a confirmation, so history keeps its references.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,7 +67,7 @@ fun ExercisesScreen(
     onEditExercise: (Long) -> Unit,
     viewModel: ExerciseViewModel = viewModel(factory = ExerciseViewModel.Factory),
 ) {
-    val exercises by viewModel.exercises.collectAsState()
+    val listState by viewModel.listState.collectAsState()
     val listError by viewModel.listError.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingDeactivation by remember { mutableStateOf<Exercise?>(null) }
@@ -91,16 +98,36 @@ fun ExercisesScreen(
         },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            if (exercises.isEmpty()) {
+            if (listState.all.isEmpty()) {
                 EmptyExercisesList(modifier = Modifier.align(Alignment.Center))
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(exercises, key = { it.id }) { exercise ->
-                        ExerciseListItem(
-                            exercise = exercise,
-                            onClick = { onEditExercise(exercise.id) },
-                            onDeactivate = { pendingDeactivation = exercise },
-                        )
+                Column(modifier = Modifier.fillMaxSize()) {
+                    ExerciseSearchField(
+                        query = listState.filter.query,
+                        onQueryChange = viewModel::updateQuery,
+                    )
+                    ExerciseFacetFilters(
+                        state = listState,
+                        onSelectMuscleGroup = viewModel::selectMuscleGroup,
+                        onSelectEquipment = viewModel::selectEquipment,
+                    )
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (listState.filtered.isEmpty()) {
+                            FilteredEmptyExercisesList(
+                                onClearFilter = viewModel::clearFilter,
+                                modifier = Modifier.align(Alignment.Center),
+                            )
+                        } else {
+                            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                items(listState.filtered, key = { it.id }) { exercise ->
+                                    ExerciseListItem(
+                                        exercise = exercise,
+                                        onClick = { onEditExercise(exercise.id) },
+                                        onDeactivate = { pendingDeactivation = exercise },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -133,6 +160,134 @@ fun ExercisesScreen(
                 }
             },
         )
+    }
+}
+
+/**
+ * Name search of the exercise list: accent/case-insensitive contains
+ * (see [normalizeSearchText]). The clear icon only clears the text —
+ * the facet chips below keep their selections.
+ */
+@Composable
+private fun ExerciseSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        singleLine = true,
+        placeholder = { Text("Buscar por nome") },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        trailingIcon = if (query.isNotEmpty()) {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Filled.Clear, contentDescription = "Limpar busca")
+                }
+            }
+        } else {
+            null
+        },
+    )
+}
+
+/**
+ * Facet chips (exact match on muscle group / equipment), built from
+ * the distinct values the catalog itself carries — free-text fields
+ * included. Rendered only when at least one option exists; tapping
+ * the selected chip again clears the facet.
+ */
+@Composable
+private fun ExerciseFacetFilters(
+    state: ExerciseListUiState,
+    onSelectMuscleGroup: (String?) -> Unit,
+    onSelectEquipment: (String?) -> Unit,
+) {
+    if (state.muscleGroupOptions.isNotEmpty() || state.equipmentOptions.isNotEmpty()) {
+        Column(modifier = Modifier.padding(top = 8.dp)) {
+            if (state.muscleGroupOptions.isNotEmpty()) {
+                FacetChipRow(
+                    label = "Grupo muscular",
+                    options = state.muscleGroupOptions,
+                    selected = state.filter.muscleGroup,
+                    onSelect = onSelectMuscleGroup,
+                )
+            }
+            if (state.equipmentOptions.isNotEmpty()) {
+                FacetChipRow(
+                    label = "Equipamento",
+                    options = state.equipmentOptions,
+                    selected = state.filter.equipment,
+                    onSelect = onSelectEquipment,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FacetChipRow(
+    label: String,
+    options: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+) {
+    Column {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp),
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                selected = selected == null,
+                onClick = { onSelect(null) },
+                label = { Text("Todos") },
+            )
+            options.forEach { option ->
+                FilterChip(
+                    selected = selected == option,
+                    onClick = { onSelect(if (selected == option) null else option) },
+                    label = { Text(option) },
+                )
+            }
+        }
+    }
+}
+
+/** The catalog is not empty, but the current search/filters match nothing. */
+@Composable
+private fun FilteredEmptyExercisesList(
+    onClearFilter: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Nenhum exercício encontrado",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Ajuste a busca ou os filtros para ver mais exercícios.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onClearFilter) {
+            Text("Limpar busca e filtros")
+        }
     }
 }
 

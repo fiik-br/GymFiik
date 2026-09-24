@@ -1,14 +1,6 @@
 package com.gymfiik.app.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -21,6 +13,7 @@ import com.gymfiik.app.ui.screens.exercises.ExerciseFormScreen
 import com.gymfiik.app.ui.screens.exercises.ExercisesScreen
 import com.gymfiik.app.ui.screens.history.WorkoutHistoryScreen
 import com.gymfiik.app.ui.screens.history.WorkoutSessionDetailScreen
+import com.gymfiik.app.ui.screens.home.HomeScreen
 import com.gymfiik.app.ui.screens.session.WorkoutSessionScreen
 import com.gymfiik.app.ui.screens.templates.WorkoutTemplateFormScreen
 import com.gymfiik.app.ui.screens.templates.WorkoutTemplatesScreen
@@ -52,30 +45,17 @@ fun AppNavHost() {
         startDestination = START_DESTINATION,
     ) {
         composable(START_DESTINATION) {
-            // Placeholder until the Home screen (Task 10); the buttons are the
-            // minimum wiring that makes the exercise and ficha areas reachable.
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
-            ) {
-                Text(text = "GymFiik")
-                Button(onClick = { navController.navigate(ROUTE_EXERCISES) }) {
-                    Text(text = "Exercícios")
-                }
-                Button(onClick = { navController.navigate(ROUTE_TEMPLATES) }) {
-                    Text(text = "Fichas")
-                }
-                Button(onClick = { navController.navigateToSession(NO_TEMPLATE) }) {
-                    Text(text = "Treino")
-                }
-                Button(onClick = { navController.navigate(ROUTE_HISTORY) }) {
-                    Text(text = "Histórico")
-                }
-                Button(onClick = { navController.navigate(ROUTE_BODY_METRICS) }) {
-                    Text(text = "Corpo")
-                }
-            }
+            HomeScreen(
+                // 0 opens the session screen's ficha chooser; a ficha
+                // id starts that ficha directly (same shortcut as the
+                // ficha list). The session ViewModel still enforces the
+                // one-workout rule by resuming the ongoing session.
+                onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
+                onOpenExercises = { navController.navigate(ROUTE_EXERCISES) },
+                onOpenTemplates = { navController.navigate(ROUTE_TEMPLATES) },
+                onOpenHistory = { navController.navigate(ROUTE_HISTORY) },
+                onOpenBodyMetrics = { navController.navigate(ROUTE_BODY_METRICS) },
+            )
         }
         composable(ROUTE_EXERCISES) {
             ExercisesScreen(

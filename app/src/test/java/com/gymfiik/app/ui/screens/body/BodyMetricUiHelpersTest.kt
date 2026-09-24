@@ -3,6 +3,7 @@ package com.gymfiik.app.ui.screens.body
 import com.gymfiik.app.domain.model.BodyMetricEntry
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -180,5 +181,29 @@ class BodyMetricUiHelpersTest {
         dates.forEach { expected ->
             assertEquals(expected, pickerMillisToLocalDate(localDateToPickerMillis(expected)))
         }
+    }
+
+    // canSubmitBodyMetricForm -------------------------------------------------
+
+    @Test
+    fun freshFormAcceptsSave() {
+        assertTrue(canSubmitBodyMetricForm(BodyMetricFormState()))
+    }
+
+    @Test
+    fun inFlightSaveIsRejected() {
+        assertFalse(canSubmitBodyMetricForm(BodyMetricFormState(saving = true)))
+    }
+
+    @Test
+    fun completedSaveIsRejectedDuringThePopTransition() {
+        // The screen pops back on `saved`, but the transition keeps
+        // rendering the form — a second tap must not duplicate the entry.
+        assertFalse(
+            canSubmitBodyMetricForm(BodyMetricFormState(saving = false, saved = true))
+        )
+        assertFalse(
+            canSubmitBodyMetricForm(BodyMetricFormState(saving = true, saved = true))
+        )
     }
 }
