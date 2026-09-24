@@ -185,7 +185,7 @@ fun WorkoutTemplateFormScreen(
                 }
                 Button(
                     onClick = { viewModel.save() },
-                    enabled = !state.saving,
+                    enabled = canSubmitTemplateForm(state),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),

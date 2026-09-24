@@ -62,6 +62,17 @@ data class WorkoutTemplateFormState(
 )
 
 /**
+ * Whether the form accepts another save tap: not while one is in
+ * flight, and never again after a completed save. The screen pops
+ * back on [WorkoutTemplateFormState.saved], and a second tap during
+ * that pop transition must not save twice — on the create path it
+ * would insert a duplicate ficha (same defect class fixed for the
+ * exercise and body-metric forms in Task 10).
+ */
+internal fun canSubmitTemplateForm(state: WorkoutTemplateFormState): Boolean =
+    !state.saving && !state.saved
+
+/**
  * Picks the persistence primitive for a ficha-exercise edit (Task 4
  * review follow-up): when the incoming list has exactly the same
  * line ids in the same order as [persisted], only targets/notes can
@@ -240,11 +251,13 @@ class WorkoutTemplateViewModel(
      * the repository. On success signals
      * [WorkoutTemplateFormState.saved] so the screen can navigate
      * back; on failure records a message and keeps everything the
-     * user typed.
+     * user typed. Further taps are rejected while a save is in
+     * flight and after it completed (see [canSubmitTemplateForm]),
+     * so the pop transition can never insert a duplicate ficha.
      */
     fun save() {
         val state = _formState.value
-        if (state.saving || !state.loaded) return
+        if (!state.loaded || !canSubmitTemplateForm(state)) return
         val nameValidation = validateWorkoutTemplateInput(state.name)
         if (!nameValidation.valid) {
             _formState.update { it.copy(nameError = nameValidation.message) }
