@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.room.Room
 import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.media.ExerciseImageStore
+import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.WorkoutRepository
 
@@ -41,6 +42,10 @@ class AppContainer(context: Context) {
             sessionDao = database.workoutSessionDao(),
             database = database
         )
+    }
+
+    val bodyMetricsRepository: BodyMetricsRepository by lazy {
+        BodyMetricsRepository(database.bodyMetricDao())
     }
 
     val exerciseImageStore: ExerciseImageStore by lazy {

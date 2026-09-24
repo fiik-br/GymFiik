@@ -15,6 +15,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.gymfiik.app.ui.screens.body.BodyMetricFormScreen
+import com.gymfiik.app.ui.screens.body.BodyMetricsScreen
 import com.gymfiik.app.ui.screens.exercises.ExerciseFormScreen
 import com.gymfiik.app.ui.screens.exercises.ExercisesScreen
 import com.gymfiik.app.ui.screens.history.WorkoutHistoryScreen
@@ -38,6 +40,8 @@ private const val ROUTE_HISTORY = "history"
 private const val ROUTE_HISTORY_DETAIL = "sessionDetail"
 private const val ARG_SESSION_ID = "sessionId"
 private const val SESSION_ID_QUERY_PREFIX = "?$ARG_SESSION_ID="
+private const val ROUTE_BODY_METRICS = "bodyMetrics"
+private const val ROUTE_BODY_METRIC_FORM = "bodyMetricForm"
 
 @Composable
 fun AppNavHost() {
@@ -67,6 +71,9 @@ fun AppNavHost() {
                 }
                 Button(onClick = { navController.navigate(ROUTE_HISTORY) }) {
                     Text(text = "Histórico")
+                }
+                Button(onClick = { navController.navigate(ROUTE_BODY_METRICS) }) {
+                    Text(text = "Corpo")
                 }
             }
         }
@@ -156,6 +163,17 @@ fun AppNavHost() {
             WorkoutSessionDetailScreen(
                 sessionId = sessionId,
                 onBack = { navController.popBackStack() },
+            )
+        }
+        composable(ROUTE_BODY_METRICS) {
+            BodyMetricsScreen(
+                onBack = { navController.popBackStack() },
+                onAddEntry = { navController.navigate(ROUTE_BODY_METRIC_FORM) },
+            )
+        }
+        composable(ROUTE_BODY_METRIC_FORM) {
+            BodyMetricFormScreen(
+                onNavigateBack = { navController.popBackStack() },
             )
         }
     }
