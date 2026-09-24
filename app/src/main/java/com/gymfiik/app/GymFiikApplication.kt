@@ -1,5 +1,44 @@
 package com.gymfiik.app
 
 import android.app.Application
+import android.content.Context
+import androidx.room.Room
+import com.gymfiik.app.data.local.AppDatabase
+import com.gymfiik.app.media.ExerciseImageStore
+import com.gymfiik.app.repository.ExerciseRepository
 
-class GymFiikApplication : Application()
+class GymFiikApplication : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+    }
+}
+
+/**
+ * Minimal manual dependency container: without a DI framework, it is the
+ * single place where the Room database, repositories and image storage are
+ * constructed, so every ViewModel factory shares the same instances
+ * (mandatory for Room, which must be a process-wide singleton).
+ */
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
+    val database: AppDatabase by lazy {
+        Room.databaseBuilder(appContext, AppDatabase::class.java, DATABASE_NAME).build()
+    }
+
+    val exerciseRepository: ExerciseRepository by lazy {
+        ExerciseRepository(database.exerciseDao())
+    }
+
+    val exerciseImageStore: ExerciseImageStore by lazy {
+        ExerciseImageStore(appContext)
+    }
+
+    private companion object {
+        const val DATABASE_NAME = "gymfiik.db"
+    }
+}

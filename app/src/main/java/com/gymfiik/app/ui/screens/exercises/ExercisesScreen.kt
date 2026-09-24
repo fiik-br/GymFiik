@@ -1,0 +1,225 @@
+package com.gymfiik.app.ui.screens.exercises
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.domain.model.Exercise
+import com.gymfiik.app.ui.components.ExercisePhoto
+
+/**
+ * Active exercise catalog: lists the exercises (photo thumbnail, name and
+ * optional muscle group/equipment), opens the form to create/edit and
+ * performs the soft delete (deactivate) with a confirmation, so history
+ * keeps its references.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ExercisesScreen(
+    onBack: () -> Unit,
+    onAddExercise: () -> Unit,
+    onEditExercise: (Long) -> Unit,
+    viewModel: ExerciseViewModel = viewModel(factory = ExerciseViewModel.Factory),
+) {
+    val exercises by viewModel.exercises.collectAsState()
+    val listError by viewModel.listError.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var pendingDeactivation by remember { mutableStateOf<Exercise?>(null) }
+
+    LaunchedEffect(listError) {
+        listError?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearListError()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Exercícios") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onAddExercise) {
+                Icon(Icons.Filled.Add, contentDescription = "Novo exercício")
+            }
+        },
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (exercises.isEmpty()) {
+                EmptyExercisesList(modifier = Modifier.align(Alignment.Center))
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(exercises, key = { it.id }) { exercise ->
+                        ExerciseListItem(
+                            exercise = exercise,
+                            onClick = { onEditExercise(exercise.id) },
+                            onDeactivate = { pendingDeactivation = exercise },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    pendingDeactivation?.let { exercise ->
+        AlertDialog(
+            onDismissRequest = { pendingDeactivation = null },
+            title = { Text("Desativar exercício?") },
+            text = {
+                Text(
+                    "\"${exercise.name}\" sai do catálogo ativo, mas o histórico " +
+                        "de treinos continua preservado."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deactivate(exercise.id)
+                        pendingDeactivation = null
+                    }
+                ) {
+                    Text("Desativar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeactivation = null }) {
+                    Text("Cancelar")
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun EmptyExercisesList(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Nenhum exercício cadastrado",
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Cadastre o primeiro exercício para montar suas fichas de treino.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ExerciseListItem(
+    exercise: Exercise,
+    onClick: () -> Unit,
+    onDeactivate: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(72.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ExercisePhoto(
+            photoPath = exercise.photoUri,
+            fallbackLabel = exercise.name.firstOrNull()?.toString() ?: "?",
+            contentDescription = "Foto do exercício ${exercise.name}",
+            modifier = Modifier.size(48.dp),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = exercise.name,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val details = listOfNotNull(exercise.primaryMuscleGroup, exercise.equipment)
+                .joinToString(" · ")
+            if (details.isNotBlank()) {
+                Text(
+                    text = details,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Box {
+            IconButton(onClick = { menuOpen = true }) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "Ações do exercício")
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                DropdownMenuItem(
+                    text = { Text("Editar") },
+                    onClick = {
+                        menuOpen = false
+                        onClick()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text("Desativar") },
+                    onClick = {
+                        menuOpen = false
+                        onDeactivate()
+                    },
+                )
+            }
+        }
+    }
+}

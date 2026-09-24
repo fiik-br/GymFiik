@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paths ExerciseImageStore shares through the FileProvider. The permanent
+     copies under filesDir/exercise_images are read directly by path inside
+     the app process, so only the camera staging area needs to be exposed. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path
+        name="exercise_capture"
+        path="exercise_capture/" />
+</paths>
