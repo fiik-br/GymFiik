@@ -96,6 +96,16 @@ private fun parseLooseDecimal(text: String): Double? =
  */
 internal fun draftAfterLoggedSet(draft: SetDraft): SetDraft = draft.copy(notes = "")
 
+/**
+ * Number of sets logged so far in a session. The finish dialog uses it
+ * to treat the spec's "tentativa de finalizar treino sem dados
+ * relevantes" (*Erros e estados vazios*): a zero count renders an
+ * explicit warning instead of the regular reassurance — history is
+ * append-only, so an accidentally-finished empty session is permanent.
+ */
+internal fun loggedSetCount(exercises: List<OngoingExercise>): Int =
+    exercises.sumOf { it.sets.size }
+
 /** One exercise of the ongoing session with the sets logged so far. */
 data class OngoingExercise(
     val sessionExerciseId: Long,

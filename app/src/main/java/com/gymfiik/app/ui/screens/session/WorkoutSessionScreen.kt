@@ -133,6 +133,7 @@ fun WorkoutSessionScreen(
     if (showFinishDialog) {
         FinishWorkoutDialog(
             notes = finishNotes,
+            loggedSetCount = state.ongoing?.let { loggedSetCount(it.exercises) } ?: 0,
             onNotesChange = { finishNotes = it },
             onConfirm = {
                 viewModel.finish(finishNotes)
@@ -373,10 +374,18 @@ private fun SetTextField(
  * recorded sets are kept in the history either way. Canceling keeps
  * the workout running; the typed notes survive a failed finish
  * because they are hoisted in the screen.
+ *
+ * Spec rule (*Erros e estados vazios*: "tentativa de finalizar treino
+ * sem dados relevantes"): when [loggedSetCount] is zero the regular
+ * "sets are saved" reassurance is replaced by an explicit warning —
+ * finishing is still one deliberate tap away, but an empty session is
+ * never confirmed as if it had data (and since history is append-only,
+ * it cannot be removed afterwards).
  */
 @Composable
 private fun FinishWorkoutDialog(
     notes: String,
+    loggedSetCount: Int,
     onNotesChange: (String) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -386,7 +395,16 @@ private fun FinishWorkoutDialog(
         title = { Text("Finalizar treino?") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("As séries registradas ficam salvas no histórico.")
+                if (loggedSetCount == 0) {
+                    Text(
+                        text = "Nenhuma série foi registrada neste treino. " +
+                            "Ele será salvo vazio no histórico.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else {
+                    Text("As séries registradas ficam salvas no histórico.")
+                }
                 OutlinedTextField(
                     value = notes,
                     onValueChange = onNotesChange,
