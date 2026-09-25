@@ -357,13 +357,13 @@ Expected: PASS + BUILD SUCCESSFUL
 - Consumes: design system da Task 1 e shell da Task 2
 - Produces: telas internas visualmente coerentes
 
-- [ ] **Step 1: Padronizar listas e top bars internas**
+- [x] **Step 1: Padronizar listas e top bars internas**
 
 - remover aparência Material padrão;
 - aplicar background/cards/títulos do GymFiik;
 - preservar comportamentos atuais.
 
-- [ ] **Step 2: Redesenhar a execução de treino**
+- [x] **Step 2: Redesenhar a execução de treino**
 
 Prioridade visual:
 
@@ -373,7 +373,7 @@ Prioridade visual:
 - feedback claro para treino em andamento;
 - alerta de finalizar treino continuando legível.
 
-- [ ] **Step 3: Rodar testes/build**
+- [x] **Step 3: Rodar testes/build**
 
 Run:
 ```bash
