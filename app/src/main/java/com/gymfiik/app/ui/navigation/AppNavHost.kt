@@ -22,7 +22,7 @@ import com.gymfiik.app.ui.screens.exercises.ExerciseFormScreen
 import com.gymfiik.app.ui.screens.exercises.ExercisesScreen
 import com.gymfiik.app.ui.screens.history.WorkoutHistoryScreen
 import com.gymfiik.app.ui.screens.history.WorkoutSessionDetailScreen
-import com.gymfiik.app.ui.screens.home.HomeScreen
+import com.gymfiik.app.ui.screens.tabs.TreinosTabScreen
 import com.gymfiik.app.ui.screens.session.WorkoutSessionScreen
 import com.gymfiik.app.ui.screens.tabs.ProfileTabScreen
 import com.gymfiik.app.ui.screens.templates.WorkoutTemplateFormScreen
@@ -68,7 +68,7 @@ fun AppNavHost() {
             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
         ) {
             composable(ROUTE_TREINOS) {
-                HomeScreen(
+                TreinosTabScreen(
                     onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
                     onOpenExercises = { navController.navigate(ROUTE_EXERCISES) },
                     onOpenTemplates = { navController.navigate(ROUTE_TEMPLATES) },

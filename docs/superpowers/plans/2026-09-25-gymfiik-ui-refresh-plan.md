@@ -227,7 +227,7 @@ Expected: PASS + BUILD SUCCESSFUL
 - Consumes: `HomeViewModel`, bottom shell da Task 2, componentes visuais da Task 1
 - Produces: experiência principal de treino com “Hoje”, treino em andamento, último treino, fichas e atalhos
 
-- [ ] **Step 1: Transformar Home atual em base do painel Treinos**
+- [x] **Step 1: Transformar Home atual em base do painel Treinos**
 
 A aba Treinos deve mostrar:
 
@@ -237,7 +237,7 @@ A aba Treinos deve mostrar:
 - fichas ativas priorizadas;
 - atalhos para exercícios e histórico.
 
-- [ ] **Step 2: Aplicar hierarquia visual da referência**
+- [x] **Step 2: Aplicar hierarquia visual da referência**
 
 Usar:
 
@@ -246,7 +246,7 @@ Usar:
 - cards translúcidos para fichas;
 - botões/chips com visual próprio.
 
-- [ ] **Step 3: Manter contratos atuais**
+- [x] **Step 3: Manter contratos atuais**
 
 Callbacks já existentes devem continuar funcionando:
 
@@ -258,7 +258,7 @@ onOpenHistory()
 onOpenBodyMetrics()
 ```
 
-- [ ] **Step 4: Rodar build/testes**
+- [x] **Step 4: Rodar build/testes**
 
 Run:
 ```bash
