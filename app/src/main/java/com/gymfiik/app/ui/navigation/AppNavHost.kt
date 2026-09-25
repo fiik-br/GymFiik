@@ -1,12 +1,21 @@
 package com.gymfiik.app.ui.navigation
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.gymfiik.app.ui.components.GymFiikBottomBar
+import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_EU
+import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_METRICAS
+import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_TREINOS
 import com.gymfiik.app.ui.screens.body.BodyMetricFormScreen
 import com.gymfiik.app.ui.screens.body.BodyMetricsScreen
 import com.gymfiik.app.ui.screens.exercises.ExerciseFormScreen
@@ -15,10 +24,10 @@ import com.gymfiik.app.ui.screens.history.WorkoutHistoryScreen
 import com.gymfiik.app.ui.screens.history.WorkoutSessionDetailScreen
 import com.gymfiik.app.ui.screens.home.HomeScreen
 import com.gymfiik.app.ui.screens.session.WorkoutSessionScreen
+import com.gymfiik.app.ui.screens.tabs.ProfileTabScreen
 import com.gymfiik.app.ui.screens.templates.WorkoutTemplateFormScreen
 import com.gymfiik.app.ui.screens.templates.WorkoutTemplatesScreen
 
-private const val START_DESTINATION = "home"
 private const val ROUTE_EXERCISES = "exercises"
 private const val ROUTE_EXERCISE_FORM = "exerciseForm"
 private const val ARG_EXERCISE_ID = "exerciseId"
@@ -33,128 +42,139 @@ private const val ROUTE_HISTORY = "history"
 private const val ROUTE_HISTORY_DETAIL = "sessionDetail"
 private const val ARG_SESSION_ID = "sessionId"
 private const val SESSION_ID_QUERY_PREFIX = "?$ARG_SESSION_ID="
-private const val ROUTE_BODY_METRICS = "bodyMetrics"
 private const val ROUTE_BODY_METRIC_FORM = "bodyMetricForm"
 
 @Composable
 fun AppNavHost() {
     val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val showBottomBar = currentRoute in AppDestinations.bottomTabs.map { it.route }
 
-    NavHost(
-        navController = navController,
-        startDestination = START_DESTINATION,
-    ) {
-        composable(START_DESTINATION) {
-            HomeScreen(
-                // 0 opens the session screen's ficha chooser; a ficha
-                // id starts that ficha directly (same shortcut as the
-                // ficha list). The session ViewModel still enforces the
-                // one-workout rule by resuming the ongoing session.
-                onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
-                onOpenExercises = { navController.navigate(ROUTE_EXERCISES) },
-                onOpenTemplates = { navController.navigate(ROUTE_TEMPLATES) },
-                onOpenHistory = { navController.navigate(ROUTE_HISTORY) },
-                onOpenBodyMetrics = { navController.navigate(ROUTE_BODY_METRICS) },
-            )
-        }
-        composable(ROUTE_EXERCISES) {
-            ExercisesScreen(
-                onBack = { navController.popBackStack() },
-                onAddExercise = { navController.navigateToExerciseForm(NEW_EXERCISE_ID) },
-                onEditExercise = { exerciseId -> navController.navigateToExerciseForm(exerciseId) },
-            )
-        }
-        composable(
-            route = "$ROUTE_EXERCISE_FORM${EXERCISE_QUERY_PREFIX}{$ARG_EXERCISE_ID}",
-            arguments = listOf(
-                navArgument(ARG_EXERCISE_ID) {
-                    type = NavType.LongType
-                    defaultValue = NEW_EXERCISE_ID
-                }
-            ),
-        ) { entry ->
-            val exerciseId = entry.arguments?.getLong(ARG_EXERCISE_ID) ?: NEW_EXERCISE_ID
-            ExerciseFormScreen(
-                exerciseId = exerciseId,
-                onNavigateBack = { navController.popBackStack() },
-            )
-        }
-        composable(ROUTE_TEMPLATES) {
-            WorkoutTemplatesScreen(
-                onBack = { navController.popBackStack() },
-                onAddTemplate = { navController.navigateToTemplateForm(NEW_TEMPLATE_ID) },
-                onEditTemplate = { templateId -> navController.navigateToTemplateForm(templateId) },
-                onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
-            )
-        }
-        composable(
-            route = "$ROUTE_TEMPLATE_FORM${TEMPLATE_QUERY_PREFIX}{$ARG_TEMPLATE_ID}",
-            arguments = listOf(
-                navArgument(ARG_TEMPLATE_ID) {
-                    type = NavType.LongType
-                    defaultValue = NEW_TEMPLATE_ID
-                }
-            ),
-        ) { entry ->
-            val templateId = entry.arguments?.getLong(ARG_TEMPLATE_ID) ?: NEW_TEMPLATE_ID
-            WorkoutTemplateFormScreen(
-                templateId = templateId,
-                onNavigateBack = { navController.popBackStack() },
-            )
-        }
-        composable(
-            route = "$ROUTE_SESSION$SESSION_QUERY_PREFIX{$ARG_TEMPLATE_ID}",
-            arguments = listOf(
-                navArgument(ARG_TEMPLATE_ID) {
-                    type = NavType.LongType
-                    defaultValue = NO_TEMPLATE
-                }
-            ),
-        ) { entry ->
-            val templateId = entry.arguments?.getLong(ARG_TEMPLATE_ID) ?: NO_TEMPLATE
-            WorkoutSessionScreen(
-                templateId = templateId,
-                onBack = { navController.popBackStack() },
-                onWorkoutFinished = {
-                    // Leaving the session entry destroys its ViewModel, so
-                    // the finished flag can never loop the navigation; the
-                    // history opens with the just-finished session on top.
-                    navController.popBackStack()
-                    navController.navigate(ROUTE_HISTORY) { launchSingleTop = true }
-                },
-            )
-        }
-        composable(ROUTE_HISTORY) {
-            WorkoutHistoryScreen(
-                onBack = { navController.popBackStack() },
-                onOpenSession = { sessionId -> navController.navigateToSessionDetail(sessionId) },
-            )
-        }
-        composable(
-            route = "$ROUTE_HISTORY_DETAIL$SESSION_ID_QUERY_PREFIX{$ARG_SESSION_ID}",
-            arguments = listOf(
-                navArgument(ARG_SESSION_ID) {
-                    type = NavType.LongType
-                    defaultValue = NO_SESSION
-                }
-            ),
-        ) { entry ->
-            val sessionId = entry.arguments?.getLong(ARG_SESSION_ID) ?: NO_SESSION
-            WorkoutSessionDetailScreen(
-                sessionId = sessionId,
-                onBack = { navController.popBackStack() },
-            )
-        }
-        composable(ROUTE_BODY_METRICS) {
-            BodyMetricsScreen(
-                onBack = { navController.popBackStack() },
-                onAddEntry = { navController.navigate(ROUTE_BODY_METRIC_FORM) },
-            )
-        }
-        composable(ROUTE_BODY_METRIC_FORM) {
-            BodyMetricFormScreen(
-                onNavigateBack = { navController.popBackStack() },
-            )
+    Scaffold(
+        bottomBar = {
+            if (showBottomBar) {
+                GymFiikBottomBar(
+                    tabs = AppDestinations.bottomTabs,
+                    currentRoute = currentRoute,
+                    onTabSelected = { destination -> navController.navigateToTab(destination.route) },
+                )
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = ROUTE_TREINOS,
+            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+        ) {
+            composable(ROUTE_TREINOS) {
+                HomeScreen(
+                    onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
+                    onOpenExercises = { navController.navigate(ROUTE_EXERCISES) },
+                    onOpenTemplates = { navController.navigate(ROUTE_TEMPLATES) },
+                    onOpenHistory = { navController.navigate(ROUTE_HISTORY) },
+                    onOpenBodyMetrics = { navController.navigateToTab(ROUTE_METRICAS) },
+                )
+            }
+            composable(ROUTE_EU) {
+                ProfileTabScreen()
+            }
+            composable(ROUTE_EXERCISES) {
+                ExercisesScreen(
+                    onBack = { navController.popBackStack() },
+                    onAddExercise = { navController.navigateToExerciseForm(NEW_EXERCISE_ID) },
+                    onEditExercise = { exerciseId -> navController.navigateToExerciseForm(exerciseId) },
+                )
+            }
+            composable(
+                route = "$ROUTE_EXERCISE_FORM$EXERCISE_QUERY_PREFIX{$ARG_EXERCISE_ID}",
+                arguments = listOf(
+                    navArgument(ARG_EXERCISE_ID) {
+                        type = NavType.LongType
+                        defaultValue = NEW_EXERCISE_ID
+                    }
+                ),
+            ) { entry ->
+                val exerciseId = entry.arguments?.getLong(ARG_EXERCISE_ID) ?: NEW_EXERCISE_ID
+                ExerciseFormScreen(
+                    exerciseId = exerciseId,
+                    onNavigateBack = { navController.popBackStack() },
+                )
+            }
+            composable(ROUTE_TEMPLATES) {
+                WorkoutTemplatesScreen(
+                    onBack = { navController.popBackStack() },
+                    onAddTemplate = { navController.navigateToTemplateForm(NEW_TEMPLATE_ID) },
+                    onEditTemplate = { templateId -> navController.navigateToTemplateForm(templateId) },
+                    onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
+                )
+            }
+            composable(
+                route = "$ROUTE_TEMPLATE_FORM$TEMPLATE_QUERY_PREFIX{$ARG_TEMPLATE_ID}",
+                arguments = listOf(
+                    navArgument(ARG_TEMPLATE_ID) {
+                        type = NavType.LongType
+                        defaultValue = NEW_TEMPLATE_ID
+                    }
+                ),
+            ) { entry ->
+                val templateId = entry.arguments?.getLong(ARG_TEMPLATE_ID) ?: NEW_TEMPLATE_ID
+                WorkoutTemplateFormScreen(
+                    templateId = templateId,
+                    onNavigateBack = { navController.popBackStack() },
+                )
+            }
+            composable(
+                route = "$ROUTE_SESSION$SESSION_QUERY_PREFIX{$ARG_TEMPLATE_ID}",
+                arguments = listOf(
+                    navArgument(ARG_TEMPLATE_ID) {
+                        type = NavType.LongType
+                        defaultValue = NO_TEMPLATE
+                    }
+                ),
+            ) { entry ->
+                val templateId = entry.arguments?.getLong(ARG_TEMPLATE_ID) ?: NO_TEMPLATE
+                WorkoutSessionScreen(
+                    templateId = templateId,
+                    onBack = { navController.popBackStack() },
+                    onWorkoutFinished = {
+                        navController.popBackStack()
+                        navController.navigate(ROUTE_HISTORY) { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(ROUTE_HISTORY) {
+                WorkoutHistoryScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSession = { sessionId -> navController.navigateToSessionDetail(sessionId) },
+                )
+            }
+            composable(
+                route = "$ROUTE_HISTORY_DETAIL$SESSION_ID_QUERY_PREFIX{$ARG_SESSION_ID}",
+                arguments = listOf(
+                    navArgument(ARG_SESSION_ID) {
+                        type = NavType.LongType
+                        defaultValue = NO_SESSION
+                    }
+                ),
+            ) { entry ->
+                val sessionId = entry.arguments?.getLong(ARG_SESSION_ID) ?: NO_SESSION
+                WorkoutSessionDetailScreen(
+                    sessionId = sessionId,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(ROUTE_METRICAS) {
+                BodyMetricsScreen(
+                    onBack = {},
+                    onAddEntry = { navController.navigate(ROUTE_BODY_METRIC_FORM) },
+                )
+            }
+            composable(ROUTE_BODY_METRIC_FORM) {
+                BodyMetricFormScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                )
+            }
         }
     }
 }
@@ -173,6 +193,14 @@ private fun NavHostController.navigateToSession(templateId: Long) {
 
 private fun NavHostController.navigateToSessionDetail(sessionId: Long) {
     navigate("$ROUTE_HISTORY_DETAIL$SESSION_ID_QUERY_PREFIX$sessionId")
+}
+
+private fun NavHostController.navigateToTab(route: String) {
+    navigate(route) {
+        popUpTo(ROUTE_TREINOS) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
 }
 
 private const val NEW_EXERCISE_ID = 0L

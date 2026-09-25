@@ -164,7 +164,7 @@ Expected: PASS + BUILD SUCCESSFUL
 - Consumes: `GymFiikBackground`, visual theme da Task 1
 - Produces: destinos `Treinos`, `Metricas`, `Eu`, e shell principal usado por todas as telas subsequentes
 
-- [ ] **Step 1: Criar destinos**
+- [x] **Step 1: Criar destinos**
 
 ```kotlin
 sealed interface AppDestination {
@@ -174,7 +174,7 @@ sealed interface AppDestination {
 }
 ```
 
-- [ ] **Step 2: Teste de labels**
+- [x] **Step 2: Teste de labels**
 
 ```kotlin
 class AppDestinationsTest {
@@ -186,7 +186,7 @@ class AppDestinationsTest {
 }
 ```
 
-- [ ] **Step 3: Criar bottom bar customizada**
+- [x] **Step 3: Criar bottom bar customizada**
 
 A bottom bar deve:
 
@@ -196,7 +196,7 @@ A bottom bar deve:
 - destacar a aba atual em ciano;
 - usar ícones simples e labels em português.
 
-- [ ] **Step 4: Integrar NavHost ao shell**
+- [x] **Step 4: Integrar NavHost ao shell**
 
 Comportamento esperado:
 
@@ -205,7 +205,7 @@ Comportamento esperado:
 - fluxos internos continuam usando rotas existentes;
 - navegação por abas não empilha destinos repetidos.
 
-- [ ] **Step 5: Rodar testes e build**
+- [x] **Step 5: Rodar testes e build**
 
 Run:
 ```bash
