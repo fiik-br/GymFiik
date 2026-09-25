@@ -79,7 +79,7 @@
 - Consumes: nada além do app Compose atual
 - Produces: `GymFiikTheme`, `GymFiikBackground`, `GymFiikGlassCard`, `GymFiikPrimaryButton`, `GymFiikEmptyState`, `GymFiikSectionHeader`
 
-- [ ] **Step 1: Criar tokens de cor**
+- [x] **Step 1: Criar tokens de cor**
 
 Use uma paleta escura azul-profissional com acento ciano/verde:
 
@@ -94,7 +94,7 @@ val GymOnSurface = Color(0xFFEFF6FF)
 val GymOnSurfaceMuted = Color(0xFF96A8BC)
 ```
 
-- [ ] **Step 2: Criar tema e tipografia**
+- [x] **Step 2: Criar tema e tipografia**
 
 `Theme.kt` deve usar `darkColorScheme` customizado e manter `isSystemInDarkTheme()` apenas como entrada técnica, mas priorizar a identidade escura.
 
@@ -112,7 +112,7 @@ fun GymFiikTheme(
 }
 ```
 
-- [ ] **Step 3: Criar background e card base**
+- [x] **Step 3: Criar background e card base**
 
 Componentes esperados:
 
@@ -128,7 +128,7 @@ fun GymFiikGlassCard(
 )
 ```
 
-- [ ] **Step 4: Criar teste simples de estado/rotulo**
+- [x] **Step 4: Criar teste simples de estado/rotulo**
 
 ```kotlin
 class GymFiikUiStateTest {
@@ -140,7 +140,7 @@ class GymFiikUiStateTest {
 }
 ```
 
-- [ ] **Step 5: Rodar testes e build**
+- [x] **Step 5: Rodar testes e build**
 
 Run:
 ```bash
