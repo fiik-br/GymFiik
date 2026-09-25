@@ -319,7 +319,7 @@ Expected: PASS + BUILD SUCCESSFUL
 - Consumes: dados já observáveis por repositories/ViewModels atuais, sem criar backend
 - Produces: tela de perfil simples + resumo de progresso
 
-- [ ] **Step 1: Criar perfil local**
+- [x] **Step 1: Criar perfil local**
 
 A aba Eu deve mostrar:
 
@@ -328,11 +328,11 @@ A aba Eu deve mostrar:
 - resumo de progresso com dados já existentes;
 - atalhos futuros para preferências/configurações.
 
-- [ ] **Step 2: Evitar funcionalidade nova desnecessária**
+- [x] **Step 2: Evitar funcionalidade nova desnecessária**
 
 Não adicionar login, edição complexa de usuário ou sync. A aba deve usar o que já existe no app.
 
-- [ ] **Step 3: Rodar build/testes**
+- [x] **Step 3: Rodar build/testes**
 
 Run:
 ```bash
