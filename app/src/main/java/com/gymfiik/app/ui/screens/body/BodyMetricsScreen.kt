@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +20,9 @@ import com.gymfiik.app.domain.model.BodyMetricEntry
 import com.gymfiik.app.ui.components.EmptyStateUi
 import com.gymfiik.app.ui.components.GymFiikEmptyState
 import com.gymfiik.app.ui.components.GymFiikGlassCard
+import com.gymfiik.app.ui.components.GymFiikPanel
+import com.gymfiik.app.ui.components.GymFiikPanelDivider
+import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.components.formatDecimalValue
@@ -31,8 +33,11 @@ import java.time.format.DateTimeFormatter
 internal fun formatBodyMetricDate(date: LocalDate): String =
     date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
 
-internal fun describeBodyMetricEntry(entry: BodyMetricEntry): String = buildList {
-    entry.weightKg?.let { add("${formatDecimalValue(it)} kg") }
+internal fun describeBodyMetricEntry(
+    entry: BodyMetricEntry,
+    includeWeight: Boolean = true,
+): String = buildList {
+    if (includeWeight) entry.weightKg?.let { add("${formatDecimalValue(it)} kg") }
     entry.bodyFatPercent?.let { add("BF ${formatDecimalValue(it)}%") }
     entry.chestCm?.let { add("Peito ${formatDecimalValue(it)} cm") }
     entry.waistCm?.let { add("Cintura ${formatDecimalValue(it)} cm") }
@@ -95,8 +100,13 @@ fun BodyMetricsScreen(
                 )
             }
         } else {
-            items(entries, key = { it.id }) { entry ->
-                BodyMetricListItem(entry)
+            item(key = "history-list") {
+                GymFiikPanel {
+                    entries.forEachIndexed { index, entry ->
+                        if (index > 0) GymFiikPanelDivider()
+                        BodyMetricListRow(entry)
+                    }
+                }
             }
         }
     }
@@ -121,7 +131,7 @@ private fun LatestMetricHero(entry: BodyMetricEntry) {
                 color = GymPrimary,
             )
         }
-        describeBodyMetricEntry(entry).takeIf { it.isNotBlank() }?.let { summary ->
+        describeBodyMetricEntry(entry, includeWeight = false).takeIf { it.isNotBlank() }?.let { summary ->
             Text(
                 text = summary,
                 style = MaterialTheme.typography.bodyMedium,
@@ -132,39 +142,41 @@ private fun LatestMetricHero(entry: BodyMetricEntry) {
 }
 
 @Composable
-private fun BodyMetricListItem(entry: BodyMetricEntry) {
-    GymFiikGlassCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = formatBodyMetricDate(entry.date),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            entry.weightKg?.let {
+private fun BodyMetricListRow(entry: BodyMetricEntry) {
+    GymFiikPanelRow {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Text(
-                    text = "${formatDecimalValue(it)} kg",
+                    text = formatBodyMetricDate(entry.date),
                     style = MaterialTheme.typography.titleMedium,
-                    color = GymPrimary,
+                )
+                entry.weightKg?.let {
+                    Text(
+                        text = "${formatDecimalValue(it)} kg",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = GymPrimary,
+                    )
+                }
+            }
+            describeBodyMetricEntry(entry).takeIf { it.isNotBlank() }?.let { summary ->
+                Text(
+                    text = summary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-        describeBodyMetricEntry(entry).takeIf { it.isNotBlank() }?.let { summary ->
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        entry.notes?.takeIf { it.isNotBlank() }?.let { notes ->
-            Text(
-                text = "Obs.: $notes",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            entry.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                Text(
+                    text = "Obs.: $notes",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +31,9 @@ import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.ui.components.EmptyStateUi
 import com.gymfiik.app.ui.components.GymFiikEmptyState
-import com.gymfiik.app.ui.components.GymFiikGlassCard
+import com.gymfiik.app.ui.components.GymFiikPanel
+import com.gymfiik.app.ui.components.GymFiikPanelDivider
+import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.components.formatDateTime
@@ -39,11 +41,10 @@ import com.gymfiik.app.ui.screens.body.describeBodyMetricEntry
 import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.theme.GymPrimary
-import com.gymfiik.app.ui.theme.GymPrimaryDark
 import com.gymfiik.app.ui.theme.GymSuccess
 
 private const val TEMPLATE_CHOOSER = 0L
-private const val HOME_TEMPLATE_LIMIT = 3
+private const val HOME_TEMPLATE_LIMIT = 5
 
 @Composable
 fun HomeScreen(
@@ -69,7 +70,7 @@ fun HomeScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 120.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 item(key = "header") {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -101,9 +102,9 @@ fun HomeScreen(
                         onAction = onOpenTemplates,
                     )
                 }
-                val templates = state.activeTemplates
-                if (templates.isEmpty()) {
-                    item(key = "templates-empty") {
+                item(key = "templates-list") {
+                    val templates = state.activeTemplates
+                    if (templates.isEmpty()) {
                         GymFiikEmptyState(
                             state = EmptyStateUi(
                                 title = "Nenhuma ficha ativa",
@@ -112,43 +113,47 @@ fun HomeScreen(
                             ),
                             onAction = onOpenTemplates,
                         )
-                    }
-                } else {
-                    items(templates.take(HOME_TEMPLATE_LIMIT), key = { it.id }) { template ->
-                        TemplateQuickStartCard(
-                            template = template,
-                            onStartWorkout = { onStartWorkout(template.id) },
-                        )
+                    } else {
+                        GymFiikPanel {
+                            templates.take(HOME_TEMPLATE_LIMIT).forEachIndexed { index, template ->
+                                if (index > 0) GymFiikPanelDivider()
+                                TemplateListRow(
+                                    position = index + 1,
+                                    template = template,
+                                    onClick = { onStartWorkout(template.id) },
+                                )
+                            }
+                        }
                     }
                 }
                 item(key = "shortcuts-header") {
                     GymFiikSectionHeader(title = "Áreas rápidas")
                 }
                 item(key = "shortcuts") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            QuickActionCard("Exercícios", "Catálogo e fotos", onOpenExercises, Modifier.weight(1f))
-                            QuickActionCard("Histórico", "Sessões registradas", onOpenHistory, Modifier.weight(1f))
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            QuickActionCard("Métricas", "Peso e medidas", onOpenBodyMetrics, Modifier.weight(1f))
-                            QuickActionCard("Fichas", "Montar treino", onOpenTemplates, Modifier.weight(1f))
-                        }
+                    GymFiikPanel {
+                        ShortcutRow(
+                            title = "Exercícios",
+                            subtitle = "Catálogo com fotos",
+                            onClick = onOpenExercises,
+                        )
+                        GymFiikPanelDivider()
+                        ShortcutRow(
+                            title = "Histórico",
+                            subtitle = "Sessões registradas",
+                            onClick = onOpenHistory,
+                        )
+                        GymFiikPanelDivider()
+                        ShortcutRow(
+                            title = "Métricas corporais",
+                            subtitle = "Peso e medidas",
+                            onClick = onOpenBodyMetrics,
+                        )
                     }
                 }
                 item(key = "body-metrics") {
                     val metric = state.latestBodyMetric
                     if (metric != null) {
-                        LatestBodyMetricCard(metric, onOpenBodyMetrics)
-                    } else {
-                        GymFiikEmptyState(
-                            state = EmptyStateUi(
-                                title = "Sem métricas ainda",
-                                description = "Registre peso ou medidas para acompanhar sua evolução.",
-                                actionLabel = "Registrar métrica",
-                            ),
-                            onAction = onOpenBodyMetrics,
-                        )
+                        LatestBodyMetricPanel(metric, onOpenBodyMetrics)
                     }
                 }
             }
@@ -166,7 +171,7 @@ private fun HeroWorkoutCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
     ) {
         Box(
@@ -222,25 +227,34 @@ private fun HeroWorkoutCard(
 }
 
 @Composable
-private fun TemplateQuickStartCard(
+private fun TemplateListRow(
+    position: Int,
     template: WorkoutTemplate,
-    onStartWorkout: () -> Unit,
+    onClick: () -> Unit,
 ) {
-    GymFiikGlassCard(onClick = onStartWorkout) {
+    GymFiikPanelRow(onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .background(GymPrimary, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .size(34.dp)
+                    .background(
+                        color = GymPrimary.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(8.dp),
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
-                Text("GO", color = GymPrimaryDark, style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = "%02d".format(position),
+                    color = GymPrimary,
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = template.name,
@@ -256,49 +270,81 @@ private fun TemplateQuickStartCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text("Iniciar", color = GymPrimary, style = MaterialTheme.typography.labelLarge)
+            Text(
+                "Iniciar",
+                color = GymPrimary,
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }
 
 @Composable
-private fun QuickActionCard(
+private fun ShortcutRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    GymFiikGlassCard(modifier = modifier, onClick = onClick) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(
-            subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    GymFiikPanelRow(onClick = onClick) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                "Abrir",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 
 @Composable
-private fun LatestBodyMetricCard(
+private fun LatestBodyMetricPanel(
     metric: BodyMetricEntry,
     onOpenBodyMetrics: () -> Unit,
 ) {
-    GymFiikGlassCard {
-        Text(
-            text = "Última métrica",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(text = formatBodyMetricDate(metric.date), style = MaterialTheme.typography.titleLarge)
-        describeBodyMetricEntry(metric).takeIf { it.isNotBlank() }?.let { summary ->
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        TextButton(onClick = onOpenBodyMetrics) {
-            Text("Abrir métricas", color = GymPrimary)
+    GymFiikPanel {
+        GymFiikPanelRow(onClick = onOpenBodyMetrics) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "Última métrica · ${formatBodyMetricDate(metric.date)}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    describeBodyMetricEntry(metric).takeIf { it.isNotBlank() }?.let { summary ->
+                        Text(
+                            text = summary,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Text(
+                    "Ver",
+                    color = GymPrimary,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
         }
     }
 }
