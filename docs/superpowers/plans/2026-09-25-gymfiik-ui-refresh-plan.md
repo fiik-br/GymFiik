@@ -394,7 +394,7 @@ Expected: PASS + BUILD SUCCESSFUL
 - Consumes: tudo das tasks anteriores
 - Produces: app validado visualmente no aparelho conectado via ADB
 
-- [ ] **Step 1: Instalar APK no dispositivo**
+- [x] **Step 1: Instalar APK no dispositivo**
 
 Run:
 ```bash
@@ -402,7 +402,7 @@ Run:
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-- [ ] **Step 2: Validar navegação principal**
+- [x] **Step 2: Validar navegação principal**
 
 Checklist no aparelho:
 
@@ -412,7 +412,7 @@ Checklist no aparelho:
 - aba Eu abre corretamente;
 - voltar/sair de telas internas não quebra navegação.
 
-- [ ] **Step 3: Validar fluxo principal**
+- [x] **Step 3: Validar fluxo principal**
 
 No aparelho:
 
@@ -422,11 +422,11 @@ No aparelho:
 - iniciar/continuar treino;
 - abrir formulário de métricas;
 
-- [ ] **Step 4: Registrar issues visuais mínimas e corrigir só regressões graves**
+- [x] **Step 4: Registrar issues visuais mínimas e corrigir só regressões graves**
 
 Não introduzir novas funcionalidades. Apenas corrigir bugs visuais ou navegacionais que impeçam uso da base atual.
 
-- [ ] **Step 5: Commit final da etapa**
+- [x] **Step 5: Commit final da etapa**
 
 Run:
 ```bash
