@@ -14,7 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material3.Button
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -35,9 +35,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -76,6 +78,7 @@ fun BodyMetricFormScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
                 title = { Text("Nova medida") },
@@ -84,6 +87,7 @@ fun BodyMetricFormScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
             )
         },
     ) { padding ->
@@ -200,15 +204,11 @@ fun BodyMetricFormScreen(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            Button(
+            GymFiikPrimaryButton(
+                text = "Salvar",
                 onClick = { viewModel.save() },
                 enabled = canSubmitBodyMetricForm(state),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-            ) {
-                Text("Salvar")
-            }
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
         }

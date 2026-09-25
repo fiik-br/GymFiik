@@ -280,7 +280,7 @@ Expected: PASS + BUILD SUCCESSFUL
 - Consumes: `BodyMetricsViewModel`, componentes da Task 1
 - Produces: experiência de acompanhamento corporal visualmente consistente
 
-- [ ] **Step 1: Criar tela principal da aba Métricas**
+- [x] **Step 1: Criar tela principal da aba Métricas**
 
 A aba deve mostrar:
 
@@ -289,7 +289,7 @@ A aba deve mostrar:
 - lista histórica limpa;
 - ação principal para novo registro.
 
-- [ ] **Step 2: Redesenhar formulário**
+- [x] **Step 2: Redesenhar formulário**
 
 Formulário deve:
 
@@ -298,7 +298,7 @@ Formulário deve:
 - preservar dados em caso de erro;
 - continuar exigindo data + pelo menos uma medida.
 
-- [ ] **Step 3: Rodar testes/build**
+- [x] **Step 3: Rodar testes/build**
 
 Run:
 ```bash

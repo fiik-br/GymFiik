@@ -17,7 +17,7 @@ import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_EU
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_METRICAS
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_TREINOS
 import com.gymfiik.app.ui.screens.body.BodyMetricFormScreen
-import com.gymfiik.app.ui.screens.body.BodyMetricsScreen
+import com.gymfiik.app.ui.screens.tabs.MetricsTabScreen
 import com.gymfiik.app.ui.screens.exercises.ExerciseFormScreen
 import com.gymfiik.app.ui.screens.exercises.ExercisesScreen
 import com.gymfiik.app.ui.screens.history.WorkoutHistoryScreen
@@ -165,8 +165,7 @@ fun AppNavHost() {
                 )
             }
             composable(ROUTE_METRICAS) {
-                BodyMetricsScreen(
-                    onBack = {},
+                MetricsTabScreen(
                     onAddEntry = { navController.navigate(ROUTE_BODY_METRIC_FORM) },
                 )
             }
