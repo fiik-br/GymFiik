@@ -37,15 +37,15 @@ fun GymFiikBottomBar(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 14.dp),
-        shape = RoundedCornerShape(28.dp),
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        shape = RoundedCornerShape(24.dp),
         color = GymSurfaceGlass,
         border = BorderStroke(1.dp, GymSurfaceStroke),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -55,21 +55,22 @@ fun GymFiikBottomBar(
                     modifier = Modifier
                         .clip(CircleShape)
                         .clickable { onTabSelected(tab) }
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 18.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         Text(
                             text = tab.label,
+                            style = MaterialTheme.typography.labelLarge,
                             color = if (selected) GymPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
                         )
                         Box(
                             modifier = Modifier
-                                .size(6.dp)
+                                .size(5.dp)
                                 .background(
                                     color = if (selected) GymPrimary else Color.Transparent,
                                     shape = CircleShape,
