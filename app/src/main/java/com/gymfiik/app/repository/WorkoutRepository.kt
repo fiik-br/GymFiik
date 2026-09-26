@@ -8,6 +8,7 @@ import com.gymfiik.app.data.local.entities.WorkoutTemplateEntity
 import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
 import com.gymfiik.app.data.local.mappers.toDomain
 import com.gymfiik.app.data.local.mappers.toEntity
+import com.gymfiik.app.domain.model.SessionVolumePoint
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
@@ -367,6 +368,16 @@ class WorkoutRepository(
     /** Observes all sessions, most recent first. */
     fun observeSessions(): Flow<List<WorkoutSession>> =
         sessionDao.observeSessions().map { list -> list.map { it.toDomain() } }
+
+    /**
+     * Observes every logged set of finished sessions with its session
+     * date — the input of the profile volume chart. Read-only like the
+     * rest of the history surface.
+     */
+    fun observeSessionVolume(): Flow<List<SessionVolumePoint>> =
+        sessionDao.observeSessionVolume().map { rows ->
+            rows.map { SessionVolumePoint(it.startedAt, it.weightKg, it.reps) }
+        }
 
     /** Returns one session by id, or null when it does not exist. */
     suspend fun getSessionById(id: Long): WorkoutSession? =

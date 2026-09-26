@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -17,9 +19,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.ui.components.BodyMapFigure
 import com.gymfiik.app.ui.components.EmptyStateUi
 import com.gymfiik.app.ui.components.GymFiikEmptyState
-import com.gymfiik.app.ui.components.GymFiikGlassCard
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPanelDivider
 import com.gymfiik.app.ui.components.GymFiikPanelRow
@@ -76,8 +78,8 @@ fun BodyMetricsScreen(
                 )
             }
         }
-        if (latest != null) {
-            item(key = "latest") { LatestMetricHero(latest) }
+        item(key = "body-map") {
+            BodyMapPanel(latest)
         }
         item(key = "new-entry") {
             GymFiikPrimaryButton(
@@ -112,32 +114,55 @@ fun BodyMetricsScreen(
     }
 }
 
+/**
+ * Body figure with per-part callouts; below it only Peso and Gordura,
+ * as the two headline numbers.
+ */
 @Composable
-private fun LatestMetricHero(entry: BodyMetricEntry) {
-    GymFiikGlassCard {
+private fun BodyMapPanel(latest: BodyMetricEntry?) {
+    GymFiikPanel {
+        Column(modifier = Modifier.padding(top = 14.dp)) {
+            Text(
+                text = latest?.let { "Medidas de ${formatBodyMetricDate(it.date)}" } ?: "Sem medidas ainda",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+            BodyMapFigure(entry = latest)
+        }
+        GymFiikPanelDivider()
+        Row(modifier = Modifier.fillMaxWidth()) {
+            BodyStatHalf(
+                label = "Peso",
+                value = latest?.weightKg?.let { "${formatDecimalValue(it)} kg" } ?: "—",
+                modifier = Modifier.weight(1f),
+            )
+            VerticalDivider(color = MaterialTheme.colorScheme.outline)
+            BodyStatHalf(
+                label = "Gordura corporal",
+                value = latest?.bodyFatPercent?.let { "${formatDecimalValue(it)}%" } ?: "—",
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BodyStatHalf(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         Text(
-            text = "Última atualização",
+            label,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(
-            text = formatBodyMetricDate(entry.date),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        if (entry.weightKg != null) {
-            Text(
-                text = "${formatDecimalValue(entry.weightKg)} kg",
-                style = MaterialTheme.typography.displaySmall,
-                color = GymPrimary,
-            )
-        }
-        describeBodyMetricEntry(entry, includeWeight = false).takeIf { it.isNotBlank() }?.let { summary ->
-            Text(
-                text = summary,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        Text(value, style = MaterialTheme.typography.headlineMedium, color = GymPrimary)
     }
 }
 
@@ -161,7 +186,7 @@ private fun BodyMetricListRow(entry: BodyMetricEntry) {
                     )
                 }
             }
-            describeBodyMetricEntry(entry).takeIf { it.isNotBlank() }?.let { summary ->
+            describeBodyMetricEntry(entry, includeWeight = false).takeIf { it.isNotBlank() }?.let { summary ->
                 Text(
                     text = summary,
                     style = MaterialTheme.typography.bodyMedium,

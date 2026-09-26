@@ -9,6 +9,13 @@ import com.gymfiik.app.data.local.entities.WorkoutSessionExerciseEntity
 import com.gymfiik.app.data.local.entities.WorkoutSetEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Raw row for the profile volume chart: one logged set joined to its session date. */
+data class SessionVolumeRow(
+    val startedAt: Long,
+    val weightKg: Double,
+    val reps: Int,
+)
+
 @Dao
 interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions ORDER BY startedAt DESC, id DESC")
@@ -26,6 +33,16 @@ interface WorkoutSessionDao {
 
     @Query("SELECT * FROM workout_sets WHERE sessionExerciseId = :sessionExerciseId ORDER BY setNumber")
     suspend fun getSetsForSessionExercise(sessionExerciseId: Long): List<WorkoutSetEntity>
+
+    /** All logged sets of finished sessions, with the session start timestamp. */
+    @Query(
+        "SELECT ws.startedAt AS startedAt, s.weightKg AS weightKg, s.reps AS reps " +
+            "FROM workout_sets s " +
+            "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
+            "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "WHERE ws.finishedAt IS NOT NULL"
+    )
+    fun observeSessionVolume(): Flow<List<SessionVolumeRow>>
 
     @Insert
     suspend fun insertSession(session: WorkoutSessionEntity): Long

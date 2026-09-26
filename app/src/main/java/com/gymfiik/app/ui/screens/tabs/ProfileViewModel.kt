@@ -1,0 +1,196 @@
+package com.gymfiik.app.ui.screens.tabs
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.domain.model.SessionVolumePoint
+import com.gymfiik.app.domain.model.WorkoutSession
+import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.repository.BodyMetricsRepository
+import com.gymfiik.app.repository.WorkoutRepository
+import com.gymfiik.app.ui.screens.home.lastSessionSummary
+import com.gymfiik.app.ui.screens.home.ongoingSession
+import com.gymfiik.app.ui.screens.home.sessionTitle
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.temporal.TemporalAdjusters
+import kotlin.math.ceil
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+/** Period selector of the profile volume chart. */
+enum class ChartPeriod(val label: String) {
+    DIA("Dia"),
+    SEMANA("Semana"),
+    MES("Mês"),
+    ANO("Ano"),
+}
+
+data class ChartBucket(
+    val label: String,
+    val valueKg: Double,
+)
+
+/**
+ * Buckets logged-set volume (weightKg × reps) of finished sessions for the
+ * chart: 6 four-hour blocks for the day, 7 weekdays for the current week,
+ * week blocks for the current month and 12 months for the current year.
+ * Timestamps are interpreted in [zone] using the session start moment.
+ */
+internal fun bucketVolume(
+    points: List<SessionVolumePoint>,
+    period: ChartPeriod,
+    now: ZonedDateTime,
+    zone: ZoneId = now.zone,
+): List<ChartBucket> {
+    data class MutableBucket(val label: String, var value: Double)
+
+    val time = { millis: Long -> Instant.ofEpochMilli(millis).atZone(zone) }
+    return when (period) {
+        ChartPeriod.DIA -> {
+            val labels = listOf("0h", "4h", "8h", "12h", "16h", "20h")
+            val buckets = labels.map { MutableBucket(it, 0.0) }
+            val dayStart = now.toLocalDate().atStartOfDay(zone)
+            points.forEach { point ->
+                val t = time(point.startedAt)
+                if (!t.isBefore(dayStart) && t.isBefore(dayStart.plusDays(1))) {
+                    buckets[t.hour / 4].value += point.weightKg * point.reps
+                }
+            }
+            buckets
+        }
+        ChartPeriod.SEMANA -> {
+            val labels = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
+            val buckets = labels.map { MutableBucket(it, 0.0) }
+            val weekStart = now.toLocalDate()
+                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                .atStartOfDay(zone)
+            val weekEnd = weekStart.plusDays(7)
+            points.forEach { point ->
+                val t = time(point.startedAt)
+                if (!t.isBefore(weekStart) && t.isBefore(weekEnd)) {
+                    val index = (t.dayOfWeek.value - DayOfWeek.MONDAY.value)
+                    buckets[index].value += point.weightKg * point.reps
+                }
+            }
+            buckets
+        }
+        ChartPeriod.MES -> {
+            val monthStart = now.toLocalDate().withDayOfMonth(1).atStartOfDay(zone)
+            val monthEnd = monthStart.plusMonths(1)
+            val bucketCount = ceil(now.toLocalDate().lengthOfMonth() / 7.0).toInt()
+            val buckets = (1..bucketCount).map { MutableBucket("Sem $it", 0.0) }
+            points.forEach { point ->
+                val t = time(point.startedAt)
+                if (!t.isBefore(monthStart) && t.isBefore(monthEnd)) {
+                    buckets[(t.dayOfMonth - 1) / 7].value += point.weightKg * point.reps
+                }
+            }
+            buckets
+        }
+        ChartPeriod.ANO -> {
+            val labels = listOf("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
+            val buckets = labels.map { MutableBucket(it, 0.0) }
+            val yearStart = now.toLocalDate().withDayOfYear(1).atStartOfDay(zone)
+            val yearEnd = yearStart.plusYears(1)
+            points.forEach { point ->
+                val t = time(point.startedAt)
+                if (!t.isBefore(yearStart) && t.isBefore(yearEnd)) {
+                    buckets[t.monthValue - 1].value += point.weightKg * point.reps
+                }
+            }
+            buckets
+        }
+    }.map { ChartBucket(it.label, it.value) }
+}
+
+/** Finished sessions that fall inside the same window the chart shows. */
+internal fun countSessionsInPeriod(
+    sessions: List<WorkoutSession>,
+    period: ChartPeriod,
+    now: ZonedDateTime,
+): Int {
+    val zone = now.zone
+    val (start, end) = when (period) {
+        ChartPeriod.DIA -> now.toLocalDate().atStartOfDay(zone) to now.toLocalDate().plusDays(1).atStartOfDay(zone)
+        ChartPeriod.SEMANA -> {
+            val weekStart = now.toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone)
+            weekStart to weekStart.plusDays(7)
+        }
+        ChartPeriod.MES -> {
+            val monthStart = now.toLocalDate().withDayOfMonth(1).atStartOfDay(zone)
+            monthStart to monthStart.plusMonths(1)
+        }
+        ChartPeriod.ANO -> {
+            val yearStart = now.toLocalDate().withDayOfYear(1).atStartOfDay(zone)
+            yearStart to yearStart.plusYears(1)
+        }
+    }
+    return sessions.count { session ->
+        session.finishedAt != null &&
+            !Instant.ofEpochMilli(session.startedAt).atZone(zone).isBefore(start) &&
+            Instant.ofEpochMilli(session.startedAt).atZone(zone).isBefore(end)
+    }
+}
+
+data class ProfileUiState(
+    val loaded: Boolean = false,
+    val ongoing: WorkoutSession? = null,
+    val lastSession: WorkoutSession? = null,
+    val lastSessionTitle: String? = null,
+    val activeTemplates: List<WorkoutTemplate> = emptyList(),
+    val latestBodyMetric: BodyMetricEntry? = null,
+    val sessions: List<WorkoutSession> = emptyList(),
+    val volumePoints: List<SessionVolumePoint> = emptyList(),
+)
+
+/**
+ * Profile screen state: same local data the rest of the app uses (no
+ * backend), plus the volume points feeding the training chart.
+ */
+class ProfileViewModel(
+    workoutRepository: WorkoutRepository,
+    bodyMetricsRepository: BodyMetricsRepository,
+) : ViewModel() {
+
+    val state: StateFlow<ProfileUiState> = combine(
+        workoutRepository.observeSessions(),
+        workoutRepository.observeAllTemplates(),
+        bodyMetricsRepository.observeEntries(),
+        workoutRepository.observeSessionVolume(),
+    ) { sessions, templates, entries, volume ->
+        val ongoing = ongoingSession(sessions)
+        val last = lastSessionSummary(sessions, ongoing)
+        ProfileUiState(
+            loaded = true,
+            ongoing = ongoing,
+            lastSession = last,
+            lastSessionTitle = last?.let {
+                sessionTitle(it, templates.associateBy { template -> template.id })
+            },
+            activeTemplates = templates.filter { it.active },
+            latestBodyMetric = entries.firstOrNull(),
+            sessions = sessions,
+            volumePoints = volume,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
+                val container = (application as GymFiikApplication).container
+                ProfileViewModel(container.workoutRepository, container.bodyMetricsRepository)
+            }
+        }
+    }
+}
