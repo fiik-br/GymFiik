@@ -150,9 +150,9 @@ class AccentOptionsTest {
 
 ### Task 7: Final verification
 
-- [ ] **Step 1:** `./gradlew testDebugUnitTest assembleDebug` green; all prior tests pass.
-- [ ] **Step 2:** install; screenshot Treinos/Métricas/Eu (aurora visible), chart sheet open, color picked (non-default), body figure, ficha screens.
-- [ ] **Step 3:** update `AGENTS.md` if structure/conventions changed (DataStore settings, accent local, AuroraBackground).
+- [x] **Step 1:** `./gradlew testDebugUnitTest assembleDebug` green; all prior tests pass.
+- [x] **Step 2:** install; screenshot Treinos/Métricas/Eu (aurora visible), chart sheet open, color picked (non-default), body figure, ficha screens.
+- [x] **Step 3:** update `AGENTS.md` if structure/conventions changed (DataStore settings, accent local, AuroraBackground).
 
 ---
 
