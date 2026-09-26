@@ -93,10 +93,10 @@ class AccentOptionsTest {
 - Consumes: `AccentOptions` (Task 1), `SettingsRepository` (Task 1) via `ProfileViewModel` (add `settingsRepository` param + `fun setAccent(argb: Int)`; expose `currentAccentArgb: StateFlow<Int>`).
 - Produces: `@Composable fun AccentPickerSheet(currentArgb: Int, onPick: (Int) -> Unit)`.
 
-- [ ] **Step 1:** ProfileTabScreen mini blocks: padding 14→10.dp, value typography `titleLarge→titleMedium`, Row gets 3 blocks — add `Cor do app` block with drawn gear (Canvas: circle + 8 teeth via rotated rects) opening `ModalBottomSheet`.
-- [ ] **Step 2:** sheet lists 6 `AccentOptions` as row: accent-filled swatch circle + name + check on selected; tap → `viewModel.setAccent`, dismiss. Immediate visual change (aurora + buttons recolor).
-- [ ] **Step 3:** build + device check: pick violet → bottom bar dot, buttons, chart, aurora all change; relaunch keeps the choice (DataStore persisted).
-- [ ] **Step 4:** commit `feat: accent color picker in Mini blocos gear`.
+- [x] **Step 1:** ProfileTabScreen mini blocks: padding 14→10.dp, value typography `titleLarge→titleMedium`, Row gets 3 blocks — add `Cor do app` block with drawn gear (Canvas: circle + 8 teeth via rotated rects) opening `ModalBottomSheet`.
+- [x] **Step 2:** sheet lists 6 `AccentOptions` as row: accent-filled swatch circle + name + check on selected; tap → `viewModel.setAccent`, dismiss. Immediate visual change (aurora + buttons recolor).
+- [x] **Step 3:** build + device check: pick violet → bottom bar dot, buttons, chart, aurora all change; relaunch keeps the choice (DataStore persisted).
+- [x] **Step 4:** commit `feat: accent color picker in Mini blocos gear`.
 
 ---
 

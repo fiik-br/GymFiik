@@ -50,6 +50,10 @@ fun ProfileTabScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val accent = LocalAccentColor.current
+    val accentArgb by viewModel.currentAccentArgb.collectAsState(
+        initial = com.gymfiik.app.ui.theme.AccentOptions.CYAN.argb,
+    )
+    var showAccentPicker by remember { mutableStateOf(false) }
     var period by remember { mutableStateOf(ChartPeriod.SEMANA) }
     val lastSession = state.lastSession
     val metric = state.latestBodyMetric
@@ -106,7 +110,7 @@ fun ProfileTabScreen(
             GymFiikSectionHeader(title = "Mini blocos")
         }
         item(key = "mini-blocks") {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MiniBlock(
                     modifier = Modifier.weight(1f),
                     label = "Último treino",
@@ -123,6 +127,14 @@ fun ProfileTabScreen(
                     detail = metric?.let { formatBodyMetricDate(it.date) } ?: "Sem registros ainda",
                     icon = { MeterIcon() },
                 )
+                MiniBlock(
+                    modifier = Modifier.weight(1f),
+                    label = "Cor do app",
+                    value = com.gymfiik.app.ui.theme.AccentOptions.resolve(accentArgb).label,
+                    detail = "Mudar a cor padrão",
+                    icon = { GearIcon() },
+                    onClick = { showAccentPicker = true },
+                )
             }
         }
         item(key = "storage-note") {
@@ -132,6 +144,17 @@ fun ProfileTabScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+
+    if (showAccentPicker) {
+        AccentPickerSheet(
+            currentArgb = accentArgb,
+            onPick = { argb ->
+                viewModel.setAccent(argb)
+                showAccentPicker = false
+            },
+            onDismiss = { showAccentPicker = false },
+        )
     }
 }
 
@@ -176,28 +199,32 @@ private fun MiniBlock(
     detail: String,
     icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.then(
+            if (onClick != null) Modifier.clickable { onClick() } else Modifier
+        ),
         shape = RoundedCornerShape(12.dp),
         color = GymSurfaceGlass,
         border = BorderStroke(1.dp, GymSurfaceStroke),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             icon()
             Text(
                 label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(value, style = MaterialTheme.typography.titleLarge)
+            Text(value, style = MaterialTheme.typography.titleMedium)
             Text(
                 detail,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
             )
         }
     }
@@ -207,7 +234,7 @@ private fun MiniBlock(
 @Composable
 private fun HourglassIcon() {
     val accent = LocalAccentColor.current
-    Canvas(modifier = Modifier.size(26.dp)) {
+    Canvas(modifier = Modifier.size(22.dp)) {
         val w = size.width
         val h = size.height
         val stroke = Stroke(width = w * 0.07f)
@@ -234,7 +261,7 @@ private fun HourglassIcon() {
 @Composable
 private fun MeterIcon() {
     val accent = LocalAccentColor.current
-    Canvas(modifier = Modifier.size(26.dp)) {
+    Canvas(modifier = Modifier.size(22.dp)) {
         val w = size.width
         val h = size.height
         drawArc(
@@ -250,6 +277,33 @@ private fun MeterIcon() {
             end = Offset(w * 0.74f, h * 0.28f),
             strokeWidth = w * 0.06f,
         )
+    }
+}
+
+/** Gear drawing opening the "Cor do app" picker. */
+@Composable
+private fun GearIcon() {
+    val accent = LocalAccentColor.current
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val cx = w / 2f
+        val cy = h / 2f
+        val ringR = w * 0.30f
+        val toothStart = ringR * 1.25f
+        val toothEnd = w * 0.46f
+        drawCircle(color = accent, radius = ringR, center = Offset(cx, cy), style = Stroke(width = w * 0.09f))
+        repeat(8) { i ->
+            val angle = Math.toRadians(i * 45.0)
+            val cos = kotlin.math.cos(angle).toFloat()
+            val sin = kotlin.math.sin(angle).toFloat()
+            drawLine(
+                color = accent,
+                start = Offset(cx + toothStart * cos, cy + toothStart * sin),
+                end = Offset(cx + toothEnd * cos, cy + toothEnd * sin),
+                strokeWidth = w * 0.09f,
+            )
+        }
     }
 }
 

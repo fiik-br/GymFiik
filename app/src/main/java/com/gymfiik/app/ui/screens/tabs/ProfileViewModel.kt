@@ -13,9 +13,11 @@ import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.WorkoutRepository
+import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.ui.screens.home.lastSessionSummary
 import com.gymfiik.app.ui.screens.home.ongoingSession
 import com.gymfiik.app.ui.screens.home.sessionTitle
+import com.gymfiik.app.ui.theme.AccentOptions
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** Period selector of the profile volume chart. */
 enum class ChartPeriod(val label: String) {
@@ -155,12 +158,23 @@ data class ProfileUiState(
 
 /**
  * Profile screen state: same local data the rest of the app uses (no
- * backend), plus the volume points feeding the training chart.
+ * backend), plus the volume points feeding the training chart and the
+ * persisted accent color selected in "Cor do app".
  */
 class ProfileViewModel(
-    workoutRepository: WorkoutRepository,
-    bodyMetricsRepository: BodyMetricsRepository,
+    private val workoutRepository: WorkoutRepository,
+    private val bodyMetricsRepository: BodyMetricsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
+
+    /** ARGB of the accent chosen in "Cor do app" (default cyan). */
+    val currentAccentArgb: StateFlow<Int> = settingsRepository.accentArgb
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccentOptions.CYAN.argb)
+
+    /** Persists the picked accent; MainActivity applies it app-wide. */
+    fun setAccent(argb: Int) {
+        viewModelScope.launch { settingsRepository.setAccentArgb(argb) }
+    }
 
     val state: StateFlow<ProfileUiState> = combine(
         workoutRepository.observeSessions(),
@@ -189,7 +203,11 @@ class ProfileViewModel(
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
                 val container = (application as GymFiikApplication).container
-                ProfileViewModel(container.workoutRepository, container.bodyMetricsRepository)
+                ProfileViewModel(
+                    container.workoutRepository,
+                    container.bodyMetricsRepository,
+                    container.settingsRepository,
+                )
             }
         }
     }
