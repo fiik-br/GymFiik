@@ -1,9 +1,9 @@
 package com.gymfiik.app.ui.screens.templates
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -45,6 +43,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.ui.components.GymFiikPanel
+import com.gymfiik.app.ui.components.GymFiikPanelDivider
+import com.gymfiik.app.ui.components.GymFiikPanelRow
+import com.gymfiik.app.ui.components.GymFiikSectionHeader
+import com.gymfiik.app.ui.components.formatDateTime
+import com.gymfiik.app.ui.theme.LocalAccentColor
 
 /**
  * Ficha list: active fichas first, archived ones below with a
@@ -52,6 +56,8 @@ import com.gymfiik.app.domain.model.WorkoutTemplate
  * from the ficha ("Iniciar treino", the session screen owns the
  * execution), archives with a confirmation (soft delete — sessions
  * recorded from the ficha stay intact) and reactivates directly.
+ * Layout follows the squared-panel language: one panel per section,
+ * stacked rows separated by hairline dividers.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,30 +106,46 @@ fun WorkoutTemplatesScreen(
             if (templates.isEmpty()) {
                 EmptyTemplatesList(modifier = Modifier.align(Alignment.Center))
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    if (archived.isEmpty()) {
-                        activeItems(
-                            templates = active,
-                            onEditTemplate = onEditTemplate,
-                            onArchive = { pendingArchive = it },
-                            onStartWorkout = onStartWorkout,
-                        )
-                    } else {
-                        if (active.isNotEmpty()) {
-                            item(key = "header-active") { SectionHeader("Ativas") }
-                            activeItems(
-                                templates = active,
-                                onEditTemplate = onEditTemplate,
-                                onArchive = { pendingArchive = it },
-                                onStartWorkout = onStartWorkout,
-                            )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = 8.dp,
+                        bottom = 96.dp,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (active.isNotEmpty()) {
+                        item(key = "header-active") { GymFiikSectionHeader(title = "Ativas") }
+                        item(key = "panel-active") {
+                            GymFiikPanel {
+                                active.forEachIndexed { index, template ->
+                                    if (index > 0) GymFiikPanelDivider()
+                                    ActiveTemplateRow(
+                                        template = template,
+                                        onEdit = { onEditTemplate(template.id) },
+                                        onArchive = { pendingArchive = template },
+                                        onStartWorkout = { onStartWorkout(template.id) },
+                                    )
+                                }
+                            }
                         }
-                        item(key = "header-archived") { SectionHeader("Arquivadas") }
-                        archivedItems(
-                            templates = archived,
-                            onEditTemplate = onEditTemplate,
-                            onReactivate = viewModel::reactivate,
-                        )
+                    }
+                    if (archived.isNotEmpty()) {
+                        item(key = "header-archived") { GymFiikSectionHeader(title = "Arquivadas") }
+                        item(key = "panel-archived") {
+                            GymFiikPanel {
+                                archived.forEachIndexed { index, template ->
+                                    if (index > 0) GymFiikPanelDivider()
+                                    ArchivedTemplateRow(
+                                        template = template,
+                                        onEdit = { onEditTemplate(template.id) },
+                                        onReactivate = { viewModel.reactivate(template.id) },
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -159,46 +181,117 @@ fun WorkoutTemplatesScreen(
     }
 }
 
-private fun LazyListScope.activeItems(
-    templates: List<WorkoutTemplate>,
-    onEditTemplate: (Long) -> Unit,
-    onArchive: (WorkoutTemplate) -> Unit,
-    onStartWorkout: (Long) -> Unit,
-) {
-    items(templates, key = { it.id }) { template ->
-        TemplateListItem(
-            template = template,
-            onClick = { onEditTemplate(template.id) },
-            onArchive = { onArchive(template) },
-            onStartWorkout = { onStartWorkout(template.id) },
-        )
-    }
-}
-
-private fun LazyListScope.archivedItems(
-    templates: List<WorkoutTemplate>,
-    onEditTemplate: (Long) -> Unit,
-    onReactivate: (Long) -> Unit,
-) {
-    items(templates, key = { it.id }) { template ->
-        ArchivedTemplateListItem(
-            template = template,
-            onClick = { onEditTemplate(template.id) },
-            onReactivate = { onReactivate(template.id) },
-        )
-    }
-}
-
+/**
+ * One active ficha: name, one-line notes and last edit date; "Iniciar"
+ * jumps straight into a workout, the menu keeps Editar/Arquivar.
+ */
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
-    )
+private fun ActiveTemplateRow(
+    template: WorkoutTemplate,
+    onEdit: () -> Unit,
+    onArchive: () -> Unit,
+    onStartWorkout: () -> Unit,
+) {
+    val accent = LocalAccentColor.current
+    var menuOpen by remember { mutableStateOf(false) }
+
+    GymFiikPanelRow(onClick = onEdit) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = template.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!template.notes.isNullOrBlank()) {
+                    Text(
+                        text = template.notes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = "Editada ${formatDateTime(template.updatedAt)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = "Iniciar",
+                style = MaterialTheme.typography.labelLarge,
+                color = accent,
+                modifier = Modifier.padding(end = 4.dp),
+            )
+            Box {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = "Ações da ficha")
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Editar") },
+                        onClick = {
+                            menuOpen = false
+                            onEdit()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Arquivar") },
+                        onClick = {
+                            menuOpen = false
+                            onArchive()
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One archived ficha: muted name + direct "Reativar" action. */
+@Composable
+private fun ArchivedTemplateRow(
+    template: WorkoutTemplate,
+    onEdit: () -> Unit,
+    onReactivate: () -> Unit,
+) {
+    GymFiikPanelRow(onClick = onEdit) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = template.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "Arquivada",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onReactivate) {
+                Text("Reativar")
+            }
+        }
+    }
 }
 
 @Composable
@@ -217,112 +310,5 @@ private fun EmptyTemplatesList(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun TemplateListItem(
-    template: WorkoutTemplate,
-    onClick: () -> Unit,
-    onArchive: () -> Unit,
-    onStartWorkout: () -> Unit,
-) {
-    var menuOpen by remember { mutableStateOf(false) }
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(72.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = template.name,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!template.notes.isNullOrBlank()) {
-                Text(
-                    text = template.notes,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Box {
-            IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Filled.MoreVert, contentDescription = "Ações da ficha")
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text("Iniciar treino") },
-                    onClick = {
-                        menuOpen = false
-                        onStartWorkout()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("Editar") },
-                    onClick = {
-                        menuOpen = false
-                        onClick()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text("Arquivar") },
-                    onClick = {
-                        menuOpen = false
-                        onArchive()
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ArchivedTemplateListItem(
-    template: WorkoutTemplate,
-    onClick: () -> Unit,
-    onReactivate: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(72.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(
-                text = template.name,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "Arquivada",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        TextButton(onClick = onReactivate) {
-            Text("Reativar")
-        }
     }
 }

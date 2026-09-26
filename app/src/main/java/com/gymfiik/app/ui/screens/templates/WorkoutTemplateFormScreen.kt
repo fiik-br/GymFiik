@@ -18,13 +18,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import com.gymfiik.app.ui.components.GymFiikGlassCard
+import com.gymfiik.app.ui.components.GymFiikPanel
+import com.gymfiik.app.ui.components.GymFiikPanelDivider
+import com.gymfiik.app.ui.components.GymFiikPrimaryButton
+import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.Exercise
+import com.gymfiik.app.ui.theme.LocalAccentColor
 
 /**
  * Create/edit ficha form: required name (spec), optional notes and
@@ -107,9 +109,10 @@ fun WorkoutTemplateFormScreen(
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                GymFiikSectionHeader(title = "Informações")
                 OutlinedTextField(
                     value = state.name,
                     onValueChange = viewModel::updateName,
@@ -126,22 +129,11 @@ fun WorkoutTemplateFormScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = "Exercícios",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedButton(onClick = { pickerOpen = true }, enabled = !state.saving) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Adicionar")
-                    }
-                }
+                GymFiikSectionHeader(
+                    title = "Exercícios",
+                    action = "Adicionar",
+                    onAction = { pickerOpen = true },
+                )
                 state.linesError?.let { error ->
                     Text(
                         text = error,
@@ -155,21 +147,25 @@ fun WorkoutTemplateFormScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-                state.lines.forEachIndexed { index, draft ->
-                    TemplateExerciseLineCard(
-                        position = index,
-                        isFirst = index == 0,
-                        isLast = index == state.lines.lastIndex,
-                        draft = draft,
-                        enabled = !state.saving,
-                        onTargetChange = { field, value ->
-                            viewModel.updateLineTarget(draft.key, field, value)
-                        },
-                        onRemove = { viewModel.removeLine(draft.key) },
-                        onMoveUp = { viewModel.moveLine(draft.key, delta = -1) },
-                        onMoveDown = { viewModel.moveLine(draft.key, delta = 1) },
-                    )
+                } else {
+                    GymFiikPanel {
+                        state.lines.forEachIndexed { index, draft ->
+                            if (index > 0) GymFiikPanelDivider()
+                            TemplateExerciseLine(
+                                position = index,
+                                isFirst = index == 0,
+                                isLast = index == state.lines.lastIndex,
+                                draft = draft,
+                                enabled = !state.saving,
+                                onTargetChange = { field, value ->
+                                    viewModel.updateLineTarget(draft.key, field, value)
+                                },
+                                onRemove = { viewModel.removeLine(draft.key) },
+                                onMoveUp = { viewModel.moveLine(draft.key, delta = -1) },
+                                onMoveDown = { viewModel.moveLine(draft.key, delta = 1) },
+                            )
+                        }
+                    }
                 }
                 state.targetError?.let { error ->
                     Text(
@@ -185,15 +181,11 @@ fun WorkoutTemplateFormScreen(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-                Button(
+                GymFiikPrimaryButton(
+                    text = "Salvar ficha",
                     onClick = { viewModel.save() },
                     enabled = canSubmitTemplateForm(state),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp),
-                ) {
-                    Text("Salvar")
-                }
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -212,8 +204,13 @@ fun WorkoutTemplateFormScreen(
     }
 }
 
+/**
+ * One exercise line inside the ficha editor panel: position + name +
+ * reorder/remove actions, an accent summary chip of the target
+ * (e.g. "3×10–12 · 60s") and the compact target fields.
+ */
 @Composable
-private fun TemplateExerciseLineCard(
+private fun TemplateExerciseLine(
     position: Int,
     isFirst: Boolean,
     isLast: Boolean,
@@ -224,74 +221,117 @@ private fun TemplateExerciseLineCard(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
 ) {
-    GymFiikGlassCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = "${position + 1}.",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = if (draft.exercise.active) {
-                        draft.exercise.name
-                    } else {
-                        "${draft.exercise.name} (desativado)"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = onMoveUp, enabled = enabled && !isFirst) {
-                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Mover para cima")
-                }
-                IconButton(onClick = onMoveDown, enabled = enabled && !isLast) {
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Mover para baixo")
-                }
-                IconButton(onClick = onRemove, enabled = enabled) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Remover exercício")
-                }
+    val accent = LocalAccentColor.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = "${position + 1}.",
+                style = MaterialTheme.typography.titleMedium,
+                color = accent,
+            )
+            Text(
+                text = if (draft.exercise.active) {
+                    draft.exercise.name
+                } else {
+                    "${draft.exercise.name} (desativado)"
+                },
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onMoveUp, enabled = enabled && !isFirst) {
+                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Mover para cima")
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TargetTextField(
-                    value = draft.targetSets,
-                    label = "Séries",
-                    onValueChange = { onTargetChange(TargetField.SETS, it) },
-                    modifier = Modifier.weight(1f),
-                    enabled = enabled,
-                )
-                TargetTextField(
-                    value = draft.restSeconds,
-                    label = "Descanso (s)",
-                    onValueChange = { onTargetChange(TargetField.REST, it) },
-                    modifier = Modifier.weight(1f),
-                    enabled = enabled,
-                )
+            IconButton(onClick = onMoveDown, enabled = enabled && !isLast) {
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Mover para baixo")
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TargetTextField(
-                    value = draft.targetRepsMin,
-                    label = "Reps mín",
-                    onValueChange = { onTargetChange(TargetField.REPS_MIN, it) },
-                    modifier = Modifier.weight(1f),
-                    enabled = enabled,
-                )
-                TargetTextField(
-                    value = draft.targetRepsMax,
-                    label = "Reps máx",
-                    onValueChange = { onTargetChange(TargetField.REPS_MAX, it) },
-                    modifier = Modifier.weight(1f),
-                    enabled = enabled,
-                )
+            IconButton(onClick = onRemove, enabled = enabled) {
+                Icon(Icons.Filled.Delete, contentDescription = "Remover exercício")
             }
+        }
+        Text(
+            text = targetSummary(
+                sets = draft.targetSets,
+                repsMin = draft.targetRepsMin,
+                repsMax = draft.targetRepsMax,
+                restSeconds = draft.restSeconds,
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (hasAnyTarget(draft)) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TargetTextField(
+                value = draft.targetSets,
+                label = "Séries",
+                onValueChange = { onTargetChange(TargetField.SETS, it) },
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+            )
+            TargetTextField(
+                value = draft.restSeconds,
+                label = "Descanso (s)",
+                onValueChange = { onTargetChange(TargetField.REST, it) },
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TargetTextField(
+                value = draft.targetRepsMin,
+                label = "Reps mín",
+                onValueChange = { onTargetChange(TargetField.REPS_MIN, it) },
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+            )
+            TargetTextField(
+                value = draft.targetRepsMax,
+                label = "Reps máx",
+                onValueChange = { onTargetChange(TargetField.REPS_MAX, it) },
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+            )
         }
     }
 }
+
+/** True when any target field of the line carries a value. */
+private fun hasAnyTarget(draft: TemplateExerciseDraft): Boolean =
+    !draft.targetSets.isNullOrBlank() ||
+        !draft.targetRepsMin.isNullOrBlank() ||
+        !draft.targetRepsMax.isNullOrBlank() ||
+        !draft.restSeconds.isNullOrBlank()
+
+/**
+ * One-line summary of the line target, e.g. "3×10–12 · descanso 60s".
+ * Raw strings are echoed as typed (validation reports separately).
+ */
+internal fun targetSummary(
+    sets: String?,
+    repsMin: String?,
+    repsMax: String?,
+    restSeconds: String?,
+): String = buildList {
+    if (!sets.isNullOrBlank()) {
+        val reps = when {
+            !repsMin.isNullOrBlank() && !repsMax.isNullOrBlank() && repsMin != repsMax ->
+                "$repsMin–$repsMax"
+            !repsMin.isNullOrBlank() -> repsMin
+            else -> "×"
+        }
+        add("$sets×$reps")
+    } else if (!repsMin.isNullOrBlank() || !repsMax.isNullOrBlank()) {
+        add(listOfNotNull(repsMin?.takeIf { it.isNotBlank() }, repsMax?.takeIf { it.isNotBlank() })
+            .distinct()
+            .joinToString("–")
+            .let { "$it reps" })
+    }
+    restSeconds?.takeIf { it.isNotBlank() }?.let { add("descanso ${it}s") }
+}.joinToString(" · ").ifBlank { "Alvo livre" }
 
 @Composable
 private fun TargetTextField(

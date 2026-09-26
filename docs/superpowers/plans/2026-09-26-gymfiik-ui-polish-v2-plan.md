@@ -141,10 +141,10 @@ class AccentOptionsTest {
 - Modify: `app/src/main/java/com/gymfiik/app/ui/screens/templates/WorkoutTemplatesScreen.kt`
 - Modify: `app/src/main/java/com/gymfiik/app/ui/screens/templates/WorkoutTemplateFormScreen.kt`
 
-- [ ] **Step 1:** list: ficha rows inside one squared panel w/ dividers (consistent with Treinos tab), row = name + exercise count + updated date; actions: Iniciar / Editar / Arquivar as compact text actions (same behavior, current callbacks kept).
-- [ ] **Step 2:** editor: squared sections "Informações" (nome/notas) and "Exercícios"; each exercise row shows alvo chips "3×10–12 · 60s" in accent, add-exercise button full-width outline; field errors under fields as today.
-- [ ] **Step 3:** build, device walkthrough: open list, open a ficha, check sections/readability.
-- [ ] **Step 4:** commit `refine: ficha list and editor layout polish`.
+- [x] **Step 1:** list: ficha rows inside one squared panel w/ dividers (consistent with Treinos tab), row = name + exercise count + updated date; actions: Iniciar / Editar / Arquivar as compact text actions (same behavior, current callbacks kept).
+- [x] **Step 2:** editor: squared sections "Informações" (nome/notas) and "Exercícios"; each exercise row shows alvo chips "3×10–12 · 60s" in accent, add-exercise button full-width outline; field errors under fields as today.
+- [x] **Step 3:** build, device walkthrough: open list, open a ficha, check sections/readability.
+- [x] **Step 4:** commit `refine: ficha list and editor layout polish`.
 
 ---
 
