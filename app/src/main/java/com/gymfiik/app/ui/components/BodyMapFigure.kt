@@ -1,27 +1,26 @@
 package com.gymfiik.app.ui.components
 
 import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.domain.model.BodyMetricEntry
 import com.gymfiik.app.ui.theme.GymOnSurface
 import com.gymfiik.app.ui.theme.GymOnSurfaceMuted
-import com.gymfiik.app.ui.theme.LocalAccentColor
-import androidx.compose.ui.graphics.toArgb
 import com.gymfiik.app.ui.theme.GymSurface
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
+import com.gymfiik.app.ui.theme.LocalAccentColor
 
 private data class Callout(
     val label: String,
@@ -32,9 +31,55 @@ private data class Callout(
 )
 
 /**
- * Original body figure drawn on Canvas, with thin leader lines from each
- * measured part to its current measurement — the Métricas hero. Only the
- * seven measured parts get callouts; weight and body fat live below it.
+ * One side of the body silhouette, in "u" units (1u = 1% of the canvas
+ * height), from the neck base clockwise down to the crotch center. Drawn
+ * with [side] = +1 for the right half and -1 for the mirrored left half;
+ * together they form the full figure.
+ */
+private fun bodyHalfPath(cx: Float, u: Float, side: Float): Path = Path().apply {
+    fun c(cp1X: Float, cp1Y: Float, cp2X: Float, cp2Y: Float, endX: Float, endY: Float) =
+        cubicTo(
+            cx + side * cp1X * u, cp1Y * u,
+            cx + side * cp2X * u, cp2Y * u,
+            cx + side * endX * u, endY * u,
+        )
+
+    moveTo(cx + side * 2.6f * u, 15.2f * u)
+    // Trapezius slope out to the shoulder.
+    c(5.5f, 15.8f, 10.5f, 18.2f, 13.5f, 21.5f)
+    // Deltoid/upper arm outer edge down to the elbow.
+    c(15.8f, 24.0f, 17.2f, 29.0f, 18.0f, 33.5f)
+    // Forearm (hand resting on the hip).
+    c(18.6f, 37.5f, 15.5f, 44.0f, 11.8f, 46.8f)
+    // Hand around to the inner wrist.
+    c(11.2f, 48.6f, 10.2f, 48.2f, 9.6f, 47.6f)
+    // Forearm inner edge back up to the inner elbow.
+    c(10.8f, 43.0f, 12.4f, 40.0f, 12.8f, 36.2f)
+    // Inner upper arm up to the armpit.
+    c(13.2f, 32.0f, 11.4f, 27.5f, 8.8f, 25.5f)
+    // Torso side: lat/chest bulge, taper to the waist, flare to the hip.
+    c(10.6f, 27.0f, 11.8f, 31.5f, 11.6f, 34.5f)
+    c(11.2f, 38.5f, 9.3f, 40.5f, 8.3f, 43.0f)
+    c(7.4f, 45.5f, 9.6f, 47.8f, 10.8f, 49.5f)
+    // Outer thigh down to the knee.
+    c(10.4f, 53.5f, 8.6f, 60.5f, 6.8f, 66.5f)
+    // Calf belly in to the ankle.
+    c(7.2f, 69.5f, 6.9f, 71.5f, 6.4f, 73.5f)
+    c(5.6f, 78.5f, 4.0f, 81.5f, 3.3f, 84.5f)
+    // Foot wedge (toe points slightly outward).
+    c(4.6f, 86.8f, 5.8f, 87.6f, 6.9f, 88.8f)
+    lineTo(cx + side * 2.6f * u, 89.5f * u)
+    c(2.2f, 89.6f, 3.0f, 87.0f, 3.1f, 84.6f)
+    // Inner calf/thigh up to the crotch center.
+    c(3.3f, 78.0f, 3.2f, 72.0f, 3.0f, 66.5f)
+    c(4.2f, 61.0f, 2.2f, 56.0f, 0.0f, 52.5f)
+}
+
+/**
+ * Original body figure drawn on Canvas — a realistic front-facing
+ * silhouette (hands resting on the hips) with thin leader lines pointing
+ * from each measured part to its current measurement. Only the seven
+ * measured parts get callouts; weight and body fat live below the figure.
  */
 @Composable
 fun BodyMapFigure(
@@ -50,80 +95,98 @@ fun BodyMapFigure(
         val w = size.width
         val h = size.height
         val cx = w / 2f
-        val u = h / 100f // unit: 1% of canvas height keeps proportions stable
+        val u = h / 100f // 1% of canvas height keeps proportions stable
+
+        val outline = GymOnSurfaceMuted
+        val outlineStroke = Stroke(width = u * 1.05f)
 
         // --------------------------------------------------------------
-        // Figure
+        // Head: egg-shaped oval with a tapered jaw/chin.
         // --------------------------------------------------------------
-        val figureStroke = Stroke(width = u * 1.1f, cap = StrokeCap.Round)
-
-        val headRadius = 7f * u
-        val headCenter = Offset(cx, 11f * u)
-        drawCircle(color = GymSurface, radius = headRadius, center = headCenter)
-        drawCircle(color = GymOnSurfaceMuted, radius = headRadius, center = headCenter, style = figureStroke)
-
-        // Torso: rounded rectangle from neck to hips.
-        val torsoHalfW = 10f * u
-        val torsoTop = 20f * u
-        val torsoBottom = 52f * u
-        val torsoRect = RoundRect(
-            rect = Rect(cx - torsoHalfW, torsoTop, cx + torsoHalfW, torsoBottom),
-            cornerRadius = CornerRadius(4f * u, 4f * u),
-        )
-        drawPath(Path().apply { addRoundRect(torsoRect) }, color = GymSurface)
-        drawPath(Path().apply { addRoundRect(torsoRect) }, color = GymOnSurfaceMuted, style = figureStroke)
-
-        // Arms: shoulders → hands, slightly open.
-        val shoulderY = 24f * u
-        val handY = 44f * u
-        val leftShoulder = Offset(cx - torsoHalfW * 0.85f, shoulderY)
-        val rightShoulder = Offset(cx + torsoHalfW * 0.85f, shoulderY)
-        val leftHand = Offset(cx - 19f * u, handY)
-        val rightHand = Offset(cx + 19f * u, handY)
-        drawLine(GymOnSurfaceMuted, leftShoulder, leftHand, strokeWidth = 4.8f * u, cap = StrokeCap.Round)
-        drawLine(GymOnSurfaceMuted, rightShoulder, rightHand, strokeWidth = 4.8f * u, cap = StrokeCap.Round)
-
-        // Legs: hips → feet.
-        val hipY = torsoBottom
-        val footY = 84f * u
-        val leftHip = Offset(cx - 4.5f * u, hipY)
-        val rightHip = Offset(cx + 4.5f * u, hipY)
-        val leftFoot = Offset(cx - 6.5f * u, footY)
-        val rightFoot = Offset(cx + 6.5f * u, footY)
-        drawLine(GymOnSurfaceMuted, leftHip, leftFoot, strokeWidth = 5.2f * u, cap = StrokeCap.Round)
-        drawLine(GymOnSurfaceMuted, rightHip, rightFoot, strokeWidth = 5.2f * u, cap = StrokeCap.Round)
+        val head = Path().apply {
+            moveTo(cx - 5.2f * u, 9f * u)
+            cubicTo(
+                cx - 5.2f * u, 4.8f * u,
+                cx + 5.2f * u, 4.8f * u,
+                cx + 5.2f * u, 9f * u,
+            )
+            cubicTo(
+                cx + 5.2f * u, 12.2f * u,
+                cx + 2.6f * u, 13.4f * u,
+                cx, 14.8f * u,
+            )
+            cubicTo(
+                cx - 2.6f * u, 13.4f * u,
+                cx - 5.2f * u, 12.2f * u,
+                cx - 5.2f * u, 9f * u,
+            )
+            close()
+        }
+        drawPath(head, color = GymSurface)
+        drawPath(head, color = outline, style = outlineStroke)
 
         // --------------------------------------------------------------
-        // Callouts (leader line + two-line label). Reference layout:
-        // labels on both sides, lines coming in to each measured part.
+        // Body: one half silhouette drawn twice (right + mirrored left).
+        // --------------------------------------------------------------
+        val rightHalf = bodyHalfPath(cx, u, side = 1f)
+        val leftHalf = bodyHalfPath(cx, u, side = -1f)
+        drawPath(rightHalf, color = GymSurface)
+        drawPath(leftHalf, color = GymSurface)
+        drawPath(rightHalf, color = outline, style = outlineStroke)
+        drawPath(leftHalf, color = outline, style = outlineStroke)
+
+        // --------------------------------------------------------------
+        // Interior details (thin, subtle).
+        // --------------------------------------------------------------
+        val detail = GymOnSurfaceMuted.copy(alpha = 0.45f)
+        val detailStroke = Stroke(width = u * 0.6f, cap = StrokeCap.Round)
+        // Pec underline with a sternum dip.
+        val pecs = Path().apply {
+            moveTo(cx - 9.2f * u, 31.5f * u)
+            cubicTo(cx - 4.5f * u, 33.6f * u, cx - 1.4f * u, 33.9f * u, cx, 33.2f * u)
+            cubicTo(cx + 1.4f * u, 33.9f * u, cx + 4.5f * u, 33.6f * u, cx + 9.2f * u, 31.5f * u)
+        }
+        drawPath(pecs, color = detail, style = detailStroke)
+        // Navel.
+        drawCircle(color = detail, radius = u * 0.55f, center = Offset(cx, 41.5f * u))
+        // Knee hints.
+        listOf(-1f, 1f).forEach { side ->
+            drawLine(
+                color = detail,
+                start = Offset(cx + side * 4.2f * u, 66.6f * u),
+                end = Offset(cx + side * 5.8f * u, 67.8f * u),
+                strokeWidth = u * 0.6f,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        // --------------------------------------------------------------
+        // Callouts (leader line + two-line label).
         // --------------------------------------------------------------
         val labelMargin = 4f * u
-        val leftTextX = cx - 34f * u
+        val leftTextX = cx - 30f * u
         val rightTextX = cx + 20f * u
 
         val callouts = listOf(
-            Callout("Peito", entry?.chestCm, Offset(cx + torsoHalfW, 32f * u), Offset(rightTextX, 10f * u), alignLeft = true),
-            Callout("Braço D", entry?.rightArmCm, Offset(cx + 14.5f * u, 33f * u), Offset(rightTextX, 24f * u), alignLeft = true),
-            Callout("Quadril", entry?.hipCm, Offset(cx + torsoHalfW * 0.9f, 54f * u), Offset(rightTextX, 50f * u), alignLeft = true),
-            Callout("Coxa D", entry?.rightThighCm, Offset(cx + 5.2f * u, 64f * u), Offset(rightTextX, 74f * u), alignLeft = true),
-            Callout("Braço E", entry?.leftArmCm, Offset(cx - 14.5f * u, 33f * u), Offset(leftTextX, 24f * u), alignLeft = false),
-            Callout("Cintura", entry?.waistCm, Offset(cx - torsoHalfW, 47f * u), Offset(leftTextX, 46f * u), alignLeft = false),
-            Callout("Coxa E", entry?.leftThighCm, Offset(cx - 5.2f * u, 64f * u), Offset(leftTextX, 74f * u), alignLeft = false),
+            Callout("Peito", entry?.chestCm, Offset(cx + 6.5f * u, 29.5f * u), Offset(rightTextX, 10f * u), alignLeft = true),
+            Callout("Braço D", entry?.rightArmCm, Offset(cx + 16.6f * u, 28.5f * u), Offset(rightTextX, 26f * u), alignLeft = true),
+            Callout("Quadril", entry?.hipCm, Offset(cx + 11.2f * u, 52f * u), Offset(rightTextX, 50f * u), alignLeft = true),
+            Callout("Coxa D", entry?.rightThighCm, Offset(cx + 6.8f * u, 60f * u), Offset(rightTextX, 66f * u), alignLeft = true),
+            Callout("Braço E", entry?.leftArmCm, Offset(cx - 16.6f * u, 28.5f * u), Offset(leftTextX, 26f * u), alignLeft = false),
+            Callout("Cintura", entry?.waistCm, Offset(cx - 8.5f * u, 45f * u), Offset(leftTextX, 40f * u), alignLeft = false),
+            Callout("Coxa E", entry?.leftThighCm, Offset(cx - 6.8f * u, 60f * u), Offset(leftTextX, 66f * u), alignLeft = false),
         )
 
         val namePaint = Paint().apply {
-            color = android.graphics.Color.argb(255, 150, 168, 188) // GymOnSurfaceMuted
+            color = accent.toArgb()
             textSize = 3.4f * u
             isAntiAlias = true
         }
         val valuePaint = Paint().apply {
-            color = android.graphics.Color.argb(255, 239, 246, 255) // GymOnSurface
+            color = GymOnSurface.toArgb()
             textSize = 4.1f * u
             isAntiAlias = true
-            typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
-        }
-        val accentPaint = Paint(namePaint).apply {
-            color = accent.toArgb()
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
 
         callouts.forEach { callout ->
@@ -131,12 +194,10 @@ fun BodyMapFigure(
             val valueText = callout.valueCm?.let { "${formatDecimalValue(it)} cm" } ?: "—"
             val labelLineY = labelTop.y + 3.6f * u
 
-            // Text anchor: left-side labels end at textX; right-side start at textX.
-            val labelEndOrStart = callout.textTop.x
             val lineStartX = if (callout.alignLeft) {
-                labelEndOrStart - labelMargin
+                callout.textTop.x - labelMargin
             } else {
-                labelEndOrStart + labelMargin
+                callout.textTop.x + labelMargin
             }
 
             drawLine(
@@ -150,15 +211,15 @@ fun BodyMapFigure(
 
             val native = drawContext.canvas.nativeCanvas
             if (callout.alignLeft) {
-                native.drawText(callout.label, callout.textTop.x, labelTop.y, accentPaint)
+                native.drawText(callout.label, callout.textTop.x, labelTop.y, namePaint)
                 native.drawText(valueText, callout.textTop.x, labelTop.y + 4.4f * u, valuePaint)
             } else {
                 val nameWidth = namePaint.measureText(callout.label)
                 val valueWidth = valuePaint.measureText(valueText)
-                val blockWidth = maxOf(nameWidth, callout.valueCm?.let { valueWidth } ?: nameWidth)
+                val blockWidth = maxOf(nameWidth, valueWidth)
                 val textX = callout.textTop.x - blockWidth
-                native.drawText(callout.label, textX + (blockWidth - nameWidth), labelTop.y, accentPaint)
-                native.drawText(valueText, textX + (blockWidth - valueWidth), labelTop.y + 4.4f * u, valuePaint)
+                native.drawText(callout.label, textX, labelTop.y, namePaint)
+                native.drawText(valueText, textX, labelTop.y + 4.4f * u, valuePaint)
             }
         }
     }

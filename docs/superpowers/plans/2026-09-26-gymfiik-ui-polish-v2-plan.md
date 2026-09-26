@@ -128,10 +128,10 @@ class AccentOptionsTest {
 **Files:**
 - Modify: `app/src/main/java/com/gymfiik/app/ui/components/BodyMapFigure.kt`
 
-- [ ] **Step 1:** redraw silhouette with `Path` + `cubicTo`: head oval with jaw, trapezius sloping to rounded shoulders, deltoid caps, pec curve → tapered waist, hip flare; arms two-segment (upper taper + forearm) with elbow bend slightly outward, hands as small circles; legs: quad taper to knee, calf belly curve, ankle, foot wedge. Single closed outline path + subtle `GymSurface` fill + 1.2u accent-tinted stroke; soft inner shading line for torso center.
-- [ ] **Step 2:** re-anchor callouts on new geometry: peito (direita, y≈30u), cintura (esquerda, 47u), quadril (direita, 54u), braços nos bíceps (33u), coxas (64u) — same 7 callouts, no crossings.
-- [ ] **Step 3:** device screenshot Métricas; iterate proportions until the figure reads human at a glance (up to 3 passes).
-- [ ] **Step 4:** commit `refine: realistic body figure for metricas`.
+- [x] **Step 1:** redraw silhouette with `Path` + `cubicTo`: head oval with jaw, trapezius sloping to rounded shoulders, deltoid caps, pec curve → tapered waist, hip flare; arms two-segment (upper taper + forearm) with elbow bend slightly outward, hands as small circles; legs: quad taper to knee, calf belly curve, ankle, foot wedge. Single closed outline path + subtle `GymSurface` fill + 1.2u accent-tinted stroke; soft inner shading line for torso center.
+- [x] **Step 2:** re-anchor callouts on new geometry: peito (direita, y≈30u), cintura (esquerda, 47u), quadril (direita, 54u), braços nos bíceps (33u), coxas (64u) — same 7 callouts, no crossings.
+- [x] **Step 3:** device screenshot Métricas; iterate proportions until the figure reads human at a glance (up to 3 passes).
+- [x] **Step 4:** commit `refine: realistic body figure for metricas`.
 
 ---
 
