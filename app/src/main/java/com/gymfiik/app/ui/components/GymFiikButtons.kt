@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.gymfiik.app.ui.theme.GymPrimary
+import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.GymPrimaryDark
 
 @Composable
@@ -29,9 +29,9 @@ fun GymFiikPrimaryButton(
         enabled = enabled,
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = GymPrimary,
+            containerColor = LocalAccentColor.current,
             contentColor = GymPrimaryDark,
-            disabledContainerColor = GymPrimary.copy(alpha = 0.35f),
+            disabledContainerColor = LocalAccentColor.current.copy(alpha = 0.35f),
             disabledContentColor = GymPrimaryDark.copy(alpha = 0.7f),
         ),
         contentPadding = PaddingValues(horizontal = 20.dp),

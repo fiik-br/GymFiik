@@ -38,7 +38,7 @@ import com.gymfiik.app.ui.components.formatDateTime
 import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
-import com.gymfiik.app.ui.theme.GymPrimary
+import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.GymSurfaceGlass
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
 import java.time.ZoneId
@@ -49,6 +49,7 @@ fun ProfileTabScreen(
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsState()
+    val accent = LocalAccentColor.current
     var period by remember { mutableStateOf(ChartPeriod.SEMANA) }
     val lastSession = state.lastSession
     val metric = state.latestBodyMetric
@@ -93,7 +94,7 @@ fun ProfileTabScreen(
                         Text(
                             text = "$sessionCountLabel · ${formatVolume(totalVolume)}",
                             style = MaterialTheme.typography.labelLarge,
-                            color = GymPrimary,
+                            color = accent,
                         )
                     }
                     PeriodSelector(selected = period, onSelected = { period = it })
@@ -153,13 +154,13 @@ private fun PeriodSelector(
             ) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (isSelected) GymPrimary.copy(alpha = 0.16f) else GymSurfaceGlass,
-                    border = BorderStroke(1.dp, if (isSelected) GymPrimary else GymSurfaceStroke),
+                    color = if (isSelected) LocalAccentColor.current.copy(alpha = 0.16f) else GymSurfaceGlass,
+                    border = BorderStroke(1.dp, if (isSelected) LocalAccentColor.current else GymSurfaceStroke),
                 ) {
                     Text(
                         text = entry.label,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (isSelected) GymPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isSelected) LocalAccentColor.current else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     )
                 }
@@ -205,6 +206,7 @@ private fun MiniBlock(
 /** Original hourglass drawing: two stacked outlined triangles + top/bottom bars. */
 @Composable
 private fun HourglassIcon() {
+    val accent = LocalAccentColor.current
     Canvas(modifier = Modifier.size(26.dp)) {
         val w = size.width
         val h = size.height
@@ -218,9 +220,9 @@ private fun HourglassIcon() {
             lineTo(w * 0.42f, h * 0.48f)
             close()
         }
-        drawPath(path, color = GymPrimary, style = stroke)
+        drawPath(path, color = accent, style = stroke)
         drawLine(
-            color = GymPrimary,
+            color = accent,
             start = Offset(w * 0.34f, h * 0.66f),
             end = Offset(w * 0.66f, h * 0.66f),
             strokeWidth = w * 0.05f,
@@ -231,18 +233,19 @@ private fun HourglassIcon() {
 /** Small gauge drawing for the metrics mini block. */
 @Composable
 private fun MeterIcon() {
+    val accent = LocalAccentColor.current
     Canvas(modifier = Modifier.size(26.dp)) {
         val w = size.width
         val h = size.height
         drawArc(
-            color = GymPrimary,
+            color = accent,
             startAngle = 180f,
             sweepAngle = 180f,
             useCenter = false,
             style = Stroke(width = w * 0.08f),
         )
         drawLine(
-            color = GymPrimary,
+            color = accent,
             start = Offset(w * 0.5f, h * 0.5f),
             end = Offset(w * 0.74f, h * 0.28f),
             strokeWidth = w * 0.06f,

@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.ui.navigation.AppTabDestination
-import com.gymfiik.app.ui.theme.GymPrimary
+import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.GymSurfaceGlass
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
 
@@ -65,14 +65,14 @@ fun GymFiikBottomBar(
                             Text(
                                 text = tab.label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) GymPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = if (selected) LocalAccentColor.current else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
                             )
                             Box(
                                 modifier = Modifier
                                     .size(4.dp)
                                     .background(
-                                        color = if (selected) GymPrimary else Color.Transparent,
+                                        color = if (selected) LocalAccentColor.current else Color.Transparent,
                                         shape = CircleShape,
                                     ),
                             )

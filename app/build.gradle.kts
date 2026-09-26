@@ -34,6 +34,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.3")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.2")
     implementation("androidx.room:room-runtime:2.8.0")
+    implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("androidx.room:room-ktx:2.8.0")
     ksp("androidx.room:room-compiler:2.8.0")
     testImplementation("junit:junit:4.13.2")

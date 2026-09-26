@@ -12,7 +12,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.ui.screens.tabs.ChartBucket
-import com.gymfiik.app.ui.theme.GymPrimary
+import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
 
 /**
@@ -26,6 +26,7 @@ fun VolumeBarChart(
     modifier: Modifier = Modifier,
 ) {
     if (buckets.isEmpty()) return
+    val accent = LocalAccentColor.current
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -58,7 +59,7 @@ fun VolumeBarChart(
             val barHeight = minBar + (chartHeight - minBar) * (bucket.valueKg / maxValue).toFloat()
             val left = slotStart + (slotWidth - barWidth) / 2f
             drawRoundRect(
-                color = if (bucket.valueKg > 0) GymPrimary else GymSurfaceStroke,
+                color = if (bucket.valueKg > 0) accent else GymSurfaceStroke,
                 topLeft = Offset(left, chartHeight - barHeight),
                 size = Size(barWidth, barHeight),
                 cornerRadius = CornerRadius(1.dp.toPx(), 1.dp.toPx()),

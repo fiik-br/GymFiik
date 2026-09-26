@@ -28,7 +28,7 @@ import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.components.formatDecimalValue
-import com.gymfiik.app.ui.theme.GymPrimary
+import com.gymfiik.app.ui.theme.LocalAccentColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -162,7 +162,7 @@ private fun BodyStatHalf(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(value, style = MaterialTheme.typography.headlineMedium, color = GymPrimary)
+        Text(value, style = MaterialTheme.typography.headlineMedium, color = LocalAccentColor.current)
     }
 }
 
@@ -182,7 +182,7 @@ private fun BodyMetricListRow(entry: BodyMetricEntry) {
                     Text(
                         text = "${formatDecimalValue(it)} kg",
                         style = MaterialTheme.typography.titleMedium,
-                        color = GymPrimary,
+                        color = LocalAccentColor.current,
                     )
                 }
             }

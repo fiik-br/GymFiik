@@ -18,7 +18,8 @@ import androidx.compose.ui.unit.dp
 import com.gymfiik.app.domain.model.BodyMetricEntry
 import com.gymfiik.app.ui.theme.GymOnSurface
 import com.gymfiik.app.ui.theme.GymOnSurfaceMuted
-import com.gymfiik.app.ui.theme.GymPrimary
+import com.gymfiik.app.ui.theme.LocalAccentColor
+import androidx.compose.ui.graphics.toArgb
 import com.gymfiik.app.ui.theme.GymSurface
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
 
@@ -40,6 +41,7 @@ fun BodyMapFigure(
     entry: BodyMetricEntry?,
     modifier: Modifier = Modifier,
 ) {
+    val accent = LocalAccentColor.current
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -121,7 +123,7 @@ fun BodyMapFigure(
             typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
         }
         val accentPaint = Paint(namePaint).apply {
-            color = android.graphics.Color.argb(255, 72, 199, 255) // GymPrimary
+            color = accent.toArgb()
         }
 
         callouts.forEach { callout ->
@@ -144,7 +146,7 @@ fun BodyMapFigure(
                 strokeWidth = 1.2f * u,
                 cap = StrokeCap.Round,
             )
-            drawCircle(color = GymPrimary, radius = 0.9f * u, center = callout.anchor)
+            drawCircle(color = accent, radius = 0.9f * u, center = callout.anchor)
 
             val native = drawContext.canvas.nativeCanvas
             if (callout.alignLeft) {

@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.gymfiik.app.ui.theme.GymPrimary
+import com.gymfiik.app.ui.theme.LocalAccentColor
 
 @Composable
 fun GymFiikSectionHeader(
@@ -28,7 +28,7 @@ fun GymFiikSectionHeader(
         if (action != null && onAction != null) {
             Text(
                 text = action,
-                color = GymPrimary,
+                color = LocalAccentColor.current,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier
                     .clickable(onClick = onAction)

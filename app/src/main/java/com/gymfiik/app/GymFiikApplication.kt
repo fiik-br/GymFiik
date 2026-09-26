@@ -7,6 +7,7 @@ import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.media.ExerciseImageStore
 import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.ExerciseRepository
+import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.WorkoutRepository
 
 class GymFiikApplication : Application() {
@@ -50,6 +51,10 @@ class AppContainer(context: Context) {
 
     val exerciseImageStore: ExerciseImageStore by lazy {
         ExerciseImageStore(appContext)
+    }
+
+    val settingsRepository: SettingsRepository by lazy {
+        SettingsRepository(appContext)
     }
 
     private companion object {

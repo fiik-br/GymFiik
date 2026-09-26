@@ -40,7 +40,7 @@ import com.gymfiik.app.ui.components.formatDateTime
 import com.gymfiik.app.ui.screens.body.describeBodyMetricEntry
 import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
-import com.gymfiik.app.ui.theme.GymPrimary
+import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.GymSuccess
 
 private const val TEMPLATE_CHOOSER = 0L
@@ -64,7 +64,7 @@ fun HomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                CircularProgressIndicator(color = GymPrimary)
+                CircularProgressIndicator(color = LocalAccentColor.current)
             }
         } else {
             LazyColumn(
@@ -179,7 +179,7 @@ private fun HeroWorkoutCard(
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            GymPrimary.copy(alpha = 0.30f),
+                            LocalAccentColor.current.copy(alpha = 0.30f),
                             GymSuccess.copy(alpha = 0.10f),
                             MaterialTheme.colorScheme.surface,
                         ),
@@ -218,7 +218,7 @@ private fun HeroWorkoutCard(
                 )
                 if (lastSession != null) {
                     TextButton(onClick = onOpenHistory) {
-                        Text("Ver histórico", color = GymPrimary)
+                        Text("Ver histórico", color = LocalAccentColor.current)
                     }
                 }
             }
@@ -241,14 +241,14 @@ private fun TemplateListRow(
                 modifier = Modifier
                     .size(34.dp)
                     .background(
-                        color = GymPrimary.copy(alpha = 0.14f),
+                        color = LocalAccentColor.current.copy(alpha = 0.14f),
                         shape = RoundedCornerShape(8.dp),
                     ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "%02d".format(position),
-                    color = GymPrimary,
+                    color = LocalAccentColor.current,
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
@@ -272,7 +272,7 @@ private fun TemplateListRow(
             }
             Text(
                 "Iniciar",
-                color = GymPrimary,
+                color = LocalAccentColor.current,
                 style = MaterialTheme.typography.labelLarge,
             )
         }
@@ -341,7 +341,7 @@ private fun LatestBodyMetricPanel(
                 }
                 Text(
                     "Ver",
-                    color = GymPrimary,
+                    color = LocalAccentColor.current,
                     style = MaterialTheme.typography.labelLarge,
                 )
             }
