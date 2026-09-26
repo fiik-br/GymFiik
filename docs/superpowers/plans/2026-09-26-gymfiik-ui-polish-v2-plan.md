@@ -115,11 +115,11 @@ class AccentOptionsTest {
 - `computePeriodDetail` produces: `totalVolumeKg`, `sessionCount`, `avgSessionMinutes`, `bestBucket: ChartBucket?`, `topExercises: List<Pair<String, Double>>` (top 5 by volume), `sessionsDetail: List<SessionDetailLine(title, date, durationLabel, volumeKg)>`.
 - Sheet UI: resumo em 2×2 stats + barra destacando melhor período + lista de sessões do período + top exercícios.
 
-- [ ] **Step 1: failing tests** — detail math: session grouping, avg duration, top exercise ordering.
-- [ ] **Step 2: FAIL → implement query/mapper/computation → PASS.**
-- [ ] **Step 3:** UI sheet + chart panel `Modifier.clickable` (indication) — copy: título "Detalhes — Semana" (período ativo).
-- [ ] **Step 4:** build, device: tap chart → sheet com dados reais; each period recalculates.
-- [ ] **Step 5:** commit `feat: chart details sheet for treinos e cargas`.
+- [x] **Step 1: failing tests** — detail math: session grouping, avg duration, top exercise ordering.
+- [x] **Step 2: FAIL → implement query/mapper/computation → PASS.**
+- [x] **Step 3:** UI sheet + chart panel `Modifier.clickable` (indication) — copy: título "Detalhes — Semana" (período ativo).
+- [x] **Step 4:** build, device: tap chart → sheet com dados reais; each period recalculates.
+- [x] **Step 5:** commit `feat: chart details sheet for treinos e cargas`.
 
 ---
 

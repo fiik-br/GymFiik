@@ -376,7 +376,9 @@ class WorkoutRepository(
      */
     fun observeSessionVolume(): Flow<List<SessionVolumePoint>> =
         sessionDao.observeSessionVolume().map { rows ->
-            rows.map { SessionVolumePoint(it.startedAt, it.weightKg, it.reps) }
+            rows.map {
+                SessionVolumePoint(it.sessionId, it.startedAt, it.exerciseName, it.weightKg, it.reps)
+            }
         }
 
     /** Returns one session by id, or null when it does not exist. */

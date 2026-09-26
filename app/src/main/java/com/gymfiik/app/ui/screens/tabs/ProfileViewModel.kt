@@ -14,6 +14,8 @@ import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.WorkoutRepository
 import com.gymfiik.app.repository.SettingsRepository
+import com.gymfiik.app.ui.components.formatDateTime
+import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.screens.home.lastSessionSummary
 import com.gymfiik.app.ui.screens.home.ongoingSession
 import com.gymfiik.app.ui.screens.home.sessionTitle
@@ -123,10 +125,30 @@ internal fun countSessionsInPeriod(
     now: ZonedDateTime,
 ): Int {
     val zone = now.zone
-    val (start, end) = when (period) {
-        ChartPeriod.DIA -> now.toLocalDate().atStartOfDay(zone) to now.toLocalDate().plusDays(1).atStartOfDay(zone)
+    val (start, end) = periodWindow(period, now)
+    return sessions.count { session ->
+        session.finishedAt != null &&
+            !Instant.ofEpochMilli(session.startedAt).atZone(zone).isBefore(start) &&
+            Instant.ofEpochMilli(session.startedAt).atZone(zone).isBefore(end)
+    }
+}
+
+/**
+ * Start (inclusive) and end (exclusive) of the window a [ChartPeriod]
+ * covers, in the zone of [now].
+ */
+internal fun periodWindow(
+    period: ChartPeriod,
+    now: ZonedDateTime,
+): Pair<ZonedDateTime, ZonedDateTime> {
+    val zone = now.zone
+    return when (period) {
+        ChartPeriod.DIA -> now.toLocalDate().atStartOfDay(zone) to
+            now.toLocalDate().plusDays(1).atStartOfDay(zone)
         ChartPeriod.SEMANA -> {
-            val weekStart = now.toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).atStartOfDay(zone)
+            val weekStart = now.toLocalDate()
+                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                .atStartOfDay(zone)
             weekStart to weekStart.plusDays(7)
         }
         ChartPeriod.MES -> {
@@ -138,11 +160,85 @@ internal fun countSessionsInPeriod(
             yearStart to yearStart.plusYears(1)
         }
     }
-    return sessions.count { session ->
-        session.finishedAt != null &&
-            !Instant.ofEpochMilli(session.startedAt).atZone(zone).isBefore(start) &&
-            Instant.ofEpochMilli(session.startedAt).atZone(zone).isBefore(end)
+}
+
+/** One finished session of the period, summarized for the details sheet. */
+data class SessionDetailLine(
+    val sessionId: Long,
+    val title: String,
+    val dateLabel: String,
+    val durationLabel: String,
+    val volumeKg: Double,
+)
+
+/** Everything the chart details sheet shows about the selected period. */
+data class PeriodDetail(
+    val totalVolumeKg: Double,
+    val sessionCount: Int,
+    val avgSessionMinutes: Double,
+    val bestBucket: ChartBucket?,
+    val topExercises: List<Pair<String, Double>>,
+    val sessions: List<SessionDetailLine>,
+)
+
+/**
+ * Full breakdown of the selected period: totals, average session
+ * duration, the strongest bucket, the top exercises by volume and the
+ * session-by-session list. Sessions count only when finished inside the
+ * window; volume comes from the logged sets of those sessions.
+ */
+internal fun computePeriodDetail(
+    points: List<SessionVolumePoint>,
+    sessions: List<WorkoutSession>,
+    templatesById: Map<Long, WorkoutTemplate>,
+    period: ChartPeriod,
+    now: ZonedDateTime,
+): PeriodDetail {
+    val zone = now.zone
+    val (start, end) = periodWindow(period, now)
+    fun inWindow(millis: Long): Boolean {
+        val t = Instant.ofEpochMilli(millis).atZone(zone)
+        return !t.isBefore(start) && t.isBefore(end)
     }
+
+    val windowPoints = points.filter { inWindow(it.startedAt) }
+    val volumeBySession = windowPoints
+        .groupBy { it.sessionId }
+        .mapValues { (_, pts) -> pts.sumOf { it.weightKg * it.reps } }
+    val windowSessions = sessions
+        .filter { it.finishedAt != null && inWindow(it.startedAt) }
+        .sortedByDescending { it.startedAt }
+
+    val topExercises = windowPoints
+        .groupBy { it.exerciseName ?: "Exercício removido" }
+        .map { (name, pts) -> name to pts.sumOf { it.weightKg * it.reps } }
+        .sortedByDescending { it.second }
+        .take(5)
+
+    val avgMinutes = windowSessions
+        .mapNotNull { s -> s.finishedAt?.let { (it - s.startedAt) / 60_000.0 } }
+        .takeIf { it.isNotEmpty() }
+        ?.average() ?: 0.0
+
+    val lines = windowSessions.map { session ->
+        SessionDetailLine(
+            sessionId = session.id,
+            title = sessionTitle(session, templatesById),
+            dateLabel = formatDateTime(session.startedAt),
+            durationLabel = sessionDurationLabel(session.startedAt, session.finishedAt) ?: "—",
+            volumeKg = volumeBySession[session.id] ?: 0.0,
+        )
+    }
+
+    return PeriodDetail(
+        totalVolumeKg = windowPoints.sumOf { it.weightKg * it.reps },
+        sessionCount = windowSessions.size,
+        avgSessionMinutes = avgMinutes,
+        bestBucket = bucketVolume(points, period, now).maxByOrNull { it.valueKg }
+            ?.takeIf { it.valueKg > 0 },
+        topExercises = topExercises,
+        sessions = lines,
+    )
 }
 
 data class ProfileUiState(

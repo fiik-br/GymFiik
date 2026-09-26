@@ -9,12 +9,14 @@ data class WorkoutSession(
 )
 
 /**
- * One logged set joined to its session date — the input of the profile
- * volume chart ("treinos e cargas" por dia/semana/mês/ano). Volume of a
- * point is [weightKg] × [reps].
+ * One logged set joined to its session date and exercise name — the input
+ * of the profile volume chart ("treinos e cargas" por dia/semana/mês/ano)
+ * and of its details sheet. Volume of a point is [weightKg] × [reps].
  */
 data class SessionVolumePoint(
+    val sessionId: Long,
     val startedAt: Long,
+    val exerciseName: String?,
     val weightKg: Double,
     val reps: Int,
 )

@@ -55,6 +55,7 @@ fun ProfileTabScreen(
     )
     var showAccentPicker by remember { mutableStateOf(false) }
     var period by remember { mutableStateOf(ChartPeriod.SEMANA) }
+    var showChartDetails by remember { mutableStateOf(false) }
     val lastSession = state.lastSession
     val metric = state.latestBodyMetric
     val now = ZonedDateTime.now(ZoneId.systemDefault())
@@ -82,7 +83,7 @@ fun ProfileTabScreen(
             }
         }
         item(key = "chart") {
-            GymFiikPanel {
+            GymFiikPanel(modifier = Modifier.clickable { showChartDetails = true }) {
                 Column(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -103,6 +104,12 @@ fun ProfileTabScreen(
                     }
                     PeriodSelector(selected = period, onSelected = { period = it })
                     VolumeBarChart(buckets = buckets)
+                    Text(
+                        text = "Toque para ver os detalhes do período",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
@@ -154,6 +161,20 @@ fun ProfileTabScreen(
                 showAccentPicker = false
             },
             onDismiss = { showAccentPicker = false },
+        )
+    }
+
+    if (showChartDetails) {
+        ChartDetailsSheet(
+            detail = computePeriodDetail(
+                points = state.volumePoints,
+                sessions = state.sessions,
+                templatesById = state.activeTemplates.associateBy { it.id },
+                period = period,
+                now = now,
+            ),
+            periodLabel = period.label.lowercase(),
+            onDismiss = { showChartDetails = false },
         )
     }
 }

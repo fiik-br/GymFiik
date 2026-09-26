@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.Flow
 
 /** Raw row for the profile volume chart: one logged set joined to its session date. */
 data class SessionVolumeRow(
+    val sessionId: Long,
     val startedAt: Long,
+    val exerciseName: String?,
     val weightKg: Double,
     val reps: Int,
 )
@@ -34,12 +36,14 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sets WHERE sessionExerciseId = :sessionExerciseId ORDER BY setNumber")
     suspend fun getSetsForSessionExercise(sessionExerciseId: Long): List<WorkoutSetEntity>
 
-    /** All logged sets of finished sessions, with the session start timestamp. */
+    /** All logged sets of finished sessions, with session id/date and exercise name. */
     @Query(
-        "SELECT ws.startedAt AS startedAt, s.weightKg AS weightKg, s.reps AS reps " +
+        "SELECT ws.id AS sessionId, ws.startedAt AS startedAt, s.weightKg AS weightKg, " +
+            "s.reps AS reps, e.name AS exerciseName " +
             "FROM workout_sets s " +
             "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
             "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "LEFT JOIN exercises e ON e.id = se.exerciseId " +
             "WHERE ws.finishedAt IS NOT NULL"
     )
     fun observeSessionVolume(): Flow<List<SessionVolumeRow>>
