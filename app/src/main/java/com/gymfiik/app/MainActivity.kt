@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import com.gymfiik.app.ui.components.GymFiikBackground
+import com.gymfiik.app.ui.components.AuroraBackground
 import com.gymfiik.app.ui.navigation.AppNavHost
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.GymFiikTheme
@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
             val accentArgb by container.settingsRepository.accentArgb
                 .collectAsState(initial = AccentOptions.CYAN.argb)
             GymFiikTheme(accentColor = AccentOptions.resolve(accentArgb).color) {
-                GymFiikBackground {
+                AuroraBackground {
                     AppNavHost()
                 }
             }

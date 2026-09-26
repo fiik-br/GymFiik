@@ -93,10 +93,10 @@ class AccentOptionsTest {
 - Consumes: `AccentOptions` (Task 1), `SettingsRepository` (Task 1) via `ProfileViewModel` (add `settingsRepository` param + `fun setAccent(argb: Int)`; expose `currentAccentArgb: StateFlow<Int>`).
 - Produces: `@Composable fun AccentPickerSheet(currentArgb: Int, onPick: (Int) -> Unit)`.
 
-- [x] **Step 1:** ProfileTabScreen mini blocks: padding 14→10.dp, value typography `titleLarge→titleMedium`, Row gets 3 blocks — add `Cor do app` block with drawn gear (Canvas: circle + 8 teeth via rotated rects) opening `ModalBottomSheet`.
-- [x] **Step 2:** sheet lists 6 `AccentOptions` as row: accent-filled swatch circle + name + check on selected; tap → `viewModel.setAccent`, dismiss. Immediate visual change (aurora + buttons recolor).
-- [x] **Step 3:** build + device check: pick violet → bottom bar dot, buttons, chart, aurora all change; relaunch keeps the choice (DataStore persisted).
-- [x] **Step 4:** commit `feat: accent color picker in Mini blocos gear`.
+- [ ] **Step 1:** ProfileTabScreen mini blocks: padding 14→10.dp, value typography `titleLarge→titleMedium`, Row gets 3 blocks — add `Cor do app` block with drawn gear (Canvas: circle + 8 teeth via rotated rects) opening `ModalBottomSheet`.
+- [ ] **Step 2:** sheet lists 6 `AccentOptions` as row: accent-filled swatch circle + name + check on selected; tap → `viewModel.setAccent`, dismiss. Immediate visual change (aurora + buttons recolor).
+- [ ] **Step 3:** build + device check: pick violet → bottom bar dot, buttons, chart, aurora all change; relaunch keeps the choice (DataStore persisted).
+- [ ] **Step 4:** commit `feat: accent color picker in Mini blocos gear`.
 
 ---
 
@@ -115,11 +115,11 @@ class AccentOptionsTest {
 - `computePeriodDetail` produces: `totalVolumeKg`, `sessionCount`, `avgSessionMinutes`, `bestBucket: ChartBucket?`, `topExercises: List<Pair<String, Double>>` (top 5 by volume), `sessionsDetail: List<SessionDetailLine(title, date, durationLabel, volumeKg)>`.
 - Sheet UI: resumo em 2×2 stats + barra destacando melhor período + lista de sessões do período + top exercícios.
 
-- [x] **Step 1: failing tests** — detail math: session grouping, avg duration, top exercise ordering.
-- [x] **Step 2: FAIL → implement query/mapper/computation → PASS.**
-- [x] **Step 3:** UI sheet + chart panel `Modifier.clickable` (indication) — copy: título "Detalhes — Semana" (período ativo).
-- [x] **Step 4:** build, device: tap chart → sheet com dados reais; each period recalculates.
-- [x] **Step 5:** commit `feat: chart details sheet for treinos e cargas`.
+- [ ] **Step 1: failing tests** — detail math: session grouping, avg duration, top exercise ordering.
+- [ ] **Step 2: FAIL → implement query/mapper/computation → PASS.**
+- [ ] **Step 3:** UI sheet + chart panel `Modifier.clickable` (indication) — copy: título "Detalhes — Semana" (período ativo).
+- [ ] **Step 4:** build, device: tap chart → sheet com dados reais; each period recalculates.
+- [ ] **Step 5:** commit `feat: chart details sheet for treinos e cargas`.
 
 ---
 
@@ -128,10 +128,10 @@ class AccentOptionsTest {
 **Files:**
 - Modify: `app/src/main/java/com/gymfiik/app/ui/components/BodyMapFigure.kt`
 
-- [x] **Step 1:** redraw silhouette with `Path` + `cubicTo`: head oval with jaw, trapezius sloping to rounded shoulders, deltoid caps, pec curve → tapered waist, hip flare; arms two-segment (upper taper + forearm) with elbow bend slightly outward, hands as small circles; legs: quad taper to knee, calf belly curve, ankle, foot wedge. Single closed outline path + subtle `GymSurface` fill + 1.2u accent-tinted stroke; soft inner shading line for torso center.
-- [x] **Step 2:** re-anchor callouts on new geometry: peito (direita, y≈30u), cintura (esquerda, 47u), quadril (direita, 54u), braços nos bíceps (33u), coxas (64u) — same 7 callouts, no crossings.
-- [x] **Step 3:** device screenshot Métricas; iterate proportions until the figure reads human at a glance (up to 3 passes).
-- [x] **Step 4:** commit `refine: realistic body figure for metricas`.
+- [ ] **Step 1:** redraw silhouette with `Path` + `cubicTo`: head oval with jaw, trapezius sloping to rounded shoulders, deltoid caps, pec curve → tapered waist, hip flare; arms two-segment (upper taper + forearm) with elbow bend slightly outward, hands as small circles; legs: quad taper to knee, calf belly curve, ankle, foot wedge. Single closed outline path + subtle `GymSurface` fill + 1.2u accent-tinted stroke; soft inner shading line for torso center.
+- [ ] **Step 2:** re-anchor callouts on new geometry: peito (direita, y≈30u), cintura (esquerda, 47u), quadril (direita, 54u), braços nos bíceps (33u), coxas (64u) — same 7 callouts, no crossings.
+- [ ] **Step 3:** device screenshot Métricas; iterate proportions until the figure reads human at a glance (up to 3 passes).
+- [ ] **Step 4:** commit `refine: realistic body figure for metricas`.
 
 ---
 
@@ -141,18 +141,18 @@ class AccentOptionsTest {
 - Modify: `app/src/main/java/com/gymfiik/app/ui/screens/templates/WorkoutTemplatesScreen.kt`
 - Modify: `app/src/main/java/com/gymfiik/app/ui/screens/templates/WorkoutTemplateFormScreen.kt`
 
-- [x] **Step 1:** list: ficha rows inside one squared panel w/ dividers (consistent with Treinos tab), row = name + exercise count + updated date; actions: Iniciar / Editar / Arquivar as compact text actions (same behavior, current callbacks kept).
-- [x] **Step 2:** editor: squared sections "Informações" (nome/notas) and "Exercícios"; each exercise row shows alvo chips "3×10–12 · 60s" in accent, add-exercise button full-width outline; field errors under fields as today.
-- [x] **Step 3:** build, device walkthrough: open list, open a ficha, check sections/readability.
-- [x] **Step 4:** commit `refine: ficha list and editor layout polish`.
+- [ ] **Step 1:** list: ficha rows inside one squared panel w/ dividers (consistent with Treinos tab), row = name + exercise count + updated date; actions: Iniciar / Editar / Arquivar as compact text actions (same behavior, current callbacks kept).
+- [ ] **Step 2:** editor: squared sections "Informações" (nome/notas) and "Exercícios"; each exercise row shows alvo chips "3×10–12 · 60s" in accent, add-exercise button full-width outline; field errors under fields as today.
+- [ ] **Step 3:** build, device walkthrough: open list, open a ficha, check sections/readability.
+- [ ] **Step 4:** commit `refine: ficha list and editor layout polish`.
 
 ---
 
 ### Task 7: Final verification
 
-- [x] **Step 1:** `./gradlew testDebugUnitTest assembleDebug` green; all prior tests pass.
-- [x] **Step 2:** install; screenshot Treinos/Métricas/Eu (aurora visible), chart sheet open, color picked (non-default), body figure, ficha screens.
-- [x] **Step 3:** update `AGENTS.md` if structure/conventions changed (DataStore settings, accent local, AuroraBackground).
+- [ ] **Step 1:** `./gradlew testDebugUnitTest assembleDebug` green; all prior tests pass.
+- [ ] **Step 2:** install; screenshot Treinos/Métricas/Eu (aurora visible), chart sheet open, color picked (non-default), body figure, ficha screens.
+- [ ] **Step 3:** update `AGENTS.md` if structure/conventions changed (DataStore settings, accent local, AuroraBackground).
 
 ---
 

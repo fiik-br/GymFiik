@@ -52,6 +52,7 @@ fun AppNavHost() {
     val showBottomBar = currentRoute in AppDestinations.bottomTabs.map { it.route }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
             if (showBottomBar) {
                 GymFiikBottomBar(
