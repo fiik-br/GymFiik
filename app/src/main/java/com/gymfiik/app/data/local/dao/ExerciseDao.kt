@@ -27,6 +27,14 @@ interface ExerciseDao {
     @Insert
     suspend fun insert(exercise: ExerciseEntity): Long
 
+    /** Backup export: every exercise, archived/deactivated included. */
+    @Query("SELECT * FROM exercises ORDER BY id")
+    suspend fun getAll(): List<ExerciseEntity>
+
+    /** Backup restore: wipes the catalog before the import. */
+    @Query("DELETE FROM exercises")
+    suspend fun deleteAll()
+
     /** Updates an exercise; also used for soft delete (active = false). */
     @Update
     suspend fun update(exercise: ExerciseEntity)

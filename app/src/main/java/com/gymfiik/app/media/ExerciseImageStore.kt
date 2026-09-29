@@ -65,6 +65,33 @@ class ExerciseImageStore(private val context: Context) {
         file.delete()
     }
 
+    /**
+     * Reads the stored copy behind [path] for the encrypted backup, or
+     * null when the file is gone (the exercise keeps its record, the
+     * backup simply carries no image for it).
+     */
+    fun readStoredImage(path: String): ByteArray? {
+        if (path.isBlank()) return null
+        val file = File(path)
+        if (!file.isFile) return null
+        return try {
+            file.readBytes()
+        } catch (e: IOException) {
+            null
+        }
+    }
+
+    /**
+     * Writes a photo coming from a restored backup into the permanent
+     * image directory under a fresh name — device paths never match,
+     * so the restore maps old paths to the returned new one.
+     */
+    fun writeRestoredImage(bytes: ByteArray): String {
+        val target = File(imageDirectory, "${UUID.randomUUID()}$IMAGE_EXTENSION")
+        target.writeBytes(bytes)
+        return target.absolutePath
+    }
+
     /** Creates a fresh staging file the camera app will write into. */
     fun newCaptureStagingFile(): File {
         val directory = File(context.cacheDir, CAPTURE_DIR_NAME).apply { mkdirs() }

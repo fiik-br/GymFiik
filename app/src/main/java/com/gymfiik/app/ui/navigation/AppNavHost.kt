@@ -3,6 +3,7 @@ package com.gymfiik.app.ui.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -16,6 +17,7 @@ import com.gymfiik.app.ui.components.GymFiikBottomBar
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_EU
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_METRICAS
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_TREINOS
+import com.gymfiik.app.ui.screens.backup.BackupScreen
 import com.gymfiik.app.ui.screens.body.BodyMetricFormScreen
 import com.gymfiik.app.ui.screens.tabs.MetricsTabScreen
 import com.gymfiik.app.ui.screens.exercises.ExerciseFormScreen
@@ -43,13 +45,20 @@ private const val ROUTE_HISTORY_DETAIL = "sessionDetail"
 private const val ARG_SESSION_ID = "sessionId"
 private const val SESSION_ID_QUERY_PREFIX = "?$ARG_SESSION_ID="
 private const val ROUTE_BODY_METRIC_FORM = "bodyMetricForm"
+private const val ROUTE_BACKUP = "backup"
 
 @Composable
-fun AppNavHost() {
+fun AppNavHost(openBackupOnStart: Boolean = false) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute in AppDestinations.bottomTabs.map { it.route }
+
+    // A backup shared from another app (ACTION_SEND) opens straight on
+    // the backup screen, with the document ready for the password.
+    LaunchedEffect(Unit) {
+        if (openBackupOnStart) navController.navigate(ROUTE_BACKUP)
+    }
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -78,7 +87,7 @@ fun AppNavHost() {
                 )
             }
             composable(ROUTE_EU) {
-                ProfileTabScreen()
+                ProfileTabScreen(onOpenBackup = { navController.navigate(ROUTE_BACKUP) })
             }
             composable(ROUTE_EXERCISES) {
                 ExercisesScreen(
@@ -173,6 +182,11 @@ fun AppNavHost() {
             composable(ROUTE_BODY_METRIC_FORM) {
                 BodyMetricFormScreen(
                     onNavigateBack = { navController.popBackStack() },
+                )
+            }
+            composable(ROUTE_BACKUP) {
+                BackupScreen(
+                    onBack = { navController.popBackStack() },
                 )
             }
         }

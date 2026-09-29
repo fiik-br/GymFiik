@@ -3,6 +3,7 @@ package com.gymfiik.app
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
+import com.gymfiik.app.data.backup.BackupManager
 import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.media.ExerciseImageStore
 import com.gymfiik.app.repository.BodyMetricsRepository
@@ -55,6 +56,14 @@ class AppContainer(context: Context) {
 
     val settingsRepository: SettingsRepository by lazy {
         SettingsRepository(appContext)
+    }
+
+    val backupManager: BackupManager by lazy {
+        BackupManager(
+            database = database,
+            imageStore = exerciseImageStore,
+            settingsRepository = settingsRepository,
+        )
     }
 
     private companion object {

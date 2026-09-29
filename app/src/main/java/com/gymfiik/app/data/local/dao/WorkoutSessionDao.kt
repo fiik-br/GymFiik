@@ -60,4 +60,24 @@ interface WorkoutSessionDao {
 
     @Insert
     suspend fun insertSet(set: WorkoutSetEntity): Long
+
+    // Backup export/restore: full-table reads and wipes.
+
+    @Query("SELECT * FROM workout_sessions ORDER BY id")
+    suspend fun getAllSessions(): List<WorkoutSessionEntity>
+
+    @Query("SELECT * FROM workout_session_exercises ORDER BY id")
+    suspend fun getAllSessionExercises(): List<WorkoutSessionExerciseEntity>
+
+    @Query("SELECT * FROM workout_sets ORDER BY id")
+    suspend fun getAllSets(): List<WorkoutSetEntity>
+
+    @Query("DELETE FROM workout_sessions")
+    suspend fun deleteAllSessions()
+
+    @Query("DELETE FROM workout_session_exercises")
+    suspend fun deleteAllSessionExercises()
+
+    @Query("DELETE FROM workout_sets")
+    suspend fun deleteAllSets()
 }

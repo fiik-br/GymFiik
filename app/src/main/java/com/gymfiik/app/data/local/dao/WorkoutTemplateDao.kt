@@ -65,4 +65,18 @@ interface WorkoutTemplateDao {
     /** Removes one exercise line from a template; recorded sessions are untouched. */
     @Delete
     suspend fun deleteTemplateExercise(templateExercise: WorkoutTemplateExerciseEntity)
+
+    // Backup export/restore: full-table reads and wipes.
+
+    @Query("SELECT * FROM workout_templates ORDER BY id")
+    suspend fun getAllTemplates(): List<WorkoutTemplateEntity>
+
+    @Query("SELECT * FROM workout_template_exercises ORDER BY id")
+    suspend fun getAllTemplateExercises(): List<WorkoutTemplateExerciseEntity>
+
+    @Query("DELETE FROM workout_templates")
+    suspend fun deleteAllTemplates()
+
+    @Query("DELETE FROM workout_template_exercises")
+    suspend fun deleteAllTemplateExercises()
 }

@@ -46,6 +46,7 @@ import java.time.ZonedDateTime
 
 @Composable
 fun ProfileTabScreen(
+    onOpenBackup: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsState()
@@ -143,6 +144,16 @@ fun ProfileTabScreen(
                     onClick = { showAccentPicker = true },
                 )
             }
+        }
+        item(key = "backup-block") {
+            MiniBlock(
+                modifier = Modifier.fillMaxWidth(),
+                label = "Backup",
+                value = "Levar pra outro aparelho",
+                detail = "Documento criptografado com senha",
+                icon = { ShieldIcon() },
+                onClick = onOpenBackup,
+            )
         }
         item(key = "storage-note") {
             Text(
@@ -325,6 +336,30 @@ private fun GearIcon() {
                 strokeWidth = w * 0.09f,
             )
         }
+    }
+}
+
+/** Shield drawing opening the encrypted backup screen. */
+@Composable
+private fun ShieldIcon() {
+    val accent = LocalAccentColor.current
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val w = size.width
+        val h = size.height
+        val shield = Path().apply {
+            moveTo(w * 0.5f, h * 0.06f)
+            lineTo(w * 0.86f, h * 0.18f)
+            lineTo(w * 0.86f, h * 0.52f)
+            // right side curving to the bottom point
+            cubicTo(w * 0.84f, h * 0.74f, w * 0.68f, h * 0.88f, w * 0.5f, h * 0.96f)
+            cubicTo(w * 0.32f, h * 0.88f, w * 0.16f, h * 0.74f, w * 0.14f, h * 0.52f)
+            lineTo(w * 0.14f, h * 0.18f)
+            close()
+        }
+        drawPath(shield, color = accent, style = Stroke(width = w * 0.09f))
+        // check mark inside
+        drawLine(accent, Offset(w * 0.34f, h * 0.48f), Offset(w * 0.46f, h * 0.62f), strokeWidth = w * 0.09f)
+        drawLine(accent, Offset(w * 0.46f, h * 0.62f), Offset(w * 0.70f, h * 0.34f), strokeWidth = w * 0.09f)
     }
 }
 

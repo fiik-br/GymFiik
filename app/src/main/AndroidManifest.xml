@@ -15,6 +15,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Receiving a .gfk backup shared by another app (WhatsApp,
+                 e-mail, Drive): the natural path on the new device. The
+                 file is validated by magic header + password anyway. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
         </activity>
 
         <!-- Shares the camera staging file with the external camera app.

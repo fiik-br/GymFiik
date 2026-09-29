@@ -38,4 +38,6 @@ dependencies {
     implementation("androidx.room:room-ktx:2.8.0")
     ksp("androidx.room:room-compiler:2.8.0")
     testImplementation("junit:junit:4.13.2")
+    // Real org.json for JVM unit tests (runtime uses the Android built-in)
+    testImplementation("org.json:json:20240303")
 }

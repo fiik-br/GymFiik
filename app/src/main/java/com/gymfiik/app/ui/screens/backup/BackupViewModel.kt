@@ -1,0 +1,271 @@
+package com.gymfiik.app.ui.screens.backup
+
+import android.app.Application
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.data.backup.BackupPayload
+import com.gymfiik.app.data.backup.BackupManager
+import com.gymfiik.app.data.backup.CorruptBackupException
+import com.gymfiik.app.data.backup.InvalidBackupPasswordException
+import com.gymfiik.app.data.backup.RestoreSummary
+import java.io.File
+import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** A validated backup waiting for the user's explicit confirmation. */
+data class PendingRestore(
+    val payload: BackupPayload,
+    val sessions: Int,
+    val templates: Int,
+    val metrics: Int,
+    val photos: Int,
+)
+
+/** Which long operation is running, so each button shows only its own busy state. */
+enum class BackupOperation { GENERATE, SAVE, READ, VALIDATE, RESTORE }
+
+data class BackupUiState(
+    /** Which long operation is running; null when idle. */
+    val busyOperation: BackupOperation? = null,
+    /** Error/notice text under the section that caused it (null = none). */
+    val message: String? = null,
+    val isError: Boolean = false,
+    /** Which section [message] belongs to (export or import). */
+    val messageFromImport: Boolean = false,
+    /** Export side: document ready to be saved (SAF picker follows). */
+    val readyBackup: ByteArray? = null,
+    val suggestedFileName: String = "gymfiik-backup.gfk",
+    /** Cache copy available for the share intent after a successful save. */
+    val shareableFile: File? = null,
+    val savedMessage: String? = null,
+    /** Import side: file bytes loaded, waiting for the password. */
+    val documentLoaded: Boolean = false,
+    val importBytes: ByteArray? = null,
+    /** Import side: decrypted payload waiting for the confirm dialog. */
+    val pendingRestore: PendingRestore? = null,
+    val restoredMessage: String? = null,
+)
+
+/**
+ * Backup screen state: builds/encrypts on export, decrypts on import
+ * and applies the replace-all restore only after the user confirms.
+ * All heavy work runs on Dispatchers.IO; the screen only renders state.
+ */
+class BackupViewModel(
+    private val application: Application,
+    private val backupManager: BackupManager,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(BackupUiState())
+    val state: StateFlow<BackupUiState> = _state.asStateFlow()
+
+    /** Generates the encrypted document; the screen follows with the SAF picker. */
+    fun export(password: String, confirmPassword: String) {
+        if (password.length < 4) {
+            _state.value = _state.value.copy(
+                message = "A senha precisa ter pelo menos 4 caracteres.",
+                isError = true,
+                messageFromImport = false,
+            )
+            return
+        }
+        if (password != confirmPassword) {
+            _state.value = _state.value.copy(
+                message = "As senhas não conferem.",
+                isError = true,
+                messageFromImport = false,
+            )
+            return
+        }
+        viewModelScope.launch {
+            _state.value = _state.value.copy(busyOperation = BackupOperation.GENERATE, message = null, isError = false, messageFromImport = false)
+            try {
+                val bytes = backupManager.buildBackupDocument(password.toCharArray())
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    readyBackup = bytes,
+                    suggestedFileName = "gymfiik-backup-${LocalDate.now()}.gfk",
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "Não foi possível gerar o backup: ${e.message ?: "erro desconhecido"}",
+                    isError = true,
+                    messageFromImport = false,
+                )
+            }
+        }
+    }
+
+    /** SAF "create document" returned a uri: write the document there. */
+    fun writeTo(uri: Uri?) {
+        val bytes = _state.value.readyBackup ?: return
+        if (uri == null) {
+            // User cancelled the picker: keep the document, allow retry.
+            _state.value = _state.value.copy(readyBackup = bytes)
+            return
+        }
+        viewModelScope.launch {
+            _state.value = _state.value.copy(busyOperation = BackupOperation.SAVE)
+            try {
+                withContext(Dispatchers.IO) {
+                    application.contentResolver.openOutputStream(uri)?.use { output ->
+                        output.write(bytes)
+                    } ?: throw IllegalStateException("não foi possível abrir o local escolhido")
+                    // Cache copy for the share intent.
+                    val shareDir = File(application.cacheDir, "backup_share")
+                        .apply { mkdirs() }
+                    val shareFile = File(shareDir, _state.value.suggestedFileName)
+                    shareFile.writeBytes(bytes)
+                    _state.value = _state.value.copy(shareableFile = shareFile)
+                }
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    readyBackup = null,
+                    savedMessage = "Backup salvo. Guarde a senha: sem ela o arquivo não abre.",
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "Não foi possível salvar: ${e.message ?: "erro desconhecido"}",
+                    isError = true,
+                    messageFromImport = false,
+                )
+            }
+        }
+    }
+
+    /** SAF "open document" returned a uri: read the document for import. */
+    fun loadDocument(uri: Uri?) {
+        if (uri == null) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(busyOperation = BackupOperation.READ, message = null, isError = false, messageFromImport = true)
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    application.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IllegalStateException("não foi possível abrir o arquivo")
+                }
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    documentLoaded = true,
+                    importBytes = bytes,
+                    pendingRestore = null,
+                    restoredMessage = null,
+                    message = "Arquivo carregado. Digite a senha dele para continuar.",
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "Não foi possível ler o arquivo: ${e.message ?: "erro desconhecido"}",
+                    isError = true,
+                    messageFromImport = true,
+                )
+            }
+        }
+    }
+
+    /** Decrypts with the typed password; the confirm dialog follows. */
+    fun validatePassword(password: String) {
+        val bytes = _state.value.importBytes ?: return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(busyOperation = BackupOperation.VALIDATE, message = null, isError = false, messageFromImport = true)
+            try {
+                val payload = backupManager.decryptDocument(bytes, password.toCharArray())
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    pendingRestore = PendingRestore(
+                        payload = payload,
+                        sessions = payload.sessions.size,
+                        templates = payload.templates.size,
+                        metrics = payload.metrics.size,
+                        photos = payload.photos.size,
+                    ),
+                )
+            } catch (e: InvalidBackupPasswordException) {
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "Senha incorreta ou arquivo corrompido.",
+                    isError = true,
+                    messageFromImport = true,
+                )
+            } catch (e: CorruptBackupException) {
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "Este arquivo não é um backup do GymFiik.",
+                    isError = true,
+                    messageFromImport = true,
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "Não foi possível abrir o backup: ${e.message ?: "erro desconhecido"}",
+                    isError = true,
+                    messageFromImport = true,
+                )
+            }
+        }
+    }
+
+    /** Confirmed: replace everything with the backup content. */
+    fun applyRestore() {
+        val pending = _state.value.pendingRestore ?: return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(busyOperation = BackupOperation.RESTORE)
+            try {
+                val summary: RestoreSummary = backupManager.restorePayload(pending.payload)
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    pendingRestore = null,
+                    importBytes = null,
+                    documentLoaded = false,
+                    restoredMessage = with(summary) {
+                        "Restaurado: $templates fichas, $sessions treinos, " +
+                            "$metrics métricas e $photos fotos."
+                    },
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "Não foi possível restaurar: ${e.message ?: "erro desconhecido"}",
+                    isError = true,
+                    messageFromImport = true,
+                )
+            }
+        }
+    }
+
+    fun dismissRestore() {
+        _state.value = _state.value.copy(pendingRestore = null)
+    }
+
+    fun consumeSavedMessage() {
+        _state.value = _state.value.copy(savedMessage = null)
+    }
+
+    fun consumeRestoredMessage() {
+        _state.value = _state.value.copy(restoredMessage = null)
+    }
+
+    companion object {
+        val Factory: ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
+                BackupViewModel(
+                    application = application as Application,
+                    backupManager = (application as GymFiikApplication).container.backupManager,
+                )
+            }
+        }
+    }
+}

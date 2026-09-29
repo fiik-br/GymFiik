@@ -1,0 +1,102 @@
+package com.gymfiik.app.data.backup
+
+import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.domain.model.Exercise
+import com.gymfiik.app.domain.model.WorkoutSession
+import com.gymfiik.app.domain.model.WorkoutSessionExercise
+import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.domain.model.WorkoutTemplateExercise
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BackupPayloadJsonTest {
+
+    private fun samplePayload() = BackupPayload(
+        version = 1,
+        exportedAt = 1_700_000_000_000L,
+        accentArgb = -7757057, // 0xFF8A65FF qualquer accent
+        exercises = listOf(
+            Exercise(
+                id = 1, name = "Supino Reto", primaryMuscleGroup = "Peito",
+                equipment = "Barra", notes = "cadência lenta",
+                photoUri = "/data/user/0/exercise_images/foto1.jpg",
+                active = true, createdAt = 1_650_000_000_000L,
+            ),
+            Exercise(id = 2, name = "Triceps na Testeira", active = false, createdAt = 11L),
+        ),
+        templates = listOf(
+            WorkoutTemplate(
+                id = 10, name = "Ficha A", notes = "full body",
+                active = true, createdAt = 1L, updatedAt = 2L,
+            ),
+        ),
+        templateExercises = listOf(
+            WorkoutTemplateExercise(
+                id = 100, templateId = 10, exerciseId = 1, orderIndex = 0,
+                targetSets = 3, targetRepsMin = 10, targetRepsMax = 12,
+                restSeconds = 60, notes = null,
+            ),
+        ),
+        sessions = listOf(
+            WorkoutSession(
+                id = 20, templateId = 10, startedAt = 1_700_000_000_000L,
+                finishedAt = 1_700_000_360_000L, notes = "treino bom",
+            ),
+        ),
+        sessionExercises = listOf(
+            WorkoutSessionExercise(id = 200, sessionId = 20, exerciseId = 1, orderIndex = 0),
+        ),
+        sets = listOf(
+            WorkoutSet(
+                id = 300, sessionExerciseId = 200, setNumber = 1, reps = 10,
+                weightKg = 82.5, rpe = 7.5, notes = "série pesada", completedAt = 1_700_000_010_000L,
+            ),
+        ),
+        metrics = listOf(
+            BodyMetricEntry(
+                id = 400, date = LocalDate.of(2026, 9, 24), weightKg = 82.5,
+                bodyFatPercent = 18.4, chestCm = 100.5, waistCm = 80.0, hipCm = 95.2,
+                leftArmCm = 32.1, rightArmCm = 32.3, leftThighCm = 55.0, rightThighCm = 55.5,
+                notes = "medição matinal",
+            ),
+            BodyMetricEntry(id = 401, date = LocalDate.of(2026, 9, 10)),
+        ),
+        photos = listOf(
+            BackupPhoto(
+                originalPath = "/data/user/0/exercise_images/foto1.jpg",
+                base64 = "aGVsbG8gZ3ltZmlpayA9KQ==",
+            ),
+        ),
+    )
+
+    @Test
+    fun `full payload survives the json roundtrip unchanged`() {
+        val payload = samplePayload()
+        val bytes = payload.toJsonBytes()
+        val restored = parseBackupPayload(bytes)
+        assertEquals(payload, restored)
+    }
+
+    @Test
+    fun `unknown top-level fields from newer versions are ignored`() {
+        val bytes = samplePayload().toJsonBytes().decodeToString()
+        val withExtra = bytes.replaceFirst(
+            "{\"version\"",
+            "{\"futuro\":\"campo desconhecido\",\"version\"",
+        ).toByteArray()
+        val restored = parseBackupPayload(withExtra)
+        assertEquals(samplePayload(), restored)
+    }
+
+    @Test
+    fun `date serializes as stable ISO string`() {
+        val metric = BodyMetricEntry(id = 1, date = LocalDate.of(2026, 9, 24))
+        val payload = samplePayload().copy(metrics = listOf(metric))
+        val json = payload.toJsonBytes().decodeToString()
+        assertTrue("2026-09-24" in json)
+        assertEquals(metric, parseBackupPayload(json.toByteArray()).metrics.single())
+    }
+}

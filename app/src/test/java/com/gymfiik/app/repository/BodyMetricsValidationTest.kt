@@ -146,5 +146,12 @@ class BodyMetricsValidationTest {
             emissions.value = rows.toList()
             return id
         }
+
+        override suspend fun getAll(): List<BodyMetricEntryEntity> = rows.toList()
+
+        override suspend fun deleteAll() {
+            rows.clear()
+            emissions.value = emptyList()
+        }
     }
 }
