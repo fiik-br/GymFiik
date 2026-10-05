@@ -24,6 +24,7 @@ object SeedEquipment {
     const val POLIA = "Polia"
     const val ELASTICO = "Elástico"
     const val SMITH = "Barra Smith"
+    const val KETTLEBELL = "Kettlebell"
     const val PESO_DO_CORPO = "Peso do corpo"
 }
 
@@ -71,6 +72,16 @@ internal val SEED_EXERCISES: List<SeedExercise> = listOf(
         "Corpo em linha reta dos ombros aos calcanhares."),
     SeedExercise("Flexão diamante", SeedMuscleGroups.PEITO, SeedEquipment.PESO_DO_CORPO,
         "Mãos em losango, cotovelos rentes ao corpo."),
+    SeedExercise("Supino com elástico", SeedMuscleGroups.PEITO, SeedEquipment.ELASTICO,
+        "Elástico bem tensionado; a força vem de esticar, não de enrolar."),
+    SeedExercise("Supino inclinado na máquina", SeedMuscleGroups.PEITO, SeedEquipment.MAQUINA),
+    SeedExercise("Supino unilateral na polia", SeedMuscleGroups.PEITO, SeedEquipment.POLIA,
+        "Um braço por vez; o outro descansa na coxa."),
+    SeedExercise("Crucifixo unilateral na polia", SeedMuscleGroups.PEITO, SeedEquipment.POLIA),
+    SeedExercise("Supino com halteres pegada neutra", SeedMuscleGroups.PEITO, SeedEquipment.HALTER,
+        "Palmas viradas para dentro — melhor para ombrosinchados."),
+    SeedExercise("Flexão de braço inclinada", SeedMuscleGroups.PEITO, SeedEquipment.PESO_DO_CORPO,
+        "Mãos mais altas que os ombros: mais peso no peito."),
 
     // --------------------------------------------------------------- Costas
     SeedExercise("Puxada frontal na polia", SeedMuscleGroups.COSTAS, SeedEquipment.POLIA,
@@ -92,6 +103,16 @@ internal val SEED_EXERCISES: List<SeedExercise> = listOf(
     SeedExercise("Face pull na polia", SeedMuscleGroups.COSTAS, SeedEquipment.POLIA,
         "Puxe em direção ao rosto, com os punhos para fora."),
     SeedExercise("Puxada alternada (serra)", SeedMuscleGroups.COSTAS, SeedEquipment.POLIA),
+    SeedExercise("Puxada frontal na máquina", SeedMuscleGroups.COSTAS, SeedEquipment.MAQUINA),
+    SeedExercise("Remonto inclinado na máquina", SeedMuscleGroups.COSTAS, SeedEquipment.MAQUINA,
+        "Peito contra o apoio, para o trapézio não roubar o movimento."),
+    SeedExercise("Remonto unilateral na máquina", SeedMuscleGroups.COSTAS, SeedEquipment.MAQUINA),
+    SeedExercise("Remonto na polia com pegada neutra", SeedMuscleGroups.COSTAS, SeedEquipment.POLIA,
+        "Palmas para dentro, como no remonto com haltere."),
+    SeedExercise("Puxada na barra fixa com pegada aberta", SeedMuscleGroups.COSTAS,
+        SeedEquipment.PESO_DO_CORPO),
+    SeedExercise("Face pull com elástico", SeedMuscleGroups.COSTAS, SeedEquipment.ELASTICO,
+        "Elástico na altura do rosto; trabalha o rotador do ombro."),
 
     // --------------------------------------------------------------- Ombro
     SeedExercise("Desenvolvimento com halteres", SeedMuscleGroups.OMBRO, SeedEquipment.HALTER,
@@ -109,6 +130,13 @@ internal val SEED_EXERCISES: List<SeedExercise> = listOf(
     SeedExercise("Arnold press", SeedMuscleGroups.OMBRO, SeedEquipment.HALTER),
     SeedExercise("Face pull na máquina", SeedMuscleGroups.OMBRO, SeedEquipment.MAQUINA,
         "Fortalece o rotador do ombro — bom para começar."),
+    SeedExercise("Desenvolvimento com halteres em pé", SeedMuscleGroups.OMBRO, SeedEquipment.HALTER),
+    SeedExercise("Elevação lateral no elástico", SeedMuscleGroups.OMBRO, SeedEquipment.ELASTICO),
+    SeedExercise("Elevação lateral na máquina", SeedMuscleGroups.OMBRO, SeedEquipment.MAQUINA),
+    SeedExercise("Elevação lateral com kettlebell", SeedMuscleGroups.OMBRO, SeedEquipment.KETTLEBELL),
+    SeedExercise("Elevação de ombros com halteres", SeedMuscleGroups.OMBRO, SeedEquipment.HALTER,
+        "Suba na diagonal, na direção do bolso da calça."),
+    SeedExercise("Remada vertical com halteres", SeedMuscleGroups.OMBRO, SeedEquipment.HALTER),
 
     // --------------------------------------------------------------- Bíceps
     SeedExercise("Rosca direta com barra", SeedMuscleGroups.BICEPS, SeedEquipment.BARRA),
@@ -120,6 +148,15 @@ internal val SEED_EXERCISES: List<SeedExercise> = listOf(
     SeedExercise("Rosca martelo", SeedMuscleGroups.BICEPS, SeedEquipment.HALTER,
         "Pegada neutra, palmas para dentro."),
     SeedExercise("Rosca com elástico", SeedMuscleGroups.BICEPS, SeedEquipment.ELASTICO),
+    SeedExercise("Rosca na máquina", SeedMuscleGroups.BICEPS, SeedEquipment.MAQUINA),
+    SeedExercise("Rosca com kettlebell", SeedMuscleGroups.BICEPS, SeedEquipment.KETTLEBELL,
+        "Segure a kettlebell pelas extremidades, como um martelo."),
+    SeedExercise("Rosca com barra EZ", SeedMuscleGroups.BICEPS, SeedEquipment.BARRA,
+        "Barra em zig-zag: mais confortável para os punhos."),
+    SeedExercise("Rosca invertida com haltere", SeedMuscleGroups.BICEPS, SeedEquipment.HALTER,
+        "Palmas para cima; trabalha a cabeça curta."),
+    SeedExercise("Rosca alternada na polia", SeedMuscleGroups.BICEPS, SeedEquipment.POLIA),
+    SeedExercise("Rosca no banco inclinado", SeedMuscleGroups.BICEPS, SeedEquipment.HALTER),
 
     // -------------------------------------------------------------- Tríceps
     SeedExercise("Tríceps na polia (corda)", SeedMuscleGroups.TRICEPS, SeedEquipment.POLIA),
@@ -131,6 +168,14 @@ internal val SEED_EXERCISES: List<SeedExercise> = listOf(
     SeedExercise("Tríceps no banco", SeedMuscleGroups.TRICEPS, SeedEquipment.HALTER),
     SeedExercise("Tríceps mergulho no paralel", SeedMuscleGroups.TRICEPS, SeedEquipment.PESO_DO_CORPO),
     SeedExercise("Tríceps unilateral na polia", SeedMuscleGroups.TRICEPS, SeedEquipment.POLIA),
+    SeedExercise("Tríceps na máquina", SeedMuscleGroups.TRICEPS, SeedEquipment.MAQUINA),
+    SeedExercise("Tríceps com elástico", SeedMuscleGroups.TRICEPS, SeedEquipment.ELASTICO),
+    SeedExercise("Tríceps com kettlebell", SeedMuscleGroups.TRICEPS, SeedEquipment.KETTLEBELL,
+        "Kettlebell nas duas mãos, na nuca; cotovelos apontando para frente."),
+    SeedExercise("Tríceps na polia com pegada neutra", SeedMuscleGroups.TRICEPS, SeedEquipment.POLIA),
+    SeedExercise("Tríceps testa com barra", SeedMuscleGroups.TRICEPS, SeedEquipment.BARRA),
+    SeedExercise("Tríceps no chão", SeedMuscleGroups.TRICEPS, SeedEquipment.PESO_DO_CORPO,
+        "Deitado, mãos no chão perto da cintura; cotovelos colados ao corpo."),
 
     // --------------------------------------------------------------- Pernas
     SeedExercise("Agachamento livre com barra", SeedMuscleGroups.PERNAS, SeedEquipment.BARRA,
@@ -152,6 +197,15 @@ internal val SEED_EXERCISES: List<SeedExercise> = listOf(
     SeedExercise("Cadeira adutora", SeedMuscleGroups.PERNAS, SeedEquipment.MAQUINA),
     SeedExercise("Elevação de panturrilha em pé", SeedMuscleGroups.PERNAS, SeedEquipment.MAQUINA),
     SeedExercise("Panturrilha sentado", SeedMuscleGroups.PERNAS, SeedEquipment.MAQUINA),
+    SeedExercise("Agachamento com kettlebell", SeedMuscleGroups.PERNAS, SeedEquipment.KETTLEBELL,
+        "Kettlebell entre as pernas, como um goblet mas puxando para trás."),
+    SeedExercise("Agachamento com halter entre as pernas", SeedMuscleGroups.PERNAS, SeedEquipment.HALTER),
+    SeedExercise("Leg press unilateral", SeedMuscleGroups.PERNAS, SeedEquipment.MAQUINA),
+    SeedExercise("Cadeira extensora unilateral", SeedMuscleGroups.PERNAS, SeedEquipment.MAQUINA),
+    SeedExercise("Cadeira flexora unilateral", SeedMuscleGroups.PERNAS, SeedEquipment.MAQUINA),
+    SeedExercise("Elevação de panturrilha com elástico", SeedMuscleGroups.PERNAS,
+        SeedEquipment.ELASTICO,
+        "Apoie a ponta do pé no elástico e suba as repetições devagar."),
 
     // -------------------------------------------------------------- Glúteos
     SeedExercise("Hip thrust com barra", SeedMuscleGroups.GLUTEOS, SeedEquipment.BARRA,
@@ -163,6 +217,19 @@ internal val SEED_EXERCISES: List<SeedExercise> = listOf(
     SeedExercise("Elevação de quadril na polia", SeedMuscleGroups.GLUTEOS, SeedEquipment.POLIA),
     SeedExercise("Agachamento com elástico no quadril", SeedMuscleGroups.GLUTEOS, SeedEquipment.ELASTICO),
     SeedExercise("Agachamento lateral com elástico", SeedMuscleGroups.GLUTEOS, SeedEquipment.ELASTICO),
+    SeedExercise("Elevação de quadril com elástico no tornozelo", SeedMuscleGroups.GLUTEOS,
+        SeedEquipment.ELASTICO,
+        "Afaste a perna contra o elástico sem inclinar o tronco."),
+    SeedExercise("Abdução de quadril na máquina", SeedMuscleGroups.GLUTEOS, SeedEquipment.MAQUINA),
+    SeedExercise("Agachamento lateral na máquina", SeedMuscleGroups.GLUTEOS, SeedEquipment.MAQUINA),
+    SeedExercise("Elevação pontal no kettlebell", SeedMuscleGroups.GLUTEOS,
+        SeedEquipment.KETTLEBELL),
+    SeedExercise("Elevação de quadril na barra Smith", SeedMuscleGroups.GLUTEOS,
+        SeedEquipment.SMITH,
+        "Quadril na altura do limitador, joelhos levemente flexionados."),
+    SeedExercise("Elevação de quadril unilateral", SeedMuscleGroups.GLUTEOS,
+        SeedEquipment.PESO_DO_CORPO,
+        "Em pé, na frente do apoio, subindo um quadril por vez."),
 
     // ----------------------------------------------------------------- Core
     SeedExercise("Prancha", SeedMuscleGroups.CORE, SeedEquipment.PESO_DO_CORPO,
@@ -178,4 +245,15 @@ internal val SEED_EXERCISES: List<SeedExercise> = listOf(
     SeedExercise("Hollow hold", SeedMuscleGroups.CORE, SeedEquipment.PESO_DO_CORPO),
     SeedExercise("Mountain climber", SeedMuscleGroups.CORE, SeedEquipment.PESO_DO_CORPO),
     SeedExercise("Russian twist", SeedMuscleGroups.CORE, SeedEquipment.HALTER),
+    SeedExercise("Abdominal com kettlebell", SeedMuscleGroups.CORE, SeedEquipment.KETTLEBELL,
+        "Kettlebell no peito, como se abraçasse uma bola de futebol."),
+    SeedExercise("Abdominal reverso", SeedMuscleGroups.CORE, SeedEquipment.PESO_DO_CORPO,
+        "Deitado, joelhos dobrados, levante o quadril devagar."),
+    SeedExercise("Elevação de pernas deitado", SeedMuscleGroups.CORE, SeedEquipment.PESO_DO_CORPO,
+        "Lombar colada no chão; as pernas descem devagar."),
+    SeedExercise("Elevação de joelhos na polia", SeedMuscleGroups.CORE, SeedEquipment.POLIA),
+    SeedExercise("Prancha com elástico", SeedMuscleGroups.CORE, SeedEquipment.ELASTICO,
+        "Elástico nas mãos, braços esticados à frente."),
+    SeedExercise("Dead bug com elástico", SeedMuscleGroups.CORE, SeedEquipment.ELASTICO,
+        "Elástico entre as mãos: o braço estica, a perna estende."),
 )

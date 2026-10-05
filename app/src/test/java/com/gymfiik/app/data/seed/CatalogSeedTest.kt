@@ -13,6 +13,15 @@ private fun key(name: String): String =
 
 class CatalogSeedTest {
 
+    /**
+     * Piso do catálogo por área: um iniciante precisa de opções para
+     * montar um treino sem cair em "só tenho este aqui". Nenhuma área
+     * pode ficar abaixo disso.
+     */
+    private companion object {
+        const val MINIMO_POR_AREA = 12
+    }
+
     // ------------------------------------------------------------ exercício
 
     @Test
@@ -30,13 +39,26 @@ class CatalogSeedTest {
     @Test
     fun `catalogo cobre maquinas, pesos livres e calistenia`() {
         val equipamentos = SEED_EXERCISES.map { it.equipment }.distinct()
-        listOf("Barra", "Halter", "Máquina", "Polia", "Elástico", "Peso do corpo")
-            .forEach { equipamento ->
-                assertTrue(
-                    "esperava equipamento $equipamento no catálogo",
-                    equipamentos.contains(equipamento),
-                )
-            }
+        listOf(
+            "Barra", "Barra Smith", "Halter", "Kettlebell",
+            "Máquina", "Polia", "Elástico", "Peso do corpo",
+        ).forEach { equipamento ->
+            assertTrue(
+                "esperava equipamento $equipamento no catálogo",
+                equipamentos.contains(equipamento),
+            )
+        }
+    }
+
+    @Test
+    fun `toda area tem catalogo suficiente para montar um treino`() {
+        val porArea = SEED_EXERCISES.groupBy { it.muscleGroup }
+        porArea.forEach { (area, exercicios) ->
+            assertTrue(
+                "\"$area\" tem só ${exercicios.size} exercício(s)",
+                exercicios.size >= MINIMO_POR_AREA,
+            )
+        }
     }
 
     @Test

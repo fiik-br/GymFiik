@@ -26,7 +26,8 @@ import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
         BodyMetricEntryEntity::class
     ],
     // v2: adiciona o seed do catálogo e das fichas (ver CatalogSeed.kt).
-    version = 2,
+    // v3: amplia o seed do catálogo (ver CatalogSeed.kt).
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

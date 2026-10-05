@@ -171,6 +171,18 @@ internal val CATALOG_SEED_MIGRATION = object : Migration(1, 2) {
 }
 
 /**
+ * Migração 2 → 3: amplia o catálogo com os exercícios que entraram
+ * depois. Roda a mesma rotina idempotente, então só o que falta é
+ * inserido — o que o usuário já tem (inclusive renaming nos seed)
+ * fica como está.
+ */
+internal val CATALOG_EXPANSION_MIGRATION = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        applyCatalogSeed(db)
+    }
+}
+
+/**
  * Chave de comparação de nomes: sem caixa e sem acento, para o seed
  * reaproveitar um exercício que o usuário digitou ("Supino reto" casa
  * com "supino reto"). Mesma normalização da busca do catálogo, mas
