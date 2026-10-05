@@ -89,6 +89,35 @@ interface WorkoutSessionDao {
     )
     fun observeLastSessionByTemplate(): Flow<List<TemplateLastSessionRow>>
 
+    /**
+     * Distinct exercises performed in finished sessions — the filter
+     * chips of the history ("como esse exercício evoluiu").
+     */
+    @Query(
+        "SELECT DISTINCT se.exerciseId AS exerciseId FROM workout_session_exercises se " +
+            "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "WHERE ws.finishedAt IS NOT NULL"
+    )
+    fun observeExercisesUsedInSessions(): Flow<List<Long>>
+
+    /** Sessions where [exerciseId] was performed, most recent first. */
+    @Query(
+        "SELECT ws.* FROM workout_sessions ws " +
+            "INNER JOIN workout_session_exercises se ON se.sessionId = ws.id " +
+            "WHERE se.exerciseId = :exerciseId " +
+            "ORDER BY ws.startedAt DESC"
+    )
+    fun observeSessionsForExercise(exerciseId: Long): Flow<List<WorkoutSessionEntity>>
+
+    /** Heaviest set ever logged for [exerciseId] (finished sessions). */
+    @Query(
+        "SELECT MAX(s.weightKg) FROM workout_sets s " +
+            "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
+            "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL"
+    )
+    fun observeBestWeightForExercise(exerciseId: Long): Flow<Double?>
+
     @Insert
     suspend fun insertSession(session: WorkoutSessionEntity): Long
 

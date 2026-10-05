@@ -419,6 +419,18 @@ class WorkoutRepository(
         sessionDao.observeLastSessionByTemplate()
             .map { rows -> rows.associate { it.templateId to it.lastStartedAt } }
 
+    /** Exercises performed in any finished session (history filter chips). */
+    fun observeExercisesUsedInSessions(): Flow<List<Long>> =
+        sessionDao.observeExercisesUsedInSessions()
+
+    /** Sessions where [exerciseId] was performed, most recent first. */
+    fun observeSessionsForExercise(exerciseId: Long): Flow<List<WorkoutSession>> =
+        sessionDao.observeSessionsForExercise(exerciseId).map { list -> list.map { it.toDomain() } }
+
+    /** Heaviest set ever logged for [exerciseId] (null when never trained). */
+    fun observeBestWeightForExercise(exerciseId: Long): Flow<Double?> =
+        sessionDao.observeBestWeightForExercise(exerciseId)
+
     /** Returns the logged sets of one session exercise, by set number. */
     suspend fun getSetsForSessionExercise(sessionExerciseId: Long): List<WorkoutSet> =
         sessionDao.getSetsForSessionExercise(sessionExerciseId).map { it.toDomain() }

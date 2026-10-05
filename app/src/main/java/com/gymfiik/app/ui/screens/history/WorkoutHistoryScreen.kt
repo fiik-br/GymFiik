@@ -30,7 +30,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import com.gymfiik.app.ui.components.formatDecimalValue
+import com.gymfiik.app.ui.theme.GymSurfaceGlass
+import com.gymfiik.app.ui.theme.GymSurfaceStroke
+import com.gymfiik.app.ui.theme.LocalAccentColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +63,9 @@ import com.gymfiik.app.repository.WorkoutRepository
 import com.gymfiik.app.ui.components.describeWorkoutSet
 import com.gymfiik.app.ui.components.formatDateTime
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -108,6 +122,47 @@ class WorkoutHistoryViewModel(
     /** Every ficha (archived included) for resolving session titles in the list. */
     val templates: StateFlow<List<WorkoutTemplate>> = workoutRepository.observeAllTemplates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Selected exercise of the history filter; null = all sessions. */
+    private val _exerciseFilter = MutableStateFlow<Long?>(null)
+
+    /** Filter chips: exercises performed in finished sessions. */
+    val exerciseFilterOptions: StateFlow<List<Exercise>> = combine(
+        workoutRepository.observeExercisesUsedInSessions(),
+        exerciseRepository.observeActiveExercises(),
+    ) { usedIds, catalog ->
+        val used = usedIds.toSet()
+        catalog.filter { it.id in used }.sortedBy { it.name.lowercase() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Sessions shown by the list: all, or only those with the filter. */
+    val filteredSessions: StateFlow<List<WorkoutSession>> =
+        _exerciseFilter
+            .flatMapLatest { exerciseId ->
+                if (exerciseId == null) {
+                    workoutRepository.observeSessions()
+                } else {
+                    workoutRepository.observeSessionsForExercise(exerciseId)
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Heaviest set ever logged for the filtered exercise (null when "all"). */
+    val bestWeightForFilter: StateFlow<Double?> =
+        _exerciseFilter
+            .flatMapLatest { exerciseId ->
+                if (exerciseId == null) {
+                    flowOf(null)
+                } else {
+                    workoutRepository.observeBestWeightForExercise(exerciseId)
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Chips and summary line: null = all workouts. */
+    fun selectExerciseFilter(exerciseId: Long?) {
+        _exerciseFilter.value = exerciseId
+    }
 
     private val _detail = MutableStateFlow(SessionDetailState())
     val detail: StateFlow<SessionDetailState> = _detail.asStateFlow()
@@ -187,6 +242,10 @@ fun WorkoutHistoryScreen(
     viewModel: WorkoutHistoryViewModel = viewModel(factory = WorkoutHistoryViewModel.Factory),
 ) {
     val sessions by viewModel.sessions.collectAsState()
+    val filteredSessions by viewModel.filteredSessions.collectAsState()
+    val exerciseOptions by viewModel.exerciseFilterOptions.collectAsState()
+    val bestWeight by viewModel.bestWeightForFilter.collectAsState()
+    var selectedExerciseId by remember { mutableStateOf<Long?>(null) }
     val templates by viewModel.templates.collectAsState()
     val templatesById = templates.associateBy { it.id }
 
@@ -226,7 +285,40 @@ fun WorkoutHistoryScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(sessions, key = { it.id }) { session ->
+                    if (exerciseOptions.isNotEmpty()) {
+                        item(key = "exercise-filter") {
+                            ExerciseFilterChips(
+                                options = exerciseOptions,
+                                selectedId = selectedExerciseId,
+                                onSelect = { id ->
+                                    selectedExerciseId = id
+                                    viewModel.selectExerciseFilter(id)
+                                },
+                            )
+                        }
+                        selectedExerciseId?.let { id ->
+                            val name = exerciseOptions.firstOrNull { it.id == id }?.name ?: ""
+                            item(key = "exercise-summary") {
+                                Text(
+                                    text = buildString {
+                                        append(name)
+                                        bestWeight?.let {
+                                            append(" · melhor carga ")
+                                            append(formatDecimalValue(it))
+                                            append(" kg")
+                                        }
+                                        append(" · ")
+                                        append(filteredSessions.size)
+                                        append(if (filteredSessions.size == 1) " treino" else " treinos")
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                )
+                            }
+                        }
+                    }
+                    items(filteredSessions, key = { it.id }) { session ->
                         SessionListItem(
                             session = session,
                             // Ficha renames reflect here reactively; a missing
@@ -410,5 +502,64 @@ private fun SessionExerciseCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * Horizontal filter chips of the history: "Todos" plus every exercise
+ * already performed. Selecting one narrows the list to the workouts
+ * where that exercise was trained.
+ */
+@Composable
+private fun ExerciseFilterChips(
+    options: List<Exercise>,
+    selectedId: Long?,
+    onSelect: (Long?) -> Unit,
+) {
+    val accent = LocalAccentColor.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilterChipItem(
+            label = "Todos",
+            selected = selectedId == null,
+            accent = accent,
+            onClick = { onSelect(null) },
+        )
+        options.forEach { exercise ->
+            FilterChipItem(
+                label = exercise.name,
+                selected = selectedId == exercise.id,
+                accent = accent,
+                onClick = { onSelect(exercise.id) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilterChipItem(
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) accent.copy(alpha = 0.16f) else GymSurfaceGlass,
+        border = BorderStroke(1.dp, if (selected) accent else GymSurfaceStroke),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
     }
 }
