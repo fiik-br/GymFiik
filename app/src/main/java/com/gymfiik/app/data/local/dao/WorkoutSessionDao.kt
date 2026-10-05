@@ -84,6 +84,14 @@ interface WorkoutSessionDao {
     @Insert
     suspend fun insertSet(set: WorkoutSetEntity): Long
 
+    /**
+     * Removes one logged set (the "Desfazer" of the set snackbar).
+     * Unlike the backup restore wipes, this is a targeted single-row
+     * delete inside the active workout.
+     */
+    @Query("DELETE FROM workout_sets WHERE id = :setId")
+    suspend fun deleteSetById(setId: Long)
+
     // Backup export/restore: full-table reads and wipes.
 
     @Query("SELECT * FROM workout_sessions ORDER BY id")

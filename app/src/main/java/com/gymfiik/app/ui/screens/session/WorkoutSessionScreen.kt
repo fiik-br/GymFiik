@@ -40,6 +40,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
@@ -70,6 +74,8 @@ fun WorkoutSessionScreen(
     val state by viewModel.state.collectAsState()
     val templates by viewModel.templates.collectAsState()
     val message by viewModel.message.collectAsState()
+    val undoCandidate by viewModel.undoCandidate.collectAsState()
+    val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showFinishDialog by remember { mutableStateOf(false) }
     // Hoisted so a failed finish never loses the typed session notes.
@@ -81,6 +87,22 @@ fun WorkoutSessionScreen(
         message?.let {
             snackbarHostState.showSnackbar(it)
             viewModel.clearMessage()
+        }
+    }
+
+    // A registered set vibrates and offers "Desfazer" for a few seconds.
+    LaunchedEffect(undoCandidate?.setId) {
+        val candidate = undoCandidate ?: return@LaunchedEffect
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        val result = snackbarHostState.showSnackbar(
+            message = "Série registrada",
+            actionLabel = "Desfazer",
+            duration = SnackbarDuration.Short,
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            viewModel.undoLastSet()
+        } else {
+            viewModel.clearUndoCandidate()
         }
     }
 

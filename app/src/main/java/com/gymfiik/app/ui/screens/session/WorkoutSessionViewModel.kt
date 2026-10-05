@@ -56,6 +56,17 @@ data class SetDraft(
     val notes: String = "",
 )
 
+/**
+ * The set just logged, kept around for a few seconds so the snackbar
+ * can offer "Desfazer": the row is deleted and the draft the user had
+ * typed is restored, making an accidental set a one-tap fix.
+ */
+data class UndoCandidate(
+    val setId: Long,
+    val sessionExerciseId: Long,
+    val draftBeforeLog: SetDraft,
+)
+
 /** Result of parsing a [SetDraft] into repository-ready values. */
 internal sealed interface SetDraftParse {
     data class Valid(
@@ -188,6 +199,10 @@ class WorkoutSessionViewModel(
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
+    /** Set just logged, exposed for the "Desfazer" snackbar action. */
+    private val _undoCandidate = MutableStateFlow<UndoCandidate?>(null)
+    val undoCandidate: StateFlow<UndoCandidate?> = _undoCandidate.asStateFlow()
+
     /** Guards the entry check so recompositions never re-run it. */
     private var startJob: Job? = null
 
@@ -272,7 +287,8 @@ class WorkoutSessionViewModel(
         val ongoing = state.ongoing ?: return
         if (state.logging) return
         if (ongoing.exercises.none { it.sessionExerciseId == sessionExerciseId }) return
-        val parsed = parseSetDraft(state.drafts[sessionExerciseId] ?: SetDraft())
+        val draftBefore = state.drafts[sessionExerciseId] ?: SetDraft()
+        val parsed = parseSetDraft(draftBefore)
         when (parsed) {
             is SetDraftParse.Invalid -> {
                 _state.update {
@@ -315,6 +331,12 @@ class WorkoutSessionViewModel(
                                 formErrors = current.formErrors - sessionExerciseId,
                             )
                         }
+                        // Haptic + "Desfazer" for a few seconds.
+                        _undoCandidate.value = UndoCandidate(
+                            setId = set.id,
+                            sessionExerciseId = sessionExerciseId,
+                            draftBeforeLog = draftBefore,
+                        )
                     } catch (e: IllegalArgumentException) {
                         _state.update {
                             it.copy(
@@ -414,6 +436,44 @@ class WorkoutSessionViewModel(
         } catch (e: Exception) {
             _state.update { it.copy(loaded = true, starting = false, ongoing = null) }
             _message.value = "Erro ao carregar o treino"
+        }
+    }
+
+    /** Drops the undo affordance (snackbar dismissed without tapping). */
+    fun clearUndoCandidate() {
+        _undoCandidate.value = null
+    }
+
+    /**
+     * Deletes the set just logged and restores the draft the user had
+     * typed, so an accidental "Registrar série" costs one tap to fix.
+     */
+    fun undoLastSet() {
+        val candidate = _undoCandidate.value ?: return
+        _undoCandidate.value = null
+        viewModelScope.launch {
+            try {
+                workoutRepository.deleteSet(candidate.setId)
+                _state.update { current ->
+                    current.copy(
+                        ongoing = current.ongoing?.let { ongoingState ->
+                            ongoingState.copy(
+                                exercises = ongoingState.exercises.map { e ->
+                                    if (e.sessionExerciseId == candidate.sessionExerciseId) {
+                                        e.copy(sets = e.sets.filterNot { it.id == candidate.setId })
+                                    } else {
+                                        e
+                                    }
+                                },
+                            )
+                        },
+                        drafts = current.drafts +
+                            (candidate.sessionExerciseId to candidate.draftBeforeLog),
+                    )
+                }
+            } catch (e: Exception) {
+                _message.value = "Não foi possível desfazer a série"
+            }
         }
     }
 

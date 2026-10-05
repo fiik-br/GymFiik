@@ -500,6 +500,16 @@ class WorkoutRepository(
     }
 
     /**
+     * Deletes one logged set of the current workout — the "Desfazer"
+     * action of the post-set snackbar. Only valid while the session is
+     * still open (the set numbers of the remaining sets are not
+     * renumbered; they compact on the next load).
+     */
+    suspend fun deleteSet(setId: Long) {
+        sessionDao.deleteSetById(setId)
+    }
+
+    /**
      * Finishes a session. `finishedAt` is set only on the first
      * finish, so re-finishing never rewrites history; when [notes] is
      * provided it replaces the session notes, otherwise the existing
