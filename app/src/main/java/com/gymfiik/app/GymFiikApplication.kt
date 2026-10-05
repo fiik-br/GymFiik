@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.room.Room
 import com.gymfiik.app.data.backup.BackupManager
 import com.gymfiik.app.data.local.AppDatabase
+import com.gymfiik.app.data.seed.CATALOG_SEED_MIGRATION
+import com.gymfiik.app.data.seed.CatalogSeedCallback
 import com.gymfiik.app.media.ExerciseImageStore
 import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.ExerciseRepository
@@ -31,7 +33,13 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     val database: AppDatabase by lazy {
-        Room.databaseBuilder(appContext, AppDatabase::class.java, DATABASE_NAME).build()
+        Room.databaseBuilder(appContext, AppDatabase::class.java, DATABASE_NAME)
+            // Exercises e fichas iniciais: banco novo nasce com o seed
+            // (CatalogSeedCallback), banco existente recebe na migração
+            // 1 -> 2. Ambos usam a mesma rotina idempotente.
+            .addCallback(CatalogSeedCallback())
+            .addMigrations(CATALOG_SEED_MIGRATION)
+            .build()
     }
 
     val exerciseRepository: ExerciseRepository by lazy {
