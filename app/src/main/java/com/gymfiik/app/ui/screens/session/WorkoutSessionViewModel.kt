@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Editable field of the set form of one exercise (each field updates in isolation). */
@@ -167,6 +168,11 @@ data class WorkoutSessionUiState(
     val ongoing: OngoingSession? = null,
     val drafts: Map<Long, SetDraft> = emptyMap(),
     val formErrors: Map<Long, String> = emptyMap(),
+    /** Rest countdown pinned at the bottom; null when no rest is running. */
+    val restRemainingSeconds: Int? = null,
+    val restTotalSeconds: Int = 0,
+    /** Rest target (seconds) per session exercise, from the ficha line. */
+    val restTargets: Map<Long, Int> = emptyMap(),
 )
 
 /**
@@ -202,6 +208,41 @@ class WorkoutSessionViewModel(
     /** Set just logged, exposed for the "Desfazer" snackbar action. */
     private val _undoCandidate = MutableStateFlow<UndoCandidate?>(null)
     val undoCandidate: StateFlow<UndoCandidate?> = _undoCandidate.asStateFlow()
+
+    /** Running rest countdown (re-created per logged set). */
+    private var restJob: Job? = null
+
+    /**
+     * Starts (or restarts) the rest countdown after a set, using the
+     * rest target of that exercise's line in the ficha. No target
+     * means no timer — the app never invents a rest the ficha didn't
+     * ask for. Reaching zero keeps the bar visible ("descanso
+     * concluído") until the next set or [skipRest].
+     */
+    private fun startRest(totalSeconds: Int?) {
+        restJob?.cancel()
+        if (totalSeconds == null || totalSeconds <= 0) {
+            _state.update { it.copy(restRemainingSeconds = null, restTotalSeconds = 0) }
+            return
+        }
+        restJob = viewModelScope.launch {
+            _state.update {
+                it.copy(restRemainingSeconds = totalSeconds, restTotalSeconds = totalSeconds)
+            }
+            var remaining = totalSeconds
+            while (remaining > 0) {
+                delay(1_000)
+                remaining -= 1
+                _state.update { it.copy(restRemainingSeconds = remaining) }
+            }
+        }
+    }
+
+    /** "Pular": the user doesn't want the rest — drop the timer. */
+    fun skipRest() {
+        restJob?.cancel()
+        _state.update { it.copy(restRemainingSeconds = null, restTotalSeconds = 0) }
+    }
 
     /** Guards the entry check so recompositions never re-run it. */
     private var startJob: Job? = null
@@ -337,6 +378,8 @@ class WorkoutSessionViewModel(
                             sessionExerciseId = sessionExerciseId,
                             draftBeforeLog = draftBefore,
                         )
+                        // Rest countdown uses the ficha's target for this line.
+                        startRest(state.restTargets[sessionExerciseId])
                     } catch (e: IllegalArgumentException) {
                         _state.update {
                             it.copy(
@@ -366,7 +409,8 @@ class WorkoutSessionViewModel(
     fun finish(notes: String?) {
         val ongoing = _state.value.ongoing ?: return
         if (_state.value.finishing) return
-        _state.update { it.copy(finishing = true) }
+        restJob?.cancel()
+        _state.update { it.copy(finishing = true, restRemainingSeconds = null, restTotalSeconds = 0) }
         viewModelScope.launch {
             try {
                 workoutRepository.finishSession(ongoing.sessionId, notes?.trim()?.ifBlank { null })
@@ -378,6 +422,13 @@ class WorkoutSessionViewModel(
                 _state.update { it.copy(finishing = false) }
                 _message.value = "Erro ao finalizar o treino"
             }
+        }
+    }
+
+    /** Called once when the rest countdown reaches zero (snackbar + haptic). */
+    fun reportRestDone() {
+        if (_message.value != "Descanso concluído") {
+            _message.value = "Descanso concluído"
         }
     }
 
@@ -423,6 +474,23 @@ class WorkoutSessionViewModel(
                 }.getOrNull()
                 line.sessionExerciseId to seedDraftFrom(previous)
             }
+            // Rest targets per session exercise, taken from the ficha
+            // lines (only positive targets are kept).
+            val restByExerciseId = session.templateId
+                ?.let { templateId ->
+                    runCatching { workoutRepository.getTemplateExercises(templateId) }
+                        .getOrDefault(emptyList())
+                }
+                .orEmpty()
+                .mapNotNull { line -> line.restSeconds?.let { line.exerciseId to it } }
+                .toMap()
+            val restTargets = sessionExercises
+                .mapNotNull { line ->
+                    restByExerciseId[line.exerciseId]
+                        ?.takeIf { it > 0 }
+                        ?.let { line.id to it }
+                }
+                .toMap()
             _state.value = WorkoutSessionUiState(
                 loaded = true,
                 ongoing = OngoingSession(
@@ -432,6 +500,7 @@ class WorkoutSessionViewModel(
                     exercises = exercises,
                 ),
                 drafts = seededDrafts,
+                restTargets = restTargets,
             )
         } catch (e: Exception) {
             _state.update { it.copy(loaded = true, starting = false, ongoing = null) }

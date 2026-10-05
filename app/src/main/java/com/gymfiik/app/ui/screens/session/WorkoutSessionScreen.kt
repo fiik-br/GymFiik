@@ -44,6 +44,11 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import com.gymfiik.app.ui.theme.GymSurfaceGlass
+import com.gymfiik.app.ui.theme.GymSurfaceStroke
+import com.gymfiik.app.ui.theme.LocalAccentColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
@@ -106,6 +111,14 @@ fun WorkoutSessionScreen(
         }
     }
 
+    // Vibration when the rest reaches zero.
+    LaunchedEffect(state.restRemainingSeconds) {
+        if (state.restRemainingSeconds == 0) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            viewModel.reportRestDone()
+        }
+    }
+
     // A finished workout lands on the history; the session entry is
     // left via onWorkoutFinished so the finished flag can never loop.
     LaunchedEffect(state.finished) {
@@ -125,6 +138,18 @@ fun WorkoutSessionScreen(
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            // Pinned rest countdown — visible wherever the user is in
+            // the (scrolling) exercise list, never a modal.
+            val remaining = state.restRemainingSeconds
+            if (remaining != null) {
+                RestBar(
+                    remainingSeconds = remaining,
+                    totalSeconds = state.restTotalSeconds,
+                    onSkip = viewModel::skipRest,
+                )
+            }
+        },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             val ongoing = state.ongoing
@@ -174,6 +199,51 @@ fun WorkoutSessionScreen(
  * Only active fichas are offered — the archived ones must be
  * reactivated first.
  */
+/**
+ * Rest countdown bar: "Descanso 0:58" with a draining progress line
+ * and a "Pular" action. At zero it turns accent and reads "Descanso
+ * concluído" — the bar stays until the next set or Pular.
+ */
+@Composable
+private fun RestBar(
+    remainingSeconds: Int,
+    totalSeconds: Int,
+    onSkip: () -> Unit,
+) {
+    val accent = LocalAccentColor.current
+    val done = remainingSeconds <= 0
+    Surface(color = GymSurfaceGlass) {
+        Column {
+            LinearProgressIndicator(
+                progress = {
+                    if (totalSeconds <= 0) 0f else remainingSeconds.toFloat() / totalSeconds
+                },
+                color = accent,
+                trackColor = GymSurfaceStroke.copy(alpha = 0.4f),
+                modifier = Modifier.fillMaxWidth().height(3.dp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = if (done) {
+                        "Descanso concluído"
+                    } else {
+                        "Descanso %d:%02d".format(remainingSeconds / 60, remainingSeconds % 60)
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (done) accent else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onSkip) {
+                    Text("Pular", color = accent)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun TemplateChooser(
     templates: List<WorkoutTemplate>,
