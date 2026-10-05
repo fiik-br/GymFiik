@@ -1,6 +1,7 @@
 package com.gymfiik.app.ui.screens.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +50,7 @@ private const val HOME_TEMPLATE_LIMIT = 5
 @Composable
 fun HomeScreen(
     onStartWorkout: (Long) -> Unit,
+    onEditTemplate: (Long) -> Unit,
     onOpenExercises: () -> Unit,
     onOpenTemplates: () -> Unit,
     onOpenHistory: () -> Unit,
@@ -120,7 +122,8 @@ fun HomeScreen(
                                 TemplateListRow(
                                     position = index + 1,
                                     template = template,
-                                    onClick = { onStartWorkout(template.id) },
+                                    onOpen = { onEditTemplate(template.id) },
+                                    onStart = { onStartWorkout(template.id) },
                                 )
                             }
                         }
@@ -230,9 +233,10 @@ private fun HeroWorkoutCard(
 private fun TemplateListRow(
     position: Int,
     template: WorkoutTemplate,
-    onClick: () -> Unit,
+    onOpen: () -> Unit,
+    onStart: () -> Unit,
 ) {
-    GymFiikPanelRow(onClick = onClick) {
+    GymFiikPanelRow(onClick = onOpen) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -274,6 +278,7 @@ private fun TemplateListRow(
                 "Iniciar",
                 color = LocalAccentColor.current,
                 style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.clickable(onClick = onStart),
             )
         }
     }

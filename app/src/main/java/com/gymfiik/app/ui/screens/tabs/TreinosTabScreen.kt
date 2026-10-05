@@ -6,6 +6,7 @@ import com.gymfiik.app.ui.screens.home.HomeScreen
 @Composable
 fun TreinosTabScreen(
     onStartWorkout: (Long) -> Unit,
+    onEditTemplate: (Long) -> Unit,
     onOpenExercises: () -> Unit,
     onOpenTemplates: () -> Unit,
     onOpenHistory: () -> Unit,
@@ -13,6 +14,7 @@ fun TreinosTabScreen(
 ) {
     HomeScreen(
         onStartWorkout = onStartWorkout,
+        onEditTemplate = onEditTemplate,
         onOpenExercises = onOpenExercises,
         onOpenTemplates = onOpenTemplates,
         onOpenHistory = onOpenHistory,

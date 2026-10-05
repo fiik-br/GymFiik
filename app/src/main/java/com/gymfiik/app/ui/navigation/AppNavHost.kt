@@ -80,6 +80,7 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
             composable(ROUTE_TREINOS) {
                 TreinosTabScreen(
                     onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
+                    onEditTemplate = { templateId -> navController.navigateToTemplateForm(templateId) },
                     onOpenExercises = { navController.navigate(ROUTE_EXERCISES) },
                     onOpenTemplates = { navController.navigate(ROUTE_TEMPLATES) },
                     onOpenHistory = { navController.navigate(ROUTE_HISTORY) },
