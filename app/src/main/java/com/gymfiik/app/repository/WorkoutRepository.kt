@@ -400,8 +400,7 @@ class WorkoutRepository(
     suspend fun getSessionExercises(sessionId: Long): List<WorkoutSessionExercise> =
         sessionDao.getSessionExercises(sessionId).map { it.toDomain() }
 
-    /**
-     * How [exerciseId] was performed last time (any finished session
+    /** How [exerciseId] was performed last time (any finished session
      * other than [excludeSessionId]), or null when it was never
      * trained — feeds the first-set pre-fill in the workout screen.
      */
@@ -411,6 +410,14 @@ class WorkoutRepository(
     ): ExerciseLastSet? = sessionDao
         .getLastSetForExercise(exerciseId, excludeSessionId)
         ?.let { ExerciseLastSet(weightKg = it.weightKg, reps = it.reps, rpe = it.rpe) }
+
+    /**
+     * When each ficha was last trained (templateId → session start),
+     * for the "treinei há N dias" hint on the ficha list.
+     */
+    fun observeLastWorkoutByTemplate(): Flow<Map<Long, Long>> =
+        sessionDao.observeLastSessionByTemplate()
+            .map { rows -> rows.associate { it.templateId to it.lastStartedAt } }
 
     /** Returns the logged sets of one session exercise, by set number. */
     suspend fun getSetsForSessionExercise(sessionExerciseId: Long): List<WorkoutSet> =

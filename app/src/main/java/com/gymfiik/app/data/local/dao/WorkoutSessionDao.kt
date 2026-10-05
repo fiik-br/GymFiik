@@ -9,6 +9,12 @@ import com.gymfiik.app.data.local.entities.WorkoutSessionExerciseEntity
 import com.gymfiik.app.data.local.entities.WorkoutSetEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Raw row: most recent finished session per template (ficha). */
+data class TemplateLastSessionRow(
+    val templateId: Long,
+    val lastStartedAt: Long,
+)
+
 /** Raw row for the profile volume chart: one logged set joined to its session date. */
 data class SessionVolumeRow(
     val sessionId: Long,
@@ -70,6 +76,18 @@ interface WorkoutSessionDao {
             "ORDER BY ws.startedAt DESC, s.setNumber DESC LIMIT 1"
     )
     suspend fun getLastSetForExercise(exerciseId: Long, excludeSessionId: Long): LastSetForExerciseRow?
+
+    /**
+     * Start moment of the last finished session per template — the
+     * "treinei esta ficha há N dias" info on the ficha list.
+     */
+    @Query(
+        "SELECT templateId AS templateId, MAX(startedAt) AS lastStartedAt " +
+            "FROM workout_sessions " +
+            "WHERE templateId IS NOT NULL AND finishedAt IS NOT NULL " +
+            "GROUP BY templateId"
+    )
+    fun observeLastSessionByTemplate(): Flow<List<TemplateLastSessionRow>>
 
     @Insert
     suspend fun insertSession(session: WorkoutSessionEntity): Long

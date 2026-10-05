@@ -127,6 +127,11 @@ class WorkoutTemplateViewModel(
     val templates: StateFlow<List<WorkoutTemplate>> = workoutRepository.observeAllTemplates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** When each ficha was last trained (templateId → session start). */
+    val lastWorkoutByTemplate: StateFlow<Map<Long, Long>> =
+        workoutRepository.observeLastWorkoutByTemplate()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
     /** Active catalog offered by the exercise picker of the form. */
     val exercises: StateFlow<List<Exercise>> = exerciseRepository.observeActiveExercises()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

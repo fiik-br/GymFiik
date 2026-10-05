@@ -43,6 +43,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.WorkoutTemplate
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPanelDivider
 import com.gymfiik.app.ui.components.GymFiikPanelRow
@@ -69,6 +74,7 @@ fun WorkoutTemplatesScreen(
     viewModel: WorkoutTemplateViewModel = viewModel(factory = WorkoutTemplateViewModel.Factory),
 ) {
     val templates by viewModel.templates.collectAsState()
+    val lastWorkoutByTemplate by viewModel.lastWorkoutByTemplate.collectAsState()
     val listError by viewModel.listError.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingArchive by remember { mutableStateOf<WorkoutTemplate?>(null) }
@@ -124,6 +130,7 @@ fun WorkoutTemplatesScreen(
                                     if (index > 0) GymFiikPanelDivider()
                                     ActiveTemplateRow(
                                         template = template,
+                                        lastWorkoutAt = lastWorkoutByTemplate[template.id],
                                         onEdit = { onEditTemplate(template.id) },
                                         onArchive = { pendingArchive = template },
                                         onStartWorkout = { onStartWorkout(template.id) },
@@ -188,6 +195,7 @@ fun WorkoutTemplatesScreen(
 @Composable
 private fun ActiveTemplateRow(
     template: WorkoutTemplate,
+    lastWorkoutAt: Long?,
     onEdit: () -> Unit,
     onArchive: () -> Unit,
     onStartWorkout: () -> Unit,
@@ -221,7 +229,7 @@ private fun ActiveTemplateRow(
                     )
                 }
                 Text(
-                    text = "Editada ${formatDateTime(template.updatedAt)}",
+                    text = lastWorkoutLabel(lastWorkoutAt),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -311,4 +319,35 @@ private fun EmptyTemplatesList(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+
+/**
+ * "Último treino · hoje/ontem/há N dias/semanas/meses" (or the date when
+ * older than 60 days); "Ainda não treinada" when the ficha has no
+ * finished session yet.
+ */
+internal fun lastWorkoutLabel(
+    lastStartedAtMillis: Long?,
+    today: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): String {
+    if (lastStartedAtMillis == null) return "Ainda não treinada"
+    val date = Instant.ofEpochMilli(lastStartedAtMillis).atZone(zone).toLocalDate()
+    val days = ChronoUnit.DAYS.between(date, today)
+    val whenText = when {
+        days <= 0L -> "hoje"
+        days == 1L -> "ontem"
+        days < 7L -> "há $days dias"
+        days < 30L -> {
+            val weeks = days / 7
+            if (weeks == 1L) "há 1 semana" else "há $weeks semanas"
+        }
+        days < 60L -> {
+            val months = (days / 30).coerceAtLeast(1)
+            if (months == 1L) "há 1 mês" else "há $months meses"
+        }
+        else -> date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+    }
+    return "Último treino · $whenText"
 }
