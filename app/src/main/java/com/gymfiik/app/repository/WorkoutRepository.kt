@@ -9,6 +9,7 @@ import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
 import com.gymfiik.app.data.local.mappers.toDomain
 import com.gymfiik.app.data.local.mappers.toEntity
 import com.gymfiik.app.domain.model.ExerciseLastSet
+import com.gymfiik.app.domain.model.ExerciseProgressPoint
 import com.gymfiik.app.domain.model.SessionVolumePoint
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
@@ -426,6 +427,12 @@ class WorkoutRepository(
     /** Sessions where [exerciseId] was performed, most recent first. */
     fun observeSessionsForExercise(exerciseId: Long): Flow<List<WorkoutSession>> =
         sessionDao.observeSessionsForExercise(exerciseId).map { list -> list.map { it.toDomain() } }
+
+    /** Heaviest set per session for [exerciseId], oldest first (chart points). */
+    fun observeExerciseProgress(exerciseId: Long): Flow<List<ExerciseProgressPoint>> =
+        sessionDao.observeExerciseProgress(exerciseId).map { rows ->
+            rows.map { ExerciseProgressPoint(it.startedAt, it.bestWeightKg) }
+        }
 
     /** Heaviest set ever logged for [exerciseId] (null when never trained). */
     fun observeBestWeightForExercise(exerciseId: Long): Flow<Double?> =

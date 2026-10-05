@@ -38,6 +38,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
+import com.gymfiik.app.ui.components.ExerciseTrendChart
+import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.theme.GymSurfaceGlass
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
@@ -55,6 +57,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.domain.model.Exercise
+import com.gymfiik.app.domain.model.ExerciseProgressPoint
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
@@ -159,6 +162,18 @@ class WorkoutHistoryViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Progression points (heaviest set per workout) of the filtered exercise. */
+    val progressForFilter: StateFlow<List<ExerciseProgressPoint>> =
+        _exerciseFilter
+            .flatMapLatest { exerciseId ->
+                if (exerciseId == null) {
+                    flowOf(emptyList())
+                } else {
+                    workoutRepository.observeExerciseProgress(exerciseId)
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Chips and summary line: null = all workouts. */
     fun selectExerciseFilter(exerciseId: Long?) {
         _exerciseFilter.value = exerciseId
@@ -245,6 +260,7 @@ fun WorkoutHistoryScreen(
     val filteredSessions by viewModel.filteredSessions.collectAsState()
     val exerciseOptions by viewModel.exerciseFilterOptions.collectAsState()
     val bestWeight by viewModel.bestWeightForFilter.collectAsState()
+    val progressPoints by viewModel.progressForFilter.collectAsState()
     var selectedExerciseId by remember { mutableStateOf<Long?>(null) }
     val templates by viewModel.templates.collectAsState()
     val templatesById = templates.associateBy { it.id }
@@ -297,6 +313,28 @@ fun WorkoutHistoryScreen(
                             )
                         }
                         selectedExerciseId?.let { id ->
+                            if (progressPoints.size >= 2) {
+                                item(key = "exercise-trend") {
+                                    Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+                                        Text(
+                                            text = "Evolução da carga",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        ExerciseTrendChart(
+                                            points = progressPoints,
+                                            dateLabel = { millis ->
+                                                formatBodyMetricDate(
+                                                    java.time.Instant.ofEpochMilli(millis)
+                                                        .atZone(java.time.ZoneId.systemDefault())
+                                                        .toLocalDate(),
+                                                )
+                                            },
+                                        )
+                                    }
+                                }
+                            }
                             val name = exerciseOptions.firstOrNull { it.id == id }?.name ?: ""
                             item(key = "exercise-summary") {
                                 Text(

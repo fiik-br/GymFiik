@@ -28,3 +28,12 @@ data class ExerciseLastSet(
     val reps: Int,
     val rpe: Double?,
 )
+
+/**
+ * Heaviest set logged for one exercise in one finished session —
+ * the point plotted by the progression chart.
+ */
+data class ExerciseProgressPoint(
+    val startedAt: Long,
+    val bestWeightKg: Double,
+)

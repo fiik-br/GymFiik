@@ -15,6 +15,12 @@ data class TemplateLastSessionRow(
     val lastStartedAt: Long,
 )
 
+/** Raw row: heaviest set of one exercise per finished session. */
+data class ExerciseProgressRow(
+    val startedAt: Long,
+    val bestWeightKg: Double,
+)
+
 /** Raw row for the profile volume chart: one logged set joined to its session date. */
 data class SessionVolumeRow(
     val sessionId: Long,
@@ -108,6 +114,20 @@ interface WorkoutSessionDao {
             "ORDER BY ws.startedAt DESC"
     )
     fun observeSessionsForExercise(exerciseId: Long): Flow<List<WorkoutSessionEntity>>
+
+    /**
+     * Heaviest set per finished session for [exerciseId], oldest
+     * first — the points of the progression chart.
+     */
+    @Query(
+        "SELECT ws.startedAt AS startedAt, MAX(s.weightKg) AS bestWeightKg " +
+            "FROM workout_sets s " +
+            "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
+            "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL " +
+            "GROUP BY ws.id ORDER BY ws.startedAt ASC"
+    )
+    fun observeExerciseProgress(exerciseId: Long): Flow<List<ExerciseProgressRow>>
 
     /** Heaviest set ever logged for [exerciseId] (finished sessions). */
     @Query(
