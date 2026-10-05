@@ -53,6 +53,12 @@ class ExerciseRepository(private val dao: ExerciseDao) {
     fun observeActiveExercises(): Flow<List<Exercise>> =
         dao.observeActiveExercises().map { list -> list.map { it.toDomain() } }
 
+    /** When each exercise was last trained (exerciseId → session start). */
+    fun observeLastUsedAtByExerciseId(): Flow<Map<Long, Long>> =
+        dao.observeLastUsedAtByExercise().map { rows ->
+            rows.associate { it.exerciseId to it.lastUsedAt }
+        }
+
     /** Returns one exercise by id, or null when it does not exist. */
     suspend fun getExerciseById(id: Long): Exercise? = dao.getById(id)?.toDomain()
 

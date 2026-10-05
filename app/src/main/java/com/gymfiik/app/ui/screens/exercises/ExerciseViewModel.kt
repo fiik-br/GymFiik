@@ -138,11 +138,15 @@ class ExerciseViewModel(
      */
     val listState: StateFlow<ExerciseListUiState> = combine(
         repository.observeActiveExercises(),
+        repository.observeLastUsedAtByExerciseId(),
         _filter,
-    ) { catalog, filter ->
+    ) { catalog, lastUsed, filter ->
+        // Recently trained first (what you train today is on top),
+        // never-used ones by name after.
+        val ordered = orderCatalogByRecentUse(catalog, lastUsed)
         ExerciseListUiState(
-            all = catalog,
-            filtered = filterExercises(catalog, filter),
+            all = ordered,
+            filtered = filterExercises(ordered, filter),
             muscleGroupOptions = distinctFilterOptions(catalog.map { it.primaryMuscleGroup }),
             equipmentOptions = distinctFilterOptions(catalog.map { it.equipment }),
             filter = filter,
@@ -355,3 +359,17 @@ class ExerciseViewModel(
         }
     }
 }
+
+/**
+ * Orders the catalog so what the user trains most recently comes
+ * first (most recent first); never-trained exercises keep their
+ * alphabetical order at the end. Ties keep the original order.
+ */
+internal fun orderCatalogByRecentUse(
+    catalog: List<Exercise>,
+    lastUsedAtById: Map<Long, Long>,
+): List<Exercise> = catalog.sortedWith(
+    compareByDescending<Exercise> { lastUsedAtById[it.id] != null }
+        .thenByDescending { lastUsedAtById[it.id] ?: 0L }
+        .thenBy { it.name.lowercase() },
+)

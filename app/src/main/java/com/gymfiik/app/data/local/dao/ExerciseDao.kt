@@ -7,6 +7,12 @@ import androidx.room.Update
 import com.gymfiik.app.data.local.entities.ExerciseEntity
 import kotlinx.coroutines.flow.Flow
 
+/** Raw row: the last finished session that used one exercise. */
+data class ExerciseLastUsedRow(
+    val exerciseId: Long,
+    val lastUsedAt: Long,
+)
+
 @Dao
 interface ExerciseDao {
     @Query("SELECT * FROM exercises WHERE active = 1 ORDER BY name")
@@ -30,6 +36,16 @@ interface ExerciseDao {
     /** Backup export: every exercise, archived/deactivated included. */
     @Query("SELECT * FROM exercises ORDER BY id")
     suspend fun getAll(): List<ExerciseEntity>
+
+    /** When each exercise was last trained in a finished session. */
+    @Query(
+        "SELECT se.exerciseId AS exerciseId, MAX(ws.startedAt) AS lastUsedAt " +
+            "FROM workout_session_exercises se " +
+            "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "WHERE ws.finishedAt IS NOT NULL " +
+            "GROUP BY se.exerciseId"
+    )
+    fun observeLastUsedAtByExercise(): Flow<List<ExerciseLastUsedRow>>
 
     /** Backup restore: wipes the catalog before the import. */
     @Query("DELETE FROM exercises")
