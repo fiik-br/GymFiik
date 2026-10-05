@@ -8,6 +8,7 @@ import com.gymfiik.app.data.local.entities.WorkoutTemplateEntity
 import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
 import com.gymfiik.app.data.local.mappers.toDomain
 import com.gymfiik.app.data.local.mappers.toEntity
+import com.gymfiik.app.domain.model.ExerciseLastSet
 import com.gymfiik.app.domain.model.SessionVolumePoint
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
@@ -398,6 +399,18 @@ class WorkoutRepository(
     /** Returns the exercises executed in a session, in template order. */
     suspend fun getSessionExercises(sessionId: Long): List<WorkoutSessionExercise> =
         sessionDao.getSessionExercises(sessionId).map { it.toDomain() }
+
+    /**
+     * How [exerciseId] was performed last time (any finished session
+     * other than [excludeSessionId]), or null when it was never
+     * trained — feeds the first-set pre-fill in the workout screen.
+     */
+    suspend fun getLastSetForExercise(
+        exerciseId: Long,
+        excludeSessionId: Long = -1L,
+    ): ExerciseLastSet? = sessionDao
+        .getLastSetForExercise(exerciseId, excludeSessionId)
+        ?.let { ExerciseLastSet(weightKg = it.weightKg, reps = it.reps, rpe = it.rpe) }
 
     /** Returns the logged sets of one session exercise, by set number. */
     suspend fun getSetsForSessionExercise(sessionExerciseId: Long): List<WorkoutSet> =

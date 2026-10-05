@@ -8,10 +8,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.domain.model.Exercise
+import com.gymfiik.app.domain.model.ExerciseLastSet
 import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.WorkoutRepository
+import com.gymfiik.app.ui.components.formatDecimalValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +25,23 @@ import kotlinx.coroutines.launch
 
 /** Editable field of the set form of one exercise (each field updates in isolation). */
 enum class SetField { REPS, WEIGHT, RPE, NOTES }
+
+/**
+ * Pre-fills a set form with how the exercise went the last time it was
+ * trained, so the common case ("repeat last time") is one tap. A null
+ * [previous] (never trained) leaves the form empty. Values stay raw
+ * text: the user can overwrite anything before registering.
+ */
+internal fun seedDraftFrom(previous: ExerciseLastSet?): SetDraft =
+    if (previous == null) {
+        SetDraft()
+    } else {
+        SetDraft(
+            reps = previous.reps.toString(),
+            weightKg = formatDecimalValue(previous.weightKg),
+            rpe = previous.rpe?.let { formatDecimalValue(it) } ?: "",
+        )
+    }
 
 /**
  * Raw set-form text of one session exercise. Values stay raw text
@@ -374,6 +393,14 @@ class WorkoutSessionViewModel(
             val templateName = session.templateId
                 ?.let { workoutRepository.getTemplateById(it)?.name ?: "Ficha #${it}" }
                 ?: "Treino livre"
+            // "Repeat last time": seed each exercise's first set form
+            // with its last performance from a previous session.
+            val seededDrafts = exercises.associate { line ->
+                val previous = runCatching {
+                    workoutRepository.getLastSetForExercise(line.exercise.id, sessionId)
+                }.getOrNull()
+                line.sessionExerciseId to seedDraftFrom(previous)
+            }
             _state.value = WorkoutSessionUiState(
                 loaded = true,
                 ongoing = OngoingSession(
@@ -382,6 +409,7 @@ class WorkoutSessionViewModel(
                     startedAt = session.startedAt,
                     exercises = exercises,
                 ),
+                drafts = seededDrafts,
             )
         } catch (e: Exception) {
             _state.update { it.copy(loaded = true, starting = false, ongoing = null) }

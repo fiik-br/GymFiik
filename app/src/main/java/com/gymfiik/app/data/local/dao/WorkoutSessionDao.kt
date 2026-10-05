@@ -18,6 +18,13 @@ data class SessionVolumeRow(
     val reps: Int,
 )
 
+/** Raw row: the most recent set of one exercise in a finished session. */
+data class LastSetForExerciseRow(
+    val weightKg: Double,
+    val reps: Int,
+    val rpe: Double?,
+)
+
 @Dao
 interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions ORDER BY startedAt DESC, id DESC")
@@ -47,6 +54,22 @@ interface WorkoutSessionDao {
             "WHERE ws.finishedAt IS NOT NULL"
     )
     fun observeSessionVolume(): Flow<List<SessionVolumeRow>>
+
+    /**
+     * Last set logged for [exerciseId] in a finished session other than
+     * [excludeSessionId] — the seed of the first-set pre-fill ("repeat
+     * last time"). Returns null when the exercise was never trained.
+     */
+    @Query(
+        "SELECT s.weightKg AS weightKg, s.reps AS reps, s.rpe AS rpe " +
+            "FROM workout_sets s " +
+            "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
+            "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL " +
+            "AND ws.id != :excludeSessionId " +
+            "ORDER BY ws.startedAt DESC, s.setNumber DESC LIMIT 1"
+    )
+    suspend fun getLastSetForExercise(exerciseId: Long, excludeSessionId: Long): LastSetForExerciseRow?
 
     @Insert
     suspend fun insertSession(session: WorkoutSessionEntity): Long

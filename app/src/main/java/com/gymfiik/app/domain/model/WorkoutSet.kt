@@ -17,3 +17,14 @@ data class WorkoutSet(
     val notes: String? = null,
     val completedAt: Long = System.currentTimeMillis()
 )
+
+/**
+ * How the same exercise was performed the last time it was trained
+ * (in a previous, finished session) — used to pre-fill the first set
+ * form of a workout so the user doesn't retype last time's numbers.
+ */
+data class ExerciseLastSet(
+    val weightKg: Double,
+    val reps: Int,
+    val rpe: Double?,
+)
