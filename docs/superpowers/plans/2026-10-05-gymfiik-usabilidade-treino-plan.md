@@ -31,10 +31,10 @@
 - `suspend fun WorkoutRepository.getLastSetForExercise(exerciseId: Long): ExerciseLastSet?`
 - `internal fun seedDraftFrom(previous: ExerciseLastSet?): SetDraft` (semeia peso/reps/RPE formatados pt-BR; `null` → draft vazio)
 
-- [ ] Escrever teste de `seedDraftFrom` (null → vazio; 82.5/10/7.0 → "82,5"/"10"/"7")
-- [ ] Query + repositório + modelo
-- [ ] VM: no load da sessão, buscar últimas séries dos exercícios e semear drafts ausentes
-- [ ] Testes + build + commit `feat: prefill first set from previous performance`
+- [x] Escrever teste de `seedDraftFrom` (null → vazio; 82.5/10/7.0 → "82,5"/"10"/"7")
+- [x] Query + repositório + modelo
+- [x] VM: no load da sessão, buscar últimas séries dos exercícios e semear drafts ausentes
+- [x] Testes + build + commit `feat: prefill first set from previous performance`
 
 ### Task A3: Haptic + desfazer a última série
 
@@ -44,10 +44,10 @@
 - Modify: `ui/screens/session/WorkoutSessionViewModel.kt` (`undoCandidate`, `undoLastSet`)
 - Modify: `ui/screens/session/WorkoutSessionScreen.kt` (snackbar "Série registrada · Desfazer" + haptic)
 
-- [ ] DAO/repo delete de série individual
-- [ ] VM: guarda último set registrado (id + draft para restaurar); `undoLastSet()` apaga e repõe o draft
-- [ ] Tela: snackbar com ação Desfazer (some sozinho) + `performHapticFeedback` no sucesso
-- [ ] Build + testes + commit `feat: haptic feedback and undo last set`
+- [x] DAO/repo delete de série individual
+- [x] VM: guarda último set registrado (id + draft para restaurar); `undoLastSet()` apaga e repõe o draft
+- [x] Tela: snackbar com ação Desfazer (some sozinho) + `performHapticFeedback` no sucesso
+- [x] Build + testes + commit `feat: haptic feedback and undo last set`
 
 ### Task A2: Cronômetro de descanso (pilar fixo acima da barra)
 
@@ -56,50 +56,58 @@
 - Modify: `ui/screens/session/WorkoutSessionViewModel.kt` (`restRemaining`, `restTotal`, `skipRest`, tick de 1s)
 - Modify: `ui/screens/session/WorkoutSessionScreen.kt` (pilar fixo: "Descanso 0:58 · Pular" + barra de progresso; vibração ao zerar)
 
-- [ ] Resolver alvo de descanso da linha da ficha ao registrar série (sem alvo → não inicia)
-- [ ] Timer no VM (para quando a sessão finaliza)
-- [ ] Pilar na tela + vibração + snackbar "Descanso concluído"
-- [ ] Build + testes + commit `feat: rest timer between sets`
+- [x] Resolver alvo de descanso da linha da ficha ao registrar série (sem alvo → não inicia)
+- [x] Timer no VM (para quando a sessão finaliza)
+- [x] Pilar na tela + vibração + snackbar "Descanso concluído"
+- [x] Build + testes + commit `feat: rest timer between sets`
 
 ### Task B1: Tocar na ficha abre a ficha (não inicia treino)
 
 **Files:** `ui/screens/home/HomeScreen.kt`, `ui/screens/tabs/TreinosTabScreen.kt` (ou o wrapper da Home), `ui/navigation/AppNavHost.kt`
 
-- [ ] Row da ficha na Home: clique abre o editor da ficha; “Iniciar” continua o único caminho de treino
-- [ ] Build + verificação manual (nada de sessão acidental) + commit `fix: ficha row opens the ficha instead of starting a workout`
+- [x] Row da ficha na Home: clique abre o editor da ficha; “Iniciar” continua o único caminho de treino
+- [x] Build + verificação manual (nada de sessão acidental) + commit `fix: ficha row opens the ficha instead of starting a workout`
 
 ### Task B2: “Ficha A · há 3 dias” na lista de fichas
 
 **Files:** `data/local/dao/WorkoutSessionDao.kt` (`lastSessionAtByTemplate`), `repository`, `ui/screens/templates/WorkoutTemplatesScreen.kt`
 
-- [ ] Query: última sessão por templateId (MAX(startedAt))
-- [ ] Linha mostra “Último treino {data relativa}” quando houver
-- [ ] Teste do formatador de “há N dias” + build + commit
+- [x] Query: última sessão por templateId (MAX(startedAt))
+- [x] Linha mostra “Último treino {data relativa}” quando houver
+- [x] Teste do formatador de “há N dias” + build + commit
 
 ### Task B3: Catálogo de exercícios por uso recente
 
 **Files:** `data/local/dao/ExerciseDao.kt` (uso recente por exerciseId), `repository/ExerciseRepository.kt`, `ui/screens/exercises/ExercisesScreen.kt`
 
-- [ ] Query: MAX(ws.startedAt) por exerciseId via sessões
-- [ ] Ordenar: usados recentemente primeiro, resto por nome
-- [ ] Build + testes + commit
+- [x] Query: MAX(ws.startedAt) por exerciseId via sessões
+- [x] Ordenar: usados recentemente primeiro, resto por nome
+- [x] Build + testes + commit
 
 ### Task C1: Histórico por exercício (filtro + resumo)
 
 **Files:** `data/local/dao/WorkoutSessionDao.kt` (sessões por exerciseId + melhor carga), `ui/screens/history/WorkoutHistoryScreen.kt` (+ VM)
 
-- [ ] Chips horizontais de exercícios usados; ao escolher: sessões + resumo “melhor carga X kg · N treinos”
-- [ ] Build + testes + commit
+- [x] Chips horizontais de exercícios usados; ao escolher: sessões + resumo “melhor carga X kg · N treinos”
+- [x] Build + testes + commit
 
 ### Task C2: Gráfico de evolução por exercício
 
 **Files:** novo `ui/components/TrendLineChart.kt` (Canvas), `ui/screens/history` (aba/seleção junto do C1)
 
-- [ ] Linha carga máxima × data reaproveitando o estilo do `VolumeBarChart`
-- [ ] Empty state quando <2 pontos
-- [ ] Build + testes + commit
+- [x] Linha carga máxima × data reaproveitando o estilo do `VolumeBarChart`
+- [x] Empty state quando <2 pontos
+- [x] Build + testes + commit
 
 ---
+
+## Status (2026-10-05)
+
+Todos os itens implementados, testes verdes e commitados (A1, A3, A2, B1, B2, B3, C1, C2).
+Item 3 (avançar exercício) descartado a pedido do usuário — a UI de treino rola para baixo.
+Pendente: validação em dispositivo (nenhum aparelho conectado no momento) — passar por
+Treinos→Iniciar (pré-preenchimento), registrar série (haptic/snackbar/desfazer/barra de
+descanso), lista de fichas (último treino), catálogo (ordem), histórico (chips + gráfico).
 
 ## Self-review
 
