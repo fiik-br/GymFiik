@@ -3,6 +3,9 @@ package com.gymfiik.app.data.local
 import android.content.Context
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Cabeçalho de um arquivo SQLite comum (não criptografado). */
 private val SQLITE_PLAINTEXT_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
@@ -40,6 +43,7 @@ internal fun isPlaintextSqliteDatabase(file: File): Boolean {
 object DatabaseEncryption {
 
     private const val ENCRYPTING_SUFFIX = ".encrypting"
+    private const val RECOVERY_DIRECTORY = "database_recovery"
     private val DATABASE_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
 
     /** Loads the SQLCipher JNI library; safe to call more than once. */
@@ -115,5 +119,59 @@ object DatabaseEncryption {
 
     private fun deleteDatabaseFiles(databaseFile: File) {
         DATABASE_SUFFIXES.forEach { suffix -> File(databaseFile.path + suffix).delete() }
+    }
+
+    /**
+     * Moves an unreadable encrypted database (main file plus `-wal`,
+     * `-shm` and `-journal`) under `filesDir/database_recovery`, keeping
+     * the exact bytes. Used when the Keystore key can no longer unwrap the
+     * passphrase: the app needs a fresh database to restore a `.gfk`
+     * backup, but the old one is preserved instead of deleted.
+     *
+     * The main file is moved last, so a failure while moving sidecars
+     * leaves the database itself in place.
+     *
+     * @return the archived main file, or null when no database file exists.
+     */
+    @Synchronized
+    fun archiveUnreadableDatabase(context: Context, databaseName: String): File? {
+        val databaseFile = context.getDatabasePath(databaseName)
+        val hasAnyFile = DATABASE_SUFFIXES.any { File(databaseFile.path + it).exists() }
+        if (!hasAnyFile) return null
+
+        val recoveryDirectory = File(context.filesDir, RECOVERY_DIRECTORY).apply { mkdirs() }
+        check(recoveryDirectory.isDirectory) {
+            "Não foi possível preparar o diretório de recuperação"
+        }
+
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val baseName = uniqueArchiveName(recoveryDirectory, "gymfiik-$stamp.db")
+
+        // Dependents first: if one of them cannot be moved, the main
+        // database stays untouched and the user can simply retry.
+        DATABASE_SUFFIXES.filter { it.isNotEmpty() }.forEach { suffix ->
+            val source = File(databaseFile.path + suffix)
+            if (source.exists()) {
+                check(source.renameTo(File(recoveryDirectory, baseName + suffix))) {
+                    "Não foi possível arquivar ${source.name}"
+                }
+            }
+        }
+
+        if (!databaseFile.exists()) return null
+        val archived = File(recoveryDirectory, baseName)
+        check(databaseFile.renameTo(archived)) {
+            "Não foi possível arquivar ${databaseFile.name}"
+        }
+        return archived
+    }
+
+    private fun uniqueArchiveName(directory: File, baseName: String): String {
+        var candidate = baseName
+        var counter = 1
+        while (directory.listFiles()?.any { it.name.startsWith(candidate) } == true) {
+            candidate = baseName.removeSuffix(".db") + "-${counter++}.db"
+        }
+        return candidate
     }
 }

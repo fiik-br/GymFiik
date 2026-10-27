@@ -11,8 +11,10 @@ import kotlinx.coroutines.runBlocking
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -172,5 +174,43 @@ class DatabaseEncryptionInstrumentedTest {
 
         assertTrue(databaseFile.isFile)
         assertFalse(temporaryFile.exists())
+    }
+
+    @Test
+    fun unreadableDatabaseIsArchivedWithSidecarsAndNotDeleted() {
+        val mainBytes = "encrypted-main".toByteArray()
+        val sidecars = mapOf(
+            "-wal" to "wal-bytes".toByteArray(),
+            "-shm" to "shm-bytes".toByteArray(),
+            "-journal" to "journal-bytes".toByteArray(),
+        )
+        databaseFile.parentFile?.mkdirs()
+        databaseFile.writeBytes(mainBytes)
+        sidecars.forEach { (suffix, bytes) ->
+            File(databaseFile.path + suffix).writeBytes(bytes)
+        }
+
+        val archived = DatabaseEncryption.archiveUnreadableDatabase(context, databaseName)
+
+        try {
+            assertNotNull(archived)
+            assertArrayEquals(mainBytes, archived!!.readBytes())
+            // The original paths are free for a fresh database, but every
+            // byte was preserved under filesDir/database_recovery.
+            assertFalse(databaseFile.exists())
+            sidecars.forEach { (suffix, bytes) ->
+                val original = File(databaseFile.path + suffix)
+                val preserved = File(archived.path + suffix)
+                assertFalse(original.exists())
+                assertTrue(preserved.isFile)
+                assertArrayEquals(bytes, preserved.readBytes())
+            }
+        } finally {
+            archived?.let { file ->
+                listOf("", "-wal", "-shm", "-journal").forEach { suffix ->
+                    File(file.path + suffix).delete()
+                }
+            }
+        }
     }
 }

@@ -92,9 +92,15 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
   `user_version` é preservado, o resultado passa por `integrity_check`
   e só então substitui o arquivo original. Uma migração interrompida
   entre o `delete` e o `rename` é recuperada na inicialização seguinte.
-- Sem a chave do Keystore (por exemplo, dados do app apagados ou chave
-  invalidada), o banco cifrado não abre; o caminho de recuperação é o
-  backup `.gfk` cifrado com senha.
+- Sem a chave do Keystore (por exemplo, chave invalidada, restauração
+  parcial dos dados ou troca do bloqueio do aparelho), o banco cifrado
+  não abre. O app **não apaga nada**: mostra uma tela de recuperação com
+  a causa provável, oferece tentar de novo e permite restaurar um `.gfk`.
+  A restauração só começa após confirmação explícita: o banco ilegível
+  (arquivo principal + `-wal`/`-shm`/`-journal`) é movido para
+  `filesDir/database_recovery`, a chave é rotacionada e um banco novo
+  recebe o backup. Os bytes antigos continuam no aparelho, embora não
+  possam ser abertos sem a chave original.
 - `android:allowBackup="false"` + `data_extraction_rules.xml` impedem
   cópia do banco/preferências/fotos para nuvem ou transferência entre
   aparelhos pelo sistema. O caminho suportado é o backup `.gfk` cifrado.
@@ -207,6 +213,10 @@ tiver servidor. Eles permanecem no roadmap de segurança:
   após o uso, mas o campo de texto do Compose mantém a senha como
   `String` (imutável) enquanto a tela estiver aberta; não há como zerar
   uma `String` na JVM.
+- **Perda definitiva da chave do banco.** Se a chave do Android Keystore
+  for invalidada e não houver backup `.gfk`, os dados cifrados não podem
+  ser recuperados. O app preserva o arquivo e oferece a restauração,
+  mas não consegue decifrá-lo sem a chave original.
 - **Cópia de compartilhamento em cache.** O `.gfk` exportado pode
   permanecer por até 1 hora em `cache/backup_share` após o
   compartilhamento, protegido pelo sandbox e pelo grant temporário do
@@ -264,7 +274,9 @@ documento importado e criptografia do backup (senha errada, adulteração
 e cabeçalho inválido). Os testes instrumentados verificam o envelope do
 Android Keystore e a migração de um banco Room em texto puro para
 SQLCipher preservando dados e `user_version`, inclusive a recuperação de
-uma migração interrompida e a rejeição de passphrase errada. Os testes
+uma migração interrompida e a rejeição de passphrase errada. Também
+cobrem o envelope corrompido (erro tipado sem apagar o valor salvo), a
+rotação de chave e o arquivamento do banco ilegível com os sidecars. Os testes
 unitários do bloqueio cobrem o timeout de 1 minuto, a rotação de tela e
 o cancelamento da autenticação. Os testes de `BackupShareStore` cobrem a
 poda por idade e a sanitização do nome, e o teste instrumentado do

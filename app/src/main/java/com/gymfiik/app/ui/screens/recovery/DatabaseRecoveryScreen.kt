@@ -1,0 +1,171 @@
+package com.gymfiik.app.ui.screens.recovery
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.gymfiik.app.ui.components.GymFiikPrimaryButton
+import com.gymfiik.app.ui.theme.GymSurfaceStroke
+
+/** Shown while the encrypted database is being opened after unlock. */
+@Composable
+fun DatabaseLoadingScreen(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "Abrindo seus dados...",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * Recovery gate for a database that could not be opened.
+ *
+ * The database file is never deleted automatically. The user can retry
+ * (the Keystore may be temporarily unavailable) or explicitly start a
+ * restore: the current encrypted file is archived under
+ * `files/database_recovery` and a fresh database receives the `.gfk`.
+ */
+@Composable
+fun DatabaseRecoveryScreen(
+    keyFailure: Boolean,
+    restoring: Boolean,
+    restoreError: String?,
+    onRetry: () -> Unit,
+    onRestoreBackup: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler(enabled = true) {}
+    var confirmingRestore by rememberSaveable { mutableStateOf(false) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 32.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = "Não foi possível abrir seus dados",
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = if (keyFailure) {
+                "A chave que protege o banco não pôde ser desbloqueada. " +
+                    "Isso pode acontecer se a chave do Android Keystore foi " +
+                    "invalidada ou restaurada de outro aparelho."
+            } else {
+                "O banco de dados não pôde ser aberto."
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "Seus dados continuam no aparelho e não foram apagados.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+        GymFiikPrimaryButton(
+            text = "Tentar novamente",
+            onClick = onRetry,
+            enabled = !restoring,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = { confirmingRestore = true },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !restoring,
+            border = androidx.compose.foundation.BorderStroke(1.dp, GymSurfaceStroke),
+        ) {
+            Text(if (restoring) "Preparando..." else "Restaurar backup")
+        }
+
+        restoreError?.let { message ->
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "A restauração usa o arquivo .gfk e a senha definida na exportação.",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+
+    if (confirmingRestore) {
+        AlertDialog(
+            onDismissRequest = { if (!restoring) confirmingRestore = false },
+            title = { Text("Restaurar backup?") },
+            text = {
+                Text(
+                    "Para receber o backup, o app precisa criar um banco novo. " +
+                        "O banco atual será arquivado no armazenamento privado do " +
+                        "app e não será apagado, mas não poderá ser aberto sem a " +
+                        "chave original. Tenha o arquivo .gfk e a senha em mãos."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !restoring,
+                    onClick = {
+                        confirmingRestore = false
+                        onRestoreBackup()
+                    },
+                ) {
+                    Text("Escolher backup")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !restoring,
+                    onClick = { confirmingRestore = false },
+                ) {
+                    Text("Cancelar")
+                }
+            },
+        )
+    }
+}

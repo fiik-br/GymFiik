@@ -9,6 +9,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -72,6 +73,38 @@ class DatabaseKeyStoreTest {
             .edit().clear().commit()
 
         val second = DatabaseKeyStore(context, preferencesName, keyAlias).passphrase()
+        assertFalse(first.contentEquals(second))
+    }
+
+    @Test
+    fun brokenEnvelopeFailsWithTypedErrorAndKeepsTheStoredValue() {
+        DatabaseKeyStore(context, preferencesName, keyAlias).passphrase()
+        val preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
+        // version + an IV but no room for the GCM tag: cannot be unwrapped.
+        val broken = Base64.encodeToString(byteArrayOf(1, 2, 3, 4, 5), Base64.NO_WRAP)
+        preferences.edit().putString("wrapped_db_passphrase_v1", broken).commit()
+
+        val failure = assertThrows(DatabaseKeyException::class.java) {
+            DatabaseKeyStore(context, preferencesName, keyAlias).passphrase()
+        }
+        assertTrue(failure.message!!.contains("chave", ignoreCase = true))
+        assertEquals(
+            broken,
+            preferences.getString("wrapped_db_passphrase_v1", null),
+        )
+    }
+
+    @Test
+    fun resetKeyMaterialAllowsAFreshPassphrase() {
+        val first = DatabaseKeyStore(context, preferencesName, keyAlias).passphrase()
+        DatabaseKeyStore(context, preferencesName, keyAlias).resetKeyMaterial()
+
+        assertFalse(
+            context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
+                .contains("wrapped_db_passphrase_v1")
+        )
+        val second = DatabaseKeyStore(context, preferencesName, keyAlias).passphrase()
+        assertEquals(32, second.size)
         assertFalse(first.contentEquals(second))
     }
 

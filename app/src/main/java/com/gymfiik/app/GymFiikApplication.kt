@@ -50,7 +50,7 @@ class AppContainer(context: Context) {
         DatabaseKeyStore(appContext)
     }
 
-    val database: AppDatabase by lazy {
+    private val databaseLazy = lazy {
         // SQLCipher needs its JNI library before the first database call.
         DatabaseEncryption.loadLibrary()
         val passphrase = databaseKeyStore.passphrase()
@@ -67,6 +67,27 @@ class AppContainer(context: Context) {
             .addMigrations(CATALOG_SEED_MIGRATION, CATALOG_EXPANSION_MIGRATION)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()
+    }
+
+    val database: AppDatabase get() = databaseLazy.value
+
+    /**
+     * Last-resort recovery for an unreadable Keystore key: archives the
+     * encrypted database (never deletes it) and rotates the key material,
+     * so the next access to [database] creates a fresh empty database that
+     * can receive a `.gfk` backup.
+     *
+     * Must only be called after the database failed to open; the archived
+     * bytes stay under `filesDir/database_recovery`.
+     */
+    @Synchronized
+    fun prepareBackupRestoreAfterKeyFailure(): File? {
+        check(!databaseLazy.isInitialized()) {
+            "O banco atual está aberto; a recuperação não pode substituí-lo."
+        }
+        val archived = DatabaseEncryption.archiveUnreadableDatabase(appContext, DATABASE_NAME)
+        databaseKeyStore.resetKeyMaterial()
+        return archived
     }
 
     val exerciseRepository: ExerciseRepository by lazy {

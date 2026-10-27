@@ -14,15 +14,26 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.gymfiik.app.data.backup.BackupIntake
+import com.gymfiik.app.data.local.DatabaseKeyException
 import com.gymfiik.app.security.AppLockViewModel
 import com.gymfiik.app.ui.components.LavaBackground
 import com.gymfiik.app.ui.navigation.AppNavHost
 import com.gymfiik.app.ui.screens.lock.AppLockScreen
+import com.gymfiik.app.ui.screens.recovery.DatabaseLoadingScreen
+import com.gymfiik.app.ui.screens.recovery.DatabaseRecoveryScreen
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.GymFiikTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : FragmentActivity() {
 
@@ -76,20 +87,88 @@ class MainActivity : FragmentActivity() {
             val isLocked by appLockViewModel.isLocked.collectAsState()
             val unlocking by appLockViewModel.authenticationInProgress.collectAsState()
 
+            var databaseGate by remember { mutableStateOf<DatabaseGate>(DatabaseGate.Loading) }
+            var openAttempt by remember { mutableIntStateOf(0) }
+            var openBackupOnStart by remember { mutableStateOf(false) }
+            var restoringBackup by remember { mutableStateOf(false) }
+            var restoreError by remember { mutableStateOf<String?>(null) }
+            val scope = rememberCoroutineScope()
+
+            // Opening the database is what unwraps the Keystore passphrase.
+            // It runs off the main thread and is retried explicitly, so a
+            // broken key reaches the recovery screen instead of killing the
+            // app on first access.
+            LaunchedEffect(isLocked, openAttempt) {
+                if (isLocked) return@LaunchedEffect
+                databaseGate = DatabaseGate.Loading
+                databaseGate = withContext(Dispatchers.IO) {
+                    runCatching { container.database }
+                        .fold(
+                            onSuccess = { DatabaseGate.Ready },
+                            onFailure = { DatabaseGate.Failed(it) },
+                        )
+                }
+            }
+
             GymFiikTheme(accentColor = AccentOptions.resolve(accentArgb).color) {
                 LavaBackground {
-                    if (isLocked) {
-                        LaunchedEffect(Unit) {
-                            if (appLockViewModel.consumeAutoPrompt()) {
-                                showUnlockPrompt()
+                    when {
+                        isLocked -> {
+                            LaunchedEffect(Unit) {
+                                if (appLockViewModel.consumeAutoPrompt()) {
+                                    showUnlockPrompt()
+                                }
                             }
+                            AppLockScreen(
+                                onUnlock = ::showUnlockPrompt,
+                                unlocking = unlocking,
+                            )
                         }
-                        AppLockScreen(
-                            onUnlock = ::showUnlockPrompt,
-                            unlocking = unlocking,
+
+                        databaseGate is DatabaseGate.Loading -> DatabaseLoadingScreen()
+
+                        databaseGate is DatabaseGate.Failed -> {
+                            val failure = (databaseGate as DatabaseGate.Failed).error
+                            DatabaseRecoveryScreen(
+                                keyFailure = failure.isKeyFailure(),
+                                restoring = restoringBackup,
+                                restoreError = restoreError,
+                                onRetry = {
+                                    restoreError = null
+                                    openAttempt++
+                                },
+                                onRestoreBackup = {
+                                    if (!restoringBackup) {
+                                        restoringBackup = true
+                                        restoreError = null
+                                        scope.launch {
+                                            val result = withContext(Dispatchers.IO) {
+                                                runCatching {
+                                                    container.prepareBackupRestoreAfterKeyFailure()
+                                                }
+                                            }
+                                            restoringBackup = false
+                                            result.fold(
+                                                onSuccess = {
+                                                    openBackupOnStart = true
+                                                    openAttempt++
+                                                },
+                                                onFailure = {
+                                                    Log.e(TAG, "Falha ao preparar a restauração", it)
+                                                    restoreError = "Não foi possível preparar a " +
+                                                        "restauração. Seus dados continuam no aparelho."
+                                                },
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                        }
+
+                        else -> AppNavHost(
+                            openBackupOnStart = openBackupOnStart ||
+                                BackupIntake.pendingUri != null,
                         )
-                    } else {
-                        AppNavHost(openBackupOnStart = BackupIntake.pendingUri != null)
                     }
                 }
             }
@@ -175,8 +254,18 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private sealed interface DatabaseGate {
+        data object Loading : DatabaseGate
+        data object Ready : DatabaseGate
+        data class Failed(val error: Throwable) : DatabaseGate
+    }
+
     private companion object {
         const val TAG = "AppLock"
         const val BACKUP_MIME_TYPE = "application/octet-stream"
     }
 }
+
+/** True for the specific "Keystore key cannot unwrap the passphrase" case. */
+private fun Throwable.isKeyFailure(): Boolean =
+    generateSequence(this) { it.cause }.any { it is DatabaseKeyException }
