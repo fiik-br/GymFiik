@@ -2,6 +2,7 @@ package com.gymfiik.app.ui.screens.backup
 
 import android.app.Application
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
@@ -11,9 +12,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.data.backup.BackupPayload
 import com.gymfiik.app.data.backup.BackupManager
+import com.gymfiik.app.data.backup.BackupPasswordPolicy
+import com.gymfiik.app.data.backup.BackupTooLargeException
 import com.gymfiik.app.data.backup.CorruptBackupException
 import com.gymfiik.app.data.backup.InvalidBackupPasswordException
 import com.gymfiik.app.data.backup.RestoreSummary
+import com.gymfiik.app.data.backup.readAtMost
 import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +65,12 @@ data class BackupUiState(
  * Backup screen state: builds/encrypts on export, decrypts on import
  * and applies the replace-all restore only after the user confirms.
  * All heavy work runs on Dispatchers.IO; the screen only renders state.
+ *
+ * Security rules applied here: new passwords follow
+ * [BackupPasswordPolicy]; the imported document has a hard size cap
+ * ([readAtMost]) so a malicious share cannot exhaust memory; the
+ * password copy in a [CharArray] is wiped after use; and the UI only
+ * ever receives generic failure messages (the cause stays in Logcat).
  */
 class BackupViewModel(
     private val application: Application,
@@ -72,9 +82,9 @@ class BackupViewModel(
 
     /** Generates the encrypted document; the screen follows with the SAF picker. */
     fun export(password: String, confirmPassword: String) {
-        if (password.length < 4) {
+        BackupPasswordPolicy.validate(password)?.let { problem ->
             _state.value = _state.value.copy(
-                message = "A senha precisa ter pelo menos 4 caracteres.",
+                message = problem,
                 isError = true,
                 messageFromImport = false,
             )
@@ -90,20 +100,24 @@ class BackupViewModel(
         }
         viewModelScope.launch {
             _state.value = _state.value.copy(busyOperation = BackupOperation.GENERATE, message = null, isError = false, messageFromImport = false)
+            val passwordChars = password.toCharArray()
             try {
-                val bytes = backupManager.buildBackupDocument(password.toCharArray())
+                val bytes = backupManager.buildBackupDocument(passwordChars)
                 _state.value = _state.value.copy(
                     busyOperation = null,
                     readyBackup = bytes,
                     suggestedFileName = "gymfiik-backup-${LocalDate.now()}.gfk",
                 )
             } catch (e: Exception) {
+                Log.e(TAG, "Falha ao gerar o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Não foi possível gerar o backup: ${e.message ?: "erro desconhecido"}",
+                    message = "Não foi possível gerar o backup.",
                     isError = true,
                     messageFromImport = false,
                 )
+            } finally {
+                passwordChars.fill('\u0000')
             }
         }
     }
@@ -136,9 +150,10 @@ class BackupViewModel(
                     savedMessage = "Backup salvo. Guarde a senha: sem ela o arquivo não abre.",
                 )
             } catch (e: Exception) {
+                Log.e(TAG, "Falha ao salvar o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Não foi possível salvar: ${e.message ?: "erro desconhecido"}",
+                    message = "Não foi possível salvar o backup.",
                     isError = true,
                     messageFromImport = false,
                 )
@@ -150,10 +165,19 @@ class BackupViewModel(
     fun loadDocument(uri: Uri?) {
         if (uri == null) return
         viewModelScope.launch {
-            _state.value = _state.value.copy(busyOperation = BackupOperation.READ, message = null, isError = false, messageFromImport = true)
+            _state.value = _state.value.copy(
+                busyOperation = BackupOperation.READ,
+                message = null,
+                isError = false,
+                messageFromImport = true,
+                documentLoaded = false,
+                importBytes = null,
+                pendingRestore = null,
+                restoredMessage = null,
+            )
             try {
                 val bytes = withContext(Dispatchers.IO) {
-                    application.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    application.contentResolver.openInputStream(uri)?.use { it.readAtMost() }
                         ?: throw IllegalStateException("não foi possível abrir o arquivo")
                 }
                 _state.value = _state.value.copy(
@@ -164,10 +188,19 @@ class BackupViewModel(
                     restoredMessage = null,
                     message = "Arquivo carregado. Digite a senha dele para continuar.",
                 )
-            } catch (e: Exception) {
+            } catch (e: BackupTooLargeException) {
+                Log.e(TAG, "Backup recusado por tamanho", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Não foi possível ler o arquivo: ${e.message ?: "erro desconhecido"}",
+                    message = "O arquivo é grande demais para ser um backup do GymFiik.",
+                    isError = true,
+                    messageFromImport = true,
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Falha ao ler o backup", e)
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "Não foi possível ler o arquivo.",
                     isError = true,
                     messageFromImport = true,
                 )
@@ -178,10 +211,19 @@ class BackupViewModel(
     /** Decrypts with the typed password; the confirm dialog follows. */
     fun validatePassword(password: String) {
         val bytes = _state.value.importBytes ?: return
+        if (BackupPasswordPolicy.isTooLong(password)) {
+            _state.value = _state.value.copy(
+                message = "Senha inválida.",
+                isError = true,
+                messageFromImport = true,
+            )
+            return
+        }
         viewModelScope.launch {
             _state.value = _state.value.copy(busyOperation = BackupOperation.VALIDATE, message = null, isError = false, messageFromImport = true)
+            val passwordChars = password.toCharArray()
             try {
-                val payload = backupManager.decryptDocument(bytes, password.toCharArray())
+                val payload = backupManager.decryptDocument(bytes, passwordChars)
                 _state.value = _state.value.copy(
                     busyOperation = null,
                     pendingRestore = PendingRestore(
@@ -207,12 +249,15 @@ class BackupViewModel(
                     messageFromImport = true,
                 )
             } catch (e: Exception) {
+                Log.e(TAG, "Falha ao abrir o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Não foi possível abrir o backup: ${e.message ?: "erro desconhecido"}",
+                    message = "Não foi possível abrir o backup.",
                     isError = true,
                     messageFromImport = true,
                 )
+            } finally {
+                passwordChars.fill('\u0000')
             }
         }
     }
@@ -235,9 +280,10 @@ class BackupViewModel(
                     },
                 )
             } catch (e: Exception) {
+                Log.e(TAG, "Falha ao restaurar o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Não foi possível restaurar: ${e.message ?: "erro desconhecido"}",
+                    message = "Não foi possível restaurar o backup.",
                     isError = true,
                     messageFromImport = true,
                 )
@@ -258,6 +304,8 @@ class BackupViewModel(
     }
 
     companion object {
+        private const val TAG = "BackupViewModel"
+
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])

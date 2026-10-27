@@ -82,11 +82,17 @@ class ExerciseRepository(private val dao: ExerciseDao) {
      * only possible through [setExerciseActive].
      *
      * @throws IllegalArgumentException when the name is blank
-     * (spec: "nome obrigatório") or when updating an id that does not
-     * exist.
+     * (spec: "nome obrigatório"), a text exceeds the size limit or
+     * carries forbidden control characters, or when updating an id
+     * that does not exist.
      */
     suspend fun saveExercise(exercise: Exercise): Long {
-        val validation = validateExerciseInput(exercise.name)
+        val validation = validateExerciseInput(
+            exercise.name,
+            exercise.notes,
+            exercise.primaryMuscleGroup,
+            exercise.equipment,
+        )
         require(validation.valid) { validation.message ?: "Exercício inválido" }
 
         return if (exercise.id == 0L) {

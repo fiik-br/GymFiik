@@ -1,0 +1,183 @@
+# Segurança do GymFiik
+
+Este documento descreve o modelo de ameaça e os controles de segurança
+do app Android. Ele também separa o que é responsabilidade do app local
+do que só existe quando houver um backend.
+
+## Resumo
+
+O GymFiik é **100% offline**: não declara a permissão `INTERNET`, não
+possui biblioteca de rede, API, login ou conta de usuário. Os dados
+(catálogo, fichas, treinos, métricas e fotos) ficam no sandbox privado
+do app, e a transferência entre aparelhos é feita por um arquivo `.gfk`
+cifrado com senha.
+
+Isso torna inaplicáveis, hoje, os controles que dependem de servidor —
+hash de senha de conta, MFA/TOTP, JWT/refresh, RBAC, HTTPS, rate
+limiting e CORS. Implementá-los dentro do cliente seria criar um backend
+fictício, sem aumentar a segurança real. A seção
+[Quando houver uma API](#quando-houver-uma-api) traz o checklist para
+esse momento.
+
+## Modelo de ameaça
+
+Ativos protegidos:
+
+- histórico de treinos e fichas;
+- medidas corporais (dados de saúde);
+- fotos anexadas aos exercícios;
+- arquivo de backup exportado.
+
+Cenários considerados:
+
+1. **Aparelho perdido/roubado** — alguém com acesso físico tenta abrir
+   os dados do app.
+2. **Arquivo malicioso compartilhado** — outro app envia um arquivo
+   enorme ou adulterado para a tela de importação.
+3. **Backup exfiltrado** — o `.gfk` vaza e alguém tenta abrir sem a
+   senha.
+4. **App malicioso no mesmo aparelho** — tenta ler os arquivos privados
+   ou enviar um `Intent` forjado para o GymFiik.
+5. **Entrada abusiva** — textos colados gigantes ou com caracteres de
+   controle tentam quebrar a UI/banco.
+6. **Vazamento por mensagem de erro** — a UI expõe caminho de arquivo,
+   stack trace ou detalhe interno.
+
+Fora do escopo: aparelho com root, sistema operacional comprometido e
+captura de tela por outro app (o usuário pode querer compartilhar um
+treino; `FLAG_SECURE` não é aplicado).
+
+## Controles ativos
+
+### Superfície e permissões
+
+- Nenhuma `uses-permission` no manifesto. Câmera e galeria são acessadas
+  por `Intent` do sistema, sem permissão própria.
+- Apenas a `MainActivity` é `exported=true` (launcher). O `FileProvider`
+  é `exported=false` e expõe somente `cache/exercise_capture` e
+  `cache/backup_share`.
+- O filtro de compartilhamento aceita apenas
+  `application/octet-stream`; em tempo de execução, `MainActivity` ainda
+  exige exatamente esse MIME e um `content://` antes de aceitar o
+  arquivo. Um `Intent` explícito forjado é descartado.
+- Sem WebView e sem HTML: o Compose renderiza texto literal, então XSS
+  não tem superfície.
+
+### Dados em repouso
+
+- Banco Room, preferências e fotos ficam em armazenamento interno
+  privado, protegido pelo sandbox do Android e pela criptografia de
+  arquivos (FBE) do sistema.
+- `android:allowBackup="false"` + `data_extraction_rules.xml` impedem
+  cópia do banco/preferências/fotos para nuvem ou transferência entre
+  aparelhos pelo sistema. O caminho suportado é o backup `.gfk` cifrado.
+- O app não guarda senhas, tokens ou documentos. A única preferência
+  persistida é a cor de destaque.
+
+### Backup `.gfk`
+
+- AES-256-GCM (confidencialidade + autenticação) com salt e IV
+  aleatórios por arquivo.
+- Chave derivada da senha com PBKDF2-HMAC-SHA256 e 310.000 iterações.
+- A senha nunca é persistida. Cópias em `CharArray` são zeradas depois
+  do uso.
+- Novas senhas exigem de 8 a 128 caracteres. A importação aceita senhas
+  mais curtas para não quebrar backups de versões antigas; o teto de 128
+  continua valendo.
+- A leitura do arquivo importado tem teto de **32 MiB**
+  (`readAtMost`), então um compartilhamento malicioso não força o app a
+  alocar memória sem limite.
+- GCM rejeita senha errada e qualquer adulteração do arquivo.
+- Erros de exportação/importação mostram mensagens genéricas na UI; a
+  causa fica apenas no Logcat.
+
+### Entrada e persistência
+
+- Room usa consultas com parâmetros vinculados; não há `rawQuery` ou
+  `execSQL` fora do seed, que também usa `?`.
+- Nomes e rótulos (exercício, ficha, grupo muscular, equipamento) têm
+  limite de 120 caracteres; observações, 1.000.
+- Caracteres de controle (NUL, escape, bell) e controles de direção
+  bidi são rejeitados; quebras de linha/tab são aceitas apenas em
+  observações.
+- As regras são aplicadas nos formulários e revalidadas nos repositórios
+  (`ExerciseRepository`, `WorkoutRepository` e
+  `BodyMetricsRepository`) antes de qualquer escrita.
+- O seed do catálogo é testado para caber nos mesmos limites.
+
+### Erros e privacidade
+
+- A UI recebe mensagens de validação em português ou mensagens genéricas
+  de falha ("Não foi possível ler o arquivo."), nunca stack trace ou
+  caminho interno.
+- O Logcat registra apenas a exceção técnica, sem conteúdo de treino,
+  medidas ou senha.
+
+## Itens exclusivos de backend
+
+Os requisitos abaixo não têm onde ser aplicados enquanto o produto não
+tiver servidor. Eles permanecem no roadmap de segurança:
+
+| Requisito | Por que não se aplica hoje |
+| --- | --- |
+| Hash de senha (Argon2id/bcrypt) | Não existem contas nem senhas armazenadas; a senha do backup só deriva chave e não é salva. |
+| MFA/TOTP | Não há login. |
+| JWT de 15 min + refresh | Não há sessão, API ou emissor de token. |
+| RBAC | Não há usuários, papéis ou recursos remotos. |
+| HTTPS/TLS 1.2/1.3 | Não há tráfego de rede. A base já bloqueia HTTP em claro e confia apenas nas âncoras do sistema. |
+| Rate limiting | Não há endpoint. O equivalente local é o teto de importação e o limite de senha. |
+| CORS estrito | Não há navegador nem API HTTP. |
+| Mascaramento de documentos/cartões | O app não coleta CPF, cartão ou documento. |
+
+## Riscos residuais
+
+- **Banco não cifrado com SQLCipher.** A proteção é o sandbox + FBE. Em
+  aparelho desbloqueado, com root ou em extração forense, o banco pode
+  ser lido. Se esse cenário entrar no modelo de ameaça, adicionar
+  SQLCipher exige dependência nativa, migração de banco e testes de
+  restore.
+- **Força da senha do backup.** O arquivo pode sofrer brute force
+  offline; PBKDF2 com 310k iterações encarece o ataque, mas uma senha
+  fraca continua fraca.
+- **Senha do backup em memória.** As cópias em `CharArray` são zeradas
+  após o uso, mas o campo de texto do Compose mantém a senha como
+  `String` (imutável) enquanto a tela estiver aberta; não há como zerar
+  uma `String` na JVM.
+- **Captura de tela / apps recentes.** Não há `FLAG_SECURE`; um app com
+  acesso a acessibilidade ou captura de tela pode registrar a UI.
+- **Aparelho comprometido.** Root, depuração USB habilitada ou malware
+  com privilégios de sistema ficam fora do controle do app.
+
+## Quando houver uma API
+
+Checklist mínimo antes de integrar o app a um servidor:
+
+- [ ] TLS 1.2+ obrigatório, HSTS e certificados válidos; nunca HTTP em
+  claro. Manter `networkSecurityConfig` sem exceções de domínio.
+- [ ] Senhas de conta com Argon2id (ou bcrypt com custo adequado), salt
+  único e pepper gerenciado no servidor.
+- [ ] MFA/TOTP com códigos de recuperação de uso único.
+- [ ] Access token JWT de 15 minutos + refresh token rotativo, revogável
+  e armazenado no Android Keystore.
+- [ ] RBAC no servidor, negado por padrão; o cliente nunca é fonte de
+  autorização.
+- [ ] Rate limiting por IP/usuário nas rotas de login, MFA e refresh.
+- [ ] CORS restrito às origens oficiais (se houver web) e validação de
+  `Origin`.
+- [ ] Erros de API genéricos para o cliente, com correlation id apenas
+  no log do servidor.
+- [ ] Prepared statements/ORM no servidor e validação de entrada nos
+  dois lados.
+- [ ] Revisão de privacidade para dados de saúde (medidas corporais) e
+  política de retenção/exportação.
+
+## Verificação
+
+```bash
+./gradlew testDebugUnitTest assembleDebug --offline
+```
+
+Os testes cobrem limites e sanitização de texto, conformidade do seed
+com os limites, política de senha do backup, leitura limitada do
+documento importado e criptografia do backup (senha errada, adulteração
+e cabeçalho inválido).

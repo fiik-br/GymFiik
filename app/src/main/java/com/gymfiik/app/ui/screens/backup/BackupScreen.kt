@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.data.backup.BackupIntake
+import com.gymfiik.app.data.backup.BackupPasswordPolicy
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
@@ -135,6 +136,9 @@ fun BackupScreen(
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        supportingText = {
+                            Text("Mínimo de ${BackupPasswordPolicy.MIN_LENGTH} caracteres.")
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(

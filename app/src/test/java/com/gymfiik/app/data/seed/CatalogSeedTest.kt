@@ -1,5 +1,8 @@
 package com.gymfiik.app.data.seed
 
+import com.gymfiik.app.domain.model.validateExerciseInput
+import com.gymfiik.app.domain.model.validateNotes
+import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
 import java.text.Normalizer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -76,6 +79,36 @@ class CatalogSeedTest {
             .filterValues { it.size > 1 }
             .keys
         assertEquals(emptySet<String>(), duplicados)
+    }
+
+    @Test
+    fun `textos do seed respeitam os limites de entrada`() {
+        SEED_EXERCISES.forEach { exercise ->
+            val result = validateExerciseInput(
+                exercise.name,
+                exercise.notes,
+                exercise.muscleGroup,
+                exercise.equipment,
+            )
+            assertTrue(
+                "\"${exercise.name}\": ${result.message}",
+                result.valid,
+            )
+        }
+        SEED_TEMPLATES.forEach { template ->
+            val result = validateWorkoutTemplateInput(template.name, template.notes)
+            assertTrue(
+                "\"${template.name}\": ${result.message}",
+                result.valid,
+            )
+            template.lines.forEach { line ->
+                val notes = validateNotes(line.notes, "Observações do exercício")
+                assertTrue(
+                    "\"${template.name}\" / \"${line.exerciseName}\": ${notes.message}",
+                    notes.valid,
+                )
+            }
+        }
     }
 
     // ---------------------------------------------------------------- ficha

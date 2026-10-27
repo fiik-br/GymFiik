@@ -16,7 +16,9 @@ import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
+import com.gymfiik.app.domain.model.validateNotes
 import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
+import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -144,17 +146,18 @@ class WorkoutRepository(
      * new template id. Exercise order is normalized to `0..n-1`
      * (unique and stable).
      *
-     * @throws IllegalArgumentException when the name is blank or the
-     * list is empty (spec: "nome obrigatório", "pelo menos 1
-     * exercício").
+     * @throws IllegalArgumentException when the name is blank, a text
+     * exceeds the limits, or the list is empty (spec: "nome
+     * obrigatório", "pelo menos 1 exercício").
      */
     suspend fun createTemplate(
         template: WorkoutTemplate,
         exercises: List<WorkoutTemplateExercise>
     ): Long {
-        require(template.name.isNotBlank()) { "Nome da ficha é obrigatório" }
+        val validation = validateWorkoutTemplateInput(template.name, template.notes)
+        require(validation.valid) { validation.message ?: "Ficha inválida" }
         require(exercises.isNotEmpty()) { "A ficha precisa de pelo menos um exercício" }
-        exercises.forEach { requireValidTargets(it) }
+        exercises.forEach { requireValidTemplateExercise(it) }
 
         val now = System.currentTimeMillis()
         return database.withTransaction {
@@ -177,11 +180,12 @@ class WorkoutRepository(
      * possible through the dedicated [archiveTemplate]/
      * [reactivateTemplate] flows.
      *
-     * @throws IllegalArgumentException when the name is blank or the
-     * ficha does not exist.
+     * @throws IllegalArgumentException when the name is blank, a text
+     * exceeds the limits, or the ficha does not exist.
      */
     suspend fun updateTemplate(template: WorkoutTemplate) {
-        require(template.name.isNotBlank()) { "Nome da ficha é obrigatório" }
+        val validation = validateWorkoutTemplateInput(template.name, template.notes)
+        require(validation.valid) { validation.message ?: "Ficha inválida" }
         require(template.id != 0L) { "Ficha sem id não pode ser atualizada" }
         val existing = requireNotNull(templateDao.getTemplateById(template.id)) {
             "Ficha ${template.id} não encontrada"
@@ -222,8 +226,8 @@ class WorkoutRepository(
      * ids are regenerated (nothing references template exercise rows,
      * so reinserting is history-safe).
      *
-     * @throws IllegalArgumentException when the list is empty or the
-     * ficha does not exist.
+     * @throws IllegalArgumentException when the list is empty, a line
+     * is invalid, or the ficha does not exist.
      */
     suspend fun replaceTemplateExercises(
         templateId: Long,
@@ -231,7 +235,7 @@ class WorkoutRepository(
     ) {
         require(templateId != 0L) { "Ficha inválida" }
         require(exercises.isNotEmpty()) { "A ficha precisa de pelo menos um exercício" }
-        exercises.forEach { requireValidTargets(it) }
+        exercises.forEach { requireValidTemplateExercise(it) }
 
         database.withTransaction {
             requireNotNull(templateDao.getTemplateById(templateId)) {
@@ -270,7 +274,8 @@ class WorkoutRepository(
      * own copies, so history is untouched.
      *
      * @throws IllegalArgumentException when the line does not belong
-     * to the given ficha or the targets are invalid.
+     * to the given ficha, the targets are invalid or the notes exceed
+     * the text limits.
      */
     suspend fun updateTemplateExercise(
         templateId: Long,
@@ -278,7 +283,7 @@ class WorkoutRepository(
     ) {
         require(templateId != 0L) { "Ficha inválida" }
         require(templateExercise.id != 0L) { "Exercício da ficha sem id não pode ser atualizado" }
-        requireValidTargets(templateExercise)
+        requireValidTemplateExercise(templateExercise)
 
         database.withTransaction {
             val existing = templateDao
@@ -339,15 +344,20 @@ class WorkoutRepository(
         )
     }
 
-    /** Re-checks the target rules before persisting a line (last line of defense). */
-    private fun requireValidTargets(line: WorkoutTemplateExercise) {
-        val validation = validateTemplateExerciseTargets(
+    /**
+     * Re-checks the target rules and the notes limits before persisting
+     * a line (last line of defense).
+     */
+    private fun requireValidTemplateExercise(line: WorkoutTemplateExercise) {
+        val targets = validateTemplateExerciseTargets(
             line.targetSets,
             line.targetRepsMin,
             line.targetRepsMax,
             line.restSeconds
         )
-        require(validation.valid) { validation.message ?: "Alvo inválido" }
+        require(targets.valid) { targets.message ?: "Alvo inválido" }
+        val notes = validateNotes(line.notes, "Observações do exercício")
+        require(notes.valid) { notes.message ?: "Observações inválidas" }
     }
 
     private suspend fun insertOrderedExercises(
@@ -453,9 +463,12 @@ class WorkoutRepository(
      * pre-populated exercises.
      *
      * @throws IllegalArgumentException when the ficha does not exist,
-     * is archived, or has no exercises.
+     * is archived, has no exercises, or the notes exceed the limits.
      */
     suspend fun startSession(templateId: Long?, notes: String? = null): Long {
+        val notesValidation = validateNotes(notes, "Observações do treino")
+        require(notesValidation.valid) { notesValidation.message ?: "Observações inválidas" }
+
         val template = templateId?.let { id ->
             val found = requireNotNull(templateDao.getTemplateById(id)) {
                 "Ficha $id não encontrada"
@@ -494,8 +507,8 @@ class WorkoutRepository(
      * gap-free even after concurrent UI actions.
      *
      * @throws IllegalArgumentException when reps is not positive,
-     * weight is negative, or [rpe] is outside `1..10`
-     * (spec: "campos numéricos inválidos").
+     * weight is negative, [rpe] is outside `1..10` (spec: "campos
+     * numéricos inválidos") or the notes exceed the limits.
      */
     suspend fun logSet(
         sessionExerciseId: Long,
@@ -507,6 +520,8 @@ class WorkoutRepository(
         require(reps > 0) { "Repetições devem ser maiores que zero" }
         require(weightKg >= 0.0) { "Carga não pode ser negativa" }
         rpe?.let { require(it in 1.0..10.0) { "RPE deve estar entre 1 e 10" } }
+        val notesValidation = validateNotes(notes, "Observações da série")
+        require(notesValidation.valid) { notesValidation.message ?: "Observações inválidas" }
 
         return database.withTransaction {
             val setNumber = sessionDao
@@ -541,9 +556,13 @@ class WorkoutRepository(
      * provided it replaces the session notes, otherwise the existing
      * notes are kept.
      *
-     * @throws IllegalArgumentException when the session does not exist.
+     * @throws IllegalArgumentException when the session does not exist
+     * or the notes exceed the limits.
      */
     suspend fun finishSession(sessionId: Long, notes: String? = null) {
+        val notesValidation = validateNotes(notes, "Observações do treino")
+        require(notesValidation.valid) { notesValidation.message ?: "Observações inválidas" }
+
         val existing = requireNotNull(sessionDao.getSessionById(sessionId)) {
             "Sessão $sessionId não encontrada"
         }

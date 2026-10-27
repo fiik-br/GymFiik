@@ -36,10 +36,17 @@ class MainActivity : ComponentActivity() {
 
     /** A `.gfk` shared by another app lands directly on the backup screen. */
     private fun handleSharedBackup(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND) {
-            @Suppress("DEPRECATION")
-            val stream: Uri? = intent.getParcelableExtra(Intent.EXTRA_STREAM)
-            if (stream != null) BackupIntake.pendingUri = stream
-        }
+        if (intent?.action != Intent.ACTION_SEND) return
+        // The manifest filter is not enough: an explicit intent can set
+        // any type/scheme. Only the exact backup type and a content://
+        // stream are accepted; the file header/password are checked later.
+        if (intent.type != BACKUP_MIME_TYPE) return
+        @Suppress("DEPRECATION")
+        val stream: Uri? = intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        if (stream?.scheme == "content") BackupIntake.pendingUri = stream
+    }
+
+    private companion object {
+        const val BACKUP_MIME_TYPE = "application/octet-stream"
     }
 }

@@ -3,6 +3,7 @@ package com.gymfiik.app.repository
 import com.gymfiik.app.data.local.dao.BodyMetricDao
 import com.gymfiik.app.data.local.entities.BodyMetricEntryEntity
 import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.domain.model.TextLimits
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +55,23 @@ class BodyMetricsValidationTest {
 
         assertTrue(result.valid)
         assertNull(result.message)
+    }
+
+    @Test
+    fun notesOverTheTextLimitAreRejected() {
+        val result = validateBodyMetricEntry(
+            BodyMetricEntry(
+                date = date,
+                weightKg = 82.5,
+                notes = "a".repeat(TextLimits.NOTES + 1),
+            )
+        )
+
+        assertFalse(result.valid)
+        assertEquals(
+            "Observações do registro: máximo de ${TextLimits.NOTES} caracteres",
+            result.message,
+        )
     }
 
     @Test

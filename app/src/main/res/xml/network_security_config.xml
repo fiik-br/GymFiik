@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O app é 100% offline e não declara INTERNET. Se um dia falar com
+     uma API, esta base-config garante TLS (sem HTTP em claro) e âncoras
+     do sistema. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
