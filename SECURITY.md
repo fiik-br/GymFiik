@@ -134,7 +134,9 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
 - A leitura do arquivo importado tem teto de **32 MiB**
   (`readAtMost`), então um compartilhamento malicioso não força o app a
   alocar memória sem limite.
-- GCM rejeita senha errada e qualquer adulteração do arquivo.
+- GCM rejeita senha errada e qualquer adulteração do arquivo. A suíte
+  cobre senha errada, payload adulterado e cabeçalho inválido, tanto no
+  nível do documento quanto no fluxo completo de restauração.
 - A cópia temporária usada no compartilhamento fica em
   `cache/backup_share` e é apagada quando tem mais de 1 hora, na
   inicialização e antes de cada exportação. O arquivo salvo pelo
@@ -267,6 +269,8 @@ unitários do bloqueio cobrem o timeout de 1 minuto, a rotação de tela e
 o cancelamento da autenticação. Os testes de `BackupShareStore` cobrem a
 poda por idade e a sanitização do nome, e o teste instrumentado do
 `FileProvider` confirma que banco, preferências e fotos permanentes não
-são expostos. O build release passa por
+são expostos. O fluxo instrumentado de backup verifica senha errada,
+payload adulterado, cabeçalho inválido e a restauração completa — linhas,
+foto e accent — sobre um Room real. O build release passa por
 `lintVitalRelease`, R8 e `shrinkResources`; as mensagens de log do app
 não aparecem no DEX final.
