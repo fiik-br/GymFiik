@@ -269,8 +269,17 @@ Checklist mínimo antes de integrar o app a um servidor:
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
 ./gradlew assembleRelease
-./gradlew connectedDebugAndroidTest   # precisa de um emulador/aparelho
+./gradlew connectedReleaseTestAndroidTest   # R8, precisa de emulador/aparelho
 ```
+
+O build type `releaseTest` existe só para instrumentação: reaplica o R8
+e o `shrinkResources` do release, assina com a chave de debug e desliga
+a ofuscação para que o APK de teste continue enxergando as classes do
+app. As regras de keep do contrato de teste ficam em
+`app/proguard-test-rules.pro`; o `release` de produção continua sem
+assinatura e com ofuscação. Assim, o fluxo de exportar/restaurar um
+`.gfk` é exercitado de ponta a ponta no DEX minificado pelo R8, embora
+não no artefato exato de distribuição.
 
 Os testes cobrem limites e sanitização de texto, conformidade do seed
 com os limites, política de senha do backup, leitura limitada do
@@ -289,6 +298,7 @@ poda por idade e a sanitização do nome, e o teste instrumentado do
 `FileProvider` confirma que banco, preferências e fotos permanentes não
 são expostos. O fluxo instrumentado de backup verifica senha errada,
 payload adulterado, cabeçalho inválido e a restauração completa — linhas,
-foto e accent — sobre um Room real. O build release passa por
+foto e accent — sobre um Room real. Esse fluxo roda no build
+`releaseTest`, minificado pelo R8. O build release passa por
 `lintVitalRelease`, R8 e `shrinkResources`; as mensagens de log do app
 não aparecem no DEX final.

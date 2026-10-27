@@ -30,11 +30,45 @@ android {
                 "proguard-rules.pro",
             )
         }
+
+        // Instrumented coverage for the same R8 shrinking/optimization
+        // pipeline as release. Obfuscation stays off here only because the
+        // test APK references app classes by their original names; the
+        // production release still obfuscates. The debug signing config is
+        // scoped to this test-only type, so `release` keeps its unsigned
+        // production artifact.
+        create("releaseTest") {
+            initWith(getByName("release"))
+            proguardFiles("proguard-test-rules.pro")
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
+
+    testBuildType = "releaseTest"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+}
+
+// `testBuildType` seleciona o build type dos testes instrumentados, mas os
+// testes unitários continuam no debug (sem R8, ciclo mais rápido).
+// O APK de instrumentação é minificado junto com o build testado; as
+// mesmas regras de teste são aplicadas a ele para que o R8 conheça as
+// anotações opcionais do androidx.test e preserve os nomes das classes.
+androidComponents {
+    beforeVariants(selector().withBuildType("debug")) { variant ->
+        (variant as com.android.build.api.variant.HasUnitTestBuilder).enableUnitTest = true
+    }
+    beforeVariants(selector().withBuildType("releaseTest")) { variant ->
+        (variant as com.android.build.api.variant.HasUnitTestBuilder).enableUnitTest = false
+    }
+
+    onVariants(selector().withBuildType("releaseTest")) { variant ->
+        variant.androidTest?.proguardFiles?.add(
+            layout.projectDirectory.file("proguard-test-rules.pro")
+        )
     }
 }
 
