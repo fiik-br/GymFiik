@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.room.Room
 import com.gymfiik.app.data.backup.BackupManager
 import com.gymfiik.app.data.local.AppDatabase
+import com.gymfiik.app.data.local.DatabaseEncryption
+import com.gymfiik.app.data.local.DatabaseKeyStore
 import com.gymfiik.app.data.seed.CATALOG_EXPANSION_MIGRATION
 import com.gymfiik.app.data.seed.CATALOG_SEED_MIGRATION
 import com.gymfiik.app.data.seed.CatalogSeedCallback
@@ -13,6 +15,7 @@ import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.WorkoutRepository
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 class GymFiikApplication : Application() {
     lateinit var container: AppContainer
@@ -33,7 +36,18 @@ class GymFiikApplication : Application() {
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
+    private val databaseKeyStore: DatabaseKeyStore by lazy {
+        DatabaseKeyStore(appContext)
+    }
+
     val database: AppDatabase by lazy {
+        // SQLCipher needs its JNI library before the first database call.
+        DatabaseEncryption.loadLibrary()
+        val passphrase = databaseKeyStore.passphrase()
+        // Upgrade path: an existing plaintext `gymfiik.db` is converted to
+        // SQLCipher before Room opens it. Fresh installs skip this.
+        DatabaseEncryption.migrateIfNeeded(appContext, DATABASE_NAME, passphrase)
+
         Room.databaseBuilder(appContext, AppDatabase::class.java, DATABASE_NAME)
             // Exercises e fichas iniciais: banco novo nasce com o seed
             // (CatalogSeedCallback), banco existente recebe nas
@@ -41,6 +55,7 @@ class AppContainer(context: Context) {
             // Todas usam a mesma rotina idempotente.
             .addCallback(CatalogSeedCallback())
             .addMigrations(CATALOG_SEED_MIGRATION, CATALOG_EXPANSION_MIGRATION)
+            .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()
     }
 

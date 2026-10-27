@@ -68,11 +68,25 @@ treino; `FLAG_SECURE` não é aplicado).
 - Banco Room, preferências e fotos ficam em armazenamento interno
   privado, protegido pelo sandbox do Android e pela criptografia de
   arquivos (FBE) do sistema.
+- **Banco Room cifrado com SQLCipher 4.19.1.** A passphrase tem 32 bytes
+  gerados por `SecureRandom` e não é persistida em claro: ela é
+  embrulhada com AES-256-GCM por uma chave não exportável do Android
+  Keystore (alias `gymfiik_db_wrap_v1`) e guardada como
+  `versão + IV + ciphertext` em Base64 nas preferências privadas
+  `gymfiik_security`. A chave bruta nunca sai do Keystore.
+- Instalações antigas com `gymfiik.db` em texto puro são migradas no
+  primeiro launch: o banco legado é anexado com `sqlcipher_export`, o
+  `user_version` é preservado, o resultado passa por `integrity_check`
+  e só então substitui o arquivo original. Uma migração interrompida
+  entre o `delete` e o `rename` é recuperada na inicialização seguinte.
+- Sem a chave do Keystore (por exemplo, dados do app apagados ou chave
+  invalidada), o banco cifrado não abre; o caminho de recuperação é o
+  backup `.gfk` cifrado com senha.
 - `android:allowBackup="false"` + `data_extraction_rules.xml` impedem
   cópia do banco/preferências/fotos para nuvem ou transferência entre
   aparelhos pelo sistema. O caminho suportado é o backup `.gfk` cifrado.
 - O app não guarda senhas, tokens ou documentos. A única preferência
-  persistida é a cor de destaque.
+  persistida fora do envelope do banco é a cor de destaque.
 
 ### Backup `.gfk`
 
@@ -131,11 +145,6 @@ tiver servidor. Eles permanecem no roadmap de segurança:
 
 ## Riscos residuais
 
-- **Banco não cifrado com SQLCipher.** A proteção é o sandbox + FBE. Em
-  aparelho desbloqueado, com root ou em extração forense, o banco pode
-  ser lido. Se esse cenário entrar no modelo de ameaça, adicionar
-  SQLCipher exige dependência nativa, migração de banco e testes de
-  restore.
 - **Força da senha do backup.** O arquivo pode sofrer brute force
   offline; PBKDF2 com 310k iterações encarece o ataque, mas uma senha
   fraca continua fraca.
@@ -146,7 +155,16 @@ tiver servidor. Eles permanecem no roadmap de segurança:
 - **Captura de tela / apps recentes.** Não há `FLAG_SECURE`; um app com
   acesso a acessibilidade ou captura de tela pode registrar a UI.
 - **Aparelho comprometido.** Root, depuração USB habilitada ou malware
-  com privilégios de sistema ficam fora do controle do app.
+  com privilégios de sistema ficam fora do controle do app. Com root e
+  o aparelho desbloqueado, o Keystore pode ser abusado pelo processo do
+  próprio app; a proteção deixa de ser garantida.
+
+## Riscos mitigados
+
+- **Banco Room em texto puro.** Mitigado com SQLCipher e passphrase
+  aleatória protegida pelo Android Keystore (ver
+  [Dados em repouso](#dados-em-repouso)). Restam apenas os cenários de
+  aparelho comprometido descritos acima.
 
 ## Quando houver uma API
 
@@ -174,10 +192,14 @@ Checklist mínimo antes de integrar o app a um servidor:
 ## Verificação
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug --offline
+./gradlew testDebugUnitTest assembleDebug
+./gradlew connectedDebugAndroidTest   # precisa de um emulador/aparelho
 ```
 
 Os testes cobrem limites e sanitização de texto, conformidade do seed
 com os limites, política de senha do backup, leitura limitada do
 documento importado e criptografia do backup (senha errada, adulteração
-e cabeçalho inválido).
+e cabeçalho inválido). Os testes instrumentados verificam o envelope do
+Android Keystore e a migração de um banco Room em texto puro para
+SQLCipher preservando dados e `user_version`, inclusive a recuperação de
+uma migração interrompida e a rejeição de passphrase errada.

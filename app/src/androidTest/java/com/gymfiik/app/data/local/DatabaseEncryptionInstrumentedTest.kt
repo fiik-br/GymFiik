@@ -1,0 +1,176 @@
+package com.gymfiik.app.data.local
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.gymfiik.app.data.local.entities.ExerciseEntity
+import com.gymfiik.app.data.local.entities.WorkoutTemplateEntity
+import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
+import kotlinx.coroutines.runBlocking
+import net.zetetic.database.sqlcipher.SQLiteDatabase
+import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.UUID
+
+/**
+ * End-to-end upgrade test: a database created before SQLCipher (plaintext
+ * SQLite) must be converted in place, keeping every row and the
+ * `user_version` Room relies on.
+ */
+@RunWith(AndroidJUnit4::class)
+class DatabaseEncryptionInstrumentedTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val databaseName = "migration_test_${UUID.randomUUID()}.db"
+    private val databaseFile: File get() = context.getDatabasePath(databaseName)
+    private val temporaryFile: File
+        get() = File(databaseFile.parentFile, databaseFile.name + ".encrypting")
+    private val passphrase = ByteArray(32) { (it + 1).toByte() }
+
+    @Before
+    fun cleanState() {
+        DatabaseEncryption.loadLibrary()
+        context.deleteDatabase(databaseName)
+        temporaryFile.delete()
+    }
+
+    @After
+    fun removeDatabase() {
+        context.deleteDatabase(databaseName)
+        temporaryFile.delete()
+    }
+
+    @Test
+    fun plaintextDatabaseIsMigratedPreservingDataAndVersion() {
+        runBlocking {
+            val plaintext =
+                Room.databaseBuilder(context, AppDatabase::class.java, databaseName).build()
+            val exerciseId = plaintext.exerciseDao().insert(
+                ExerciseEntity(
+                    name = "Supino reto",
+                    primaryMuscleGroup = "Peito",
+                    equipment = "Barra",
+                    notes = null,
+                    photoUri = null,
+                    active = true,
+                    createdAt = 1_700_000_000_000
+                )
+            )
+            val templateId = plaintext.workoutTemplateDao().insertTemplate(
+                WorkoutTemplateEntity(
+                    name = "Ficha A",
+                    notes = "Treino de força",
+                    active = true,
+                    createdAt = 1_700_000_000_000,
+                    updatedAt = 1_700_000_000_000
+                )
+            )
+            plaintext.workoutTemplateDao().insertTemplateExercise(
+                WorkoutTemplateExerciseEntity(
+                    templateId = templateId,
+                    exerciseId = exerciseId,
+                    orderIndex = 0,
+                    targetSets = 3,
+                    targetRepsMin = 8,
+                    targetRepsMax = 12,
+                    restSeconds = 90,
+                    notes = null
+                )
+            )
+            plaintext.close()
+
+            assertTrue(isPlaintextSqliteDatabase(databaseFile))
+
+            DatabaseEncryption.migrateIfNeeded(context, databaseName, passphrase)
+
+            assertTrue(databaseFile.isFile)
+            assertFalse(isPlaintextSqliteDatabase(databaseFile))
+            assertFalse(temporaryFile.exists())
+            assertFalse(File(databaseFile.path + "-wal").exists())
+            assertFalse(File(databaseFile.path + "-shm").exists())
+
+            val encrypted = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
+                .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                .build()
+            try {
+                val exercises = encrypted.exerciseDao().getAll()
+                assertEquals(1, exercises.size)
+                assertEquals("Supino reto", exercises.first().name)
+
+                val templates = encrypted.workoutTemplateDao().getAllTemplates()
+                assertEquals(1, templates.size)
+                assertEquals("Ficha A", templates.first().name)
+                assertEquals("Treino de força", templates.first().notes)
+
+                val lines = encrypted.workoutTemplateDao().getTemplateExercises(templateId)
+                assertEquals(1, lines.size)
+                assertEquals(exerciseId, lines.first().exerciseId)
+                assertEquals(3, lines.first().targetSets)
+            } finally {
+                encrypted.close()
+            }
+        }
+    }
+
+    @Test
+    fun wrongPassphraseCannotReadMigratedDatabase() {
+        runBlocking {
+            val plaintext =
+                Room.databaseBuilder(context, AppDatabase::class.java, databaseName).build()
+            plaintext.exerciseDao().insert(
+                ExerciseEntity(
+                    name = "Agachamento",
+                    primaryMuscleGroup = "Pernas",
+                    equipment = "Barra",
+                    notes = null,
+                    photoUri = null,
+                    active = true,
+                    createdAt = 1_700_000_000_000
+                )
+            )
+            plaintext.close()
+
+            DatabaseEncryption.migrateIfNeeded(context, databaseName, passphrase)
+
+            val wrongKey = ByteArray(32) { 42 }
+            assertThrows(Exception::class.java) {
+                val wrongDatabase = SQLiteDatabase.openDatabase(
+                    databaseFile.path,
+                    wrongKey,
+                    null as SQLiteDatabase.CursorFactory?,
+                    SQLiteDatabase.OPEN_READONLY,
+                    null
+                )
+                try {
+                    wrongDatabase.query("SELECT name FROM exercises").use { cursor ->
+                        cursor.moveToFirst()
+                    }
+                } finally {
+                    wrongDatabase.close()
+                }
+            }
+        }
+    }
+
+    @Test
+    fun interruptedMigrationIsRecoveredOnNextLaunch() {
+        // Simulates a crash after the plaintext file was deleted but before
+        // the verified encrypted file was renamed into place.
+        temporaryFile.parentFile?.mkdirs()
+        temporaryFile.writeBytes(ByteArray(64) { (it * 17 + 3).toByte() })
+
+        DatabaseEncryption.migrateIfNeeded(context, databaseName, passphrase)
+
+        assertTrue(databaseFile.isFile)
+        assertFalse(temporaryFile.exists())
+    }
+}
