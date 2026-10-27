@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.biometric.BiometricManager
@@ -35,6 +36,9 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Covers the whole Compose surface (including the lock screen) and
+        // keeps the recents thumbnail from exposing training/health data.
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         handleSharedBackup(intent)
 
         // Without a secure lock screen there is no credential to verify

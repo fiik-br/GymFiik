@@ -43,9 +43,8 @@ Cenários considerados:
 6. **Vazamento por mensagem de erro** — a UI expõe caminho de arquivo,
    stack trace ou detalhe interno.
 
-Fora do escopo: aparelho com root, sistema operacional comprometido e
-captura de tela por outro app (o usuário pode querer compartilhar um
-treino; `FLAG_SECURE` não é aplicado).
+Fora do escopo: aparelho com root e sistema operacional comprometido.
+Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
 
 ## Controles ativos
 
@@ -57,6 +56,9 @@ treino; `FLAG_SECURE` não é aplicado).
   `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` adicionada pelo AndroidX.
 - Câmera e galeria são acessadas por `Intent` do sistema, sem permissão
   própria.
+- A `MainActivity` aplica `FLAG_SECURE` antes de montar a UI. Capturas
+  de tela e gravações viram uma imagem bloqueada, e o snapshot do app no
+  seletor de recentes também deixa de mostrar treinos, medidas ou fotos.
 - Apenas a `MainActivity` é `exported=true` (launcher). O `FileProvider`
   é `exported=false` e expõe somente `cache/exercise_capture` e
   `cache/backup_share`.
@@ -176,8 +178,6 @@ tiver servidor. Eles permanecem no roadmap de segurança:
   após o uso, mas o campo de texto do Compose mantém a senha como
   `String` (imutável) enquanto a tela estiver aberta; não há como zerar
   uma `String` na JVM.
-- **Captura de tela / apps recentes.** Não há `FLAG_SECURE`; um app com
-  acesso a acessibilidade ou captura de tela pode registrar a UI.
 - **Aparelho sem credencial segura.** Sem PIN, padrão ou senha, o
   bloqueio do app não pode ser ativado e o conteúdo volta a depender
   apenas de sandbox + FBE. Um leitor biométrico comprometido no nível
