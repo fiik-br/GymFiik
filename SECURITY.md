@@ -150,8 +150,24 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
 - A UI recebe mensagens de validação em português ou mensagens genéricas
   de falha ("Não foi possível ler o arquivo."), nunca stack trace ou
   caminho interno.
-- O Logcat registra apenas a exceção técnica, sem conteúdo de treino,
-  medidas ou senha.
+- Em builds debug, o Logcat registra apenas a exceção técnica, sem
+  conteúdo de treino, medidas ou senha.
+- O build release liga R8 (`isMinifyEnabled`) e `shrinkResources`, com
+  `assumenosideeffects` removendo todas as chamadas de
+  `android.util.Log` do app: em produção nem a exceção técnica vai para
+  o Logcat. O mapeamento de ofuscação fica apenas em
+  `build/outputs/mapping` e não é versionado.
+
+### Build de produção
+
+- R8 com `proguard-android-optimize.txt` remove código e recursos não
+  usados, ofusca símbolos e reduz o APK (no build de referência, de
+  28 MB para 9,8 MB).
+- As regras de keep de Room, SQLCipher e AndroidX vêm das consumer rules
+  das próprias bibliotecas; `app/proguard-rules.pro` só acrescenta a
+  remoção de logs.
+- Ofuscação **não** é fronteira de segurança: ela encarece engenharia
+  reversa, mas não substitui criptografia, Keystore ou bloqueio do app.
 
 ## Itens exclusivos de backend
 
@@ -221,6 +237,7 @@ Checklist mínimo antes de integrar o app a um servidor:
 
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
+./gradlew assembleRelease
 ./gradlew connectedDebugAndroidTest   # precisa de um emulador/aparelho
 ```
 
@@ -232,4 +249,6 @@ Android Keystore e a migração de um banco Room em texto puro para
 SQLCipher preservando dados e `user_version`, inclusive a recuperação de
 uma migração interrompida e a rejeição de passphrase errada. Os testes
 unitários do bloqueio cobrem o timeout de 1 minuto, a rotação de tela e
-o cancelamento da autenticação.
+o cancelamento da autenticação. O build release passa por
+`lintVitalRelease`, R8 e `shrinkResources`; as mensagens de log do app
+não aparecem no DEX final.
