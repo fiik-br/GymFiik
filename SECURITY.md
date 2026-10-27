@@ -51,8 +51,12 @@ treino; `FLAG_SECURE` não é aplicado).
 
 ### Superfície e permissões
 
-- Nenhuma `uses-permission` no manifesto. Câmera e galeria são acessadas
-  por `Intent` do sistema, sem permissão própria.
+- Não há `INTERNET` nem biblioteca de rede. As únicas permissões são
+  `USE_BIOMETRIC` e `USE_FINGERPRINT`, declaradas pela biblioteca
+  AndroidX do `BiometricPrompt`, e a permissão interna
+  `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` adicionada pelo AndroidX.
+- Câmera e galeria são acessadas por `Intent` do sistema, sem permissão
+  própria.
 - Apenas a `MainActivity` é `exported=true` (launcher). O `FileProvider`
   é `exported=false` e expõe somente `cache/exercise_capture` e
   `cache/backup_share`.
@@ -87,6 +91,26 @@ treino; `FLAG_SECURE` não é aplicado).
   aparelhos pelo sistema. O caminho suportado é o backup `.gfk` cifrado.
 - O app não guarda senhas, tokens ou documentos. A única preferência
   persistida fora do envelope do banco é a cor de destaque.
+
+### Bloqueio do app
+
+- Quando o aparelho tem uma credencial segura cadastrada
+  (`KeyguardManager.isDeviceSecure`), o GymFiik abre bloqueado: o
+  conteúdo só é composto depois da autenticação.
+- O desbloqueio usa `BiometricPrompt` com `BIOMETRIC_STRONG` e permite
+  a credencial do dispositivo (PIN, padrão ou senha) como alternativa.
+  Em Android 10 e anteriores, o mesmo fluxo é obtido com
+  `setDeviceCredentialAllowed(true)`, porque a combinação nativa só
+  existe a partir do Android 11.
+- Ícone, título e botão de nova tentativa ficam na tela de bloqueio;
+  cancelar ou errar a autenticação mantém o app bloqueado. A tela
+  também ignora o botão Voltar.
+- O app se re-bloqueia após **1 minuto** em segundo plano, medido por
+  um relógio monotônico (`System.nanoTime`), não pelo relógio do
+  sistema — mudar a hora do aparelho não encurta o bloqueio.
+- Sem credencial segura no aparelho não há o que verificar: o app não
+  se bloqueia, e a proteção volta a ser apenas sandbox + FBE (ver
+  riscos residuais).
 
 ### Backup `.gfk`
 
@@ -154,6 +178,10 @@ tiver servidor. Eles permanecem no roadmap de segurança:
   uma `String` na JVM.
 - **Captura de tela / apps recentes.** Não há `FLAG_SECURE`; um app com
   acesso a acessibilidade ou captura de tela pode registrar a UI.
+- **Aparelho sem credencial segura.** Sem PIN, padrão ou senha, o
+  bloqueio do app não pode ser ativado e o conteúdo volta a depender
+  apenas de sandbox + FBE. Um leitor biométrico comprometido no nível
+  do sistema também fica fora do controle do app.
 - **Aparelho comprometido.** Root, depuração USB habilitada ou malware
   com privilégios de sistema ficam fora do controle do app. Com root e
   o aparelho desbloqueado, o Keystore pode ser abusado pelo processo do
@@ -202,4 +230,6 @@ documento importado e criptografia do backup (senha errada, adulteração
 e cabeçalho inválido). Os testes instrumentados verificam o envelope do
 Android Keystore e a migração de um banco Room em texto puro para
 SQLCipher preservando dados e `user_version`, inclusive a recuperação de
-uma migração interrompida e a rejeição de passphrase errada.
+uma migração interrompida e a rejeição de passphrase errada. Os testes
+unitários do bloqueio cobrem o timeout de 1 minuto, a rotação de tela e
+o cancelamento da autenticação.
