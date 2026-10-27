@@ -92,6 +92,10 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
   `user_version` é preservado, o resultado passa por `integrity_check`
   e só então substitui o arquivo original. Uma migração interrompida
   entre o `delete` e o `rename` é recuperada na inicialização seguinte.
+  Depois do sucesso, o arquivo plaintext e os sidecars `-wal`, `-shm` e
+  `-journal` são apagados, assim como o temporário `.encrypting` e os
+  sidecars dele. A mesma limpeza roda em launches seguintes para
+  remover restos deixados por um crash.
 - Sem a chave do Keystore (por exemplo, chave invalidada, restauração
   parcial dos dados ou troca do bloqueio do aparelho), o banco cifrado
   não abre. O app **não apaga nada**: mostra uma tela de recuperação com
@@ -276,7 +280,9 @@ Android Keystore e a migração de um banco Room em texto puro para
 SQLCipher preservando dados e `user_version`, inclusive a recuperação de
 uma migração interrompida e a rejeição de passphrase errada. Também
 cobrem o envelope corrompido (erro tipado sem apagar o valor salvo), a
-rotação de chave e o arquivamento do banco ilegível com os sidecars. Os testes
+rotação de chave e o arquivamento do banco ilegível com os sidecars. A
+migração também é testada com uma linha que existe apenas no `-wal` do
+banco plaintext: o dado é importado e o sidecar é removido. Os testes
 unitários do bloqueio cobrem o timeout de 1 minuto, a rotação de tela e
 o cancelamento da autenticação. Os testes de `BackupShareStore` cobrem a
 poda por idade e a sanitização do nome, e o teste instrumentado do

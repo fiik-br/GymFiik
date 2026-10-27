@@ -97,8 +97,10 @@ class DatabaseEncryptionInstrumentedTest {
             assertTrue(databaseFile.isFile)
             assertFalse(isPlaintextSqliteDatabase(databaseFile))
             assertFalse(temporaryFile.exists())
-            assertFalse(File(databaseFile.path + "-wal").exists())
-            assertFalse(File(databaseFile.path + "-shm").exists())
+            SIDECAR_SUFFIXES.forEach { suffix ->
+                assertFalse(File(databaseFile.path + suffix).exists())
+                assertFalse(File(temporaryFile.path + suffix).exists())
+            }
 
             val encrypted = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
@@ -212,5 +214,90 @@ class DatabaseEncryptionInstrumentedTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun leftoverTemporarySidecarsAreRemovedWhenDatabaseIsAlreadyEncrypted() {
+        runBlocking {
+            Room.databaseBuilder(context, AppDatabase::class.java, databaseName).build().close()
+        }
+        DatabaseEncryption.migrateIfNeeded(context, databaseName, passphrase)
+
+        // Simulates a crash after the verified file was renamed but before
+        // the temporary sidecars were deleted.
+        SIDECAR_SUFFIXES.forEach { suffix ->
+            File(temporaryFile.path + suffix).writeText("stale-$suffix")
+        }
+
+        DatabaseEncryption.migrateIfNeeded(context, databaseName, passphrase)
+
+        assertFalse(temporaryFile.exists())
+        SIDECAR_SUFFIXES.forEach { suffix ->
+            assertFalse(File(temporaryFile.path + suffix).exists())
+        }
+    }
+
+    @Test
+    fun migrationReadsRowsFromPlaintextWalAndDeletesTheSidecar() {
+        runBlocking {
+            val plaintext = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
+                .build()
+            plaintext.exerciseDao().insert(
+                ExerciseEntity(
+                    name = "Antes do WAL",
+                    primaryMuscleGroup = null,
+                    equipment = null,
+                    notes = null,
+                    photoUri = null,
+                    active = true,
+                    createdAt = 1_700_000_000_000
+                )
+            )
+            plaintext.close()
+        }
+
+        // Writes a row that stays only in the plaintext -wal file, then
+        // copies main+wal before closing (close would checkpoint/remove it).
+        val raw = android.database.sqlite.SQLiteDatabase.openDatabase(
+            databaseFile.path,
+            null,
+            android.database.sqlite.SQLiteDatabase.OPEN_READWRITE,
+        )
+        raw.rawQuery("PRAGMA journal_mode=WAL", null).use { it.moveToFirst() }
+        raw.rawQuery("PRAGMA wal_autocheckpoint=0", null).use { it.moveToFirst() }
+        raw.execSQL(
+            "INSERT INTO exercises " +
+                "(name, primaryMuscleGroup, equipment, notes, photoUri, active, createdAt) " +
+                "VALUES ('Somente no WAL', NULL, NULL, NULL, NULL, 1, 42)"
+        )
+        val walFile = File(databaseFile.path + "-wal")
+        assertTrue("o SQLite deveria manter o WAL até o checkpoint", walFile.isFile)
+        val mainCopy = databaseFile.readBytes()
+        val walCopy = walFile.readBytes()
+        raw.close()
+        databaseFile.writeBytes(mainCopy)
+        File(databaseFile.path + "-wal").writeBytes(walCopy)
+        File(databaseFile.path + "-shm").delete()
+
+        DatabaseEncryption.migrateIfNeeded(context, databaseName, passphrase)
+
+        val encrypted = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
+            .openHelperFactory(SupportOpenHelperFactory(passphrase))
+            .build()
+        try {
+            runBlocking {
+                val names = encrypted.exerciseDao().getAll().map { it.name }
+                assertEquals(listOf("Antes do WAL", "Somente no WAL"), names)
+            }
+        } finally {
+            encrypted.close()
+        }
+        assertFalse(File(databaseFile.path + "-wal").exists())
+        assertFalse(File(databaseFile.path + "-shm").exists())
+        assertFalse(File(databaseFile.path + "-journal").exists())
+    }
+
+    private companion object {
+        val SIDECAR_SUFFIXES = listOf("-wal", "-shm", "-journal")
     }
 }

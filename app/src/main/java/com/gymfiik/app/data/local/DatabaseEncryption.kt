@@ -39,6 +39,12 @@ internal fun isPlaintextSqliteDatabase(file: File): Boolean {
  * with `sqlcipher_export`. The encrypted file is verified with
  * `integrity_check` before it replaces the plaintext one, and a crash
  * between the delete and the rename is recovered on the next launch.
+ *
+ * After a successful migration the plaintext main file and every SQLite
+ * sidecar (`-wal`, `-shm`, `-journal`) are deleted; the temporary
+ * `.encrypting` file and its sidecars are removed as well. The same
+ * cleanup runs on later launches when an already-encrypted database is
+ * found, so leftovers from a crash cannot keep plaintext bytes around.
  */
 object DatabaseEncryption {
 
@@ -66,7 +72,9 @@ object DatabaseEncryption {
         recoverInterruptedMigration(databaseFile, encryptedTemp)
 
         if (!isPlaintextSqliteDatabase(databaseFile)) {
-            encryptedTemp.delete()
+            // Also removes `-wal`/`-shm`/`-journal` left next to a
+            // temporary file by a crash after the rename.
+            deleteDatabaseFiles(encryptedTemp)
             return
         }
 
