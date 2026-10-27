@@ -192,6 +192,24 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
 - Ofuscação **não** é fronteira de segurança: ela encarece engenharia
   reversa, mas não substitui criptografia, Keystore ou bloqueio do app.
 
+### Dependências de build
+
+- `gradle/verification-metadata.xml` fixa o SHA-256 de cada artefato
+  resolvido pelo build (plug-ins, bibliotecas, processadores KSP e
+  ferramentas de lint), inclusive `.pom`/`.module`. O Gradle falha se um
+  artefato não corresponder ou se uma dependência nova não estiver
+  registrada.
+- A verificação é habilitada automaticamente pela presença do arquivo.
+  Ao atualizar uma dependência, regenere os checksums e revise o diff:
+  ```bash
+  ./gradlew --write-verification-metadata sha256 \
+    testDebugUnitTest assembleDebug assembleRelease \
+    assembleReleaseTestAndroidTest :app:lint
+  ```
+- `./gradlew :app:lint` roda o Android Lint em todos os variants. O
+  build falha em erros de lint; os avisos ficam em
+  `app/build/reports/lint-results-*.txt`.
+
 ## Itens exclusivos de backend
 
 Os requisitos abaixo não têm onde ser aplicados enquanto o produto não
@@ -269,6 +287,7 @@ Checklist mínimo antes de integrar o app a um servidor:
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
 ./gradlew assembleRelease
+./gradlew :app:lint
 ./gradlew connectedReleaseTestAndroidTest   # R8, precisa de emulador/aparelho
 ```
 

@@ -46,6 +46,11 @@ android {
 
     testBuildType = "releaseTest"
 
+    lint {
+        // Erros de lint quebram o build; avisos continuam no relatório.
+        abortOnError = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
