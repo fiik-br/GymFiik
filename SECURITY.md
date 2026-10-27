@@ -60,8 +60,15 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
   de tela e gravações viram uma imagem bloqueada, e o snapshot do app no
   seletor de recentes também deixa de mostrar treinos, medidas ou fotos.
 - Apenas a `MainActivity` é `exported=true` (launcher). O `FileProvider`
-  é `exported=false` e expõe somente `cache/exercise_capture` e
-  `cache/backup_share`.
+  é `exported=false` e usa uma allow-list (`file_paths.xml`) com somente
+  `cache/exercise_capture` (staging da câmera) e `cache/backup_share`
+  (cópia temporária do `.gfk`). `filesDir` — banco SQLCipher,
+  preferências e fotos permanentes — não é exposto.
+- O compartilhamento usa `FLAG_GRANT_READ_URI_PERMISSION` (somente
+  leitura, apenas para o app escolhido) e o
+  `cache/backup_share` é limpo pelo `BackupShareStore`: cópias com mais
+  de 1 hora são apagadas na inicialização e antes de cada nova
+  exportação.
 - O filtro de compartilhamento aceita apenas
   `application/octet-stream`; em tempo de execução, `MainActivity` ainda
   exige exatamente esse MIME e um `content://` antes de aceitar o
@@ -128,8 +135,12 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
   (`readAtMost`), então um compartilhamento malicioso não força o app a
   alocar memória sem limite.
 - GCM rejeita senha errada e qualquer adulteração do arquivo.
+- A cópia temporária usada no compartilhamento fica em
+  `cache/backup_share` e é apagada quando tem mais de 1 hora, na
+  inicialização e antes de cada exportação. O arquivo salvo pelo
+  seletor do sistema fica fora do sandbox, sob controle do usuário.
 - Erros de exportação/importação mostram mensagens genéricas na UI; a
-  causa fica apenas no Logcat.
+  causa fica apenas no Logcat (e é removida no release).
 
 ### Entrada e persistência
 
@@ -194,6 +205,10 @@ tiver servidor. Eles permanecem no roadmap de segurança:
   após o uso, mas o campo de texto do Compose mantém a senha como
   `String` (imutável) enquanto a tela estiver aberta; não há como zerar
   uma `String` na JVM.
+- **Cópia de compartilhamento em cache.** O `.gfk` exportado pode
+  permanecer por até 1 hora em `cache/backup_share` após o
+  compartilhamento, protegido pelo sandbox e pelo grant temporário do
+  `FileProvider`. O arquivo salvo pelo SAF é a cópia durável.
 - **Aparelho sem credencial segura.** Sem PIN, padrão ou senha, o
   bloqueio do app não pode ser ativado e o conteúdo volta a depender
   apenas de sandbox + FBE. Um leitor biométrico comprometido no nível
@@ -249,6 +264,9 @@ Android Keystore e a migração de um banco Room em texto puro para
 SQLCipher preservando dados e `user_version`, inclusive a recuperação de
 uma migração interrompida e a rejeição de passphrase errada. Os testes
 unitários do bloqueio cobrem o timeout de 1 minuto, a rotação de tela e
-o cancelamento da autenticação. O build release passa por
+o cancelamento da autenticação. Os testes de `BackupShareStore` cobrem a
+poda por idade e a sanitização do nome, e o teste instrumentado do
+`FileProvider` confirma que banco, preferências e fotos permanentes não
+são expostos. O build release passa por
 `lintVitalRelease`, R8 e `shrinkResources`; as mensagens de log do app
 não aparecem no DEX final.

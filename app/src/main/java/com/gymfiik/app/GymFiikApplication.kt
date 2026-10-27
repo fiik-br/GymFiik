@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import com.gymfiik.app.data.backup.BackupManager
+import com.gymfiik.app.data.backup.BackupShareStore
 import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.data.local.DatabaseEncryption
 import com.gymfiik.app.data.local.DatabaseKeyStore
@@ -15,7 +16,11 @@ import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.WorkoutRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
+import java.io.File
 
 class GymFiikApplication : Application() {
     lateinit var container: AppContainer
@@ -24,6 +29,11 @@ class GymFiikApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        // Cache housekeeping for the FileProvider share directory: drop
+        // copies from previous sessions without blocking the main thread.
+        CoroutineScope(Dispatchers.IO).launch {
+            container.backupShareStore.prune()
+        }
     }
 }
 
@@ -81,6 +91,10 @@ class AppContainer(context: Context) {
 
     val settingsRepository: SettingsRepository by lazy {
         SettingsRepository(appContext)
+    }
+
+    val backupShareStore: BackupShareStore by lazy {
+        BackupShareStore(File(appContext.cacheDir, "backup_share"))
     }
 
     val backupManager: BackupManager by lazy {

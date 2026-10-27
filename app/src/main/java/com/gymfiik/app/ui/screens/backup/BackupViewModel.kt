@@ -13,6 +13,7 @@ import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.data.backup.BackupPayload
 import com.gymfiik.app.data.backup.BackupManager
 import com.gymfiik.app.data.backup.BackupPasswordPolicy
+import com.gymfiik.app.data.backup.BackupShareStore
 import com.gymfiik.app.data.backup.BackupTooLargeException
 import com.gymfiik.app.data.backup.CorruptBackupException
 import com.gymfiik.app.data.backup.InvalidBackupPasswordException
@@ -75,6 +76,7 @@ data class BackupUiState(
 class BackupViewModel(
     private val application: Application,
     private val backupManager: BackupManager,
+    private val backupShareStore: BackupShareStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupUiState())
@@ -137,10 +139,9 @@ class BackupViewModel(
                     application.contentResolver.openOutputStream(uri)?.use { output ->
                         output.write(bytes)
                     } ?: throw IllegalStateException("não foi possível abrir o local escolhido")
-                    // Cache copy for the share intent.
-                    val shareDir = File(application.cacheDir, "backup_share")
-                        .apply { mkdirs() }
-                    val shareFile = File(shareDir, _state.value.suggestedFileName)
+                    // Cache copy for the share intent. BackupShareStore
+                    // prunes stale copies before writing the new one.
+                    val shareFile = backupShareStore.prepare(_state.value.suggestedFileName)
                     shareFile.writeBytes(bytes)
                     _state.value = _state.value.copy(shareableFile = shareFile)
                 }
@@ -312,6 +313,7 @@ class BackupViewModel(
                 BackupViewModel(
                     application = application as Application,
                     backupManager = (application as GymFiikApplication).container.backupManager,
+                    backupShareStore = (application as GymFiikApplication).container.backupShareStore,
                 )
             }
         }

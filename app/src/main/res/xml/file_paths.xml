@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Paths ExerciseImageStore shares through the FileProvider. The permanent
-     copies under filesDir/exercise_images are read directly by path inside
-     the app process, so only the camera staging area needs to be exposed. -->
+<!-- FileProvider allow-list. Both directories are transient cache areas:
+     - exercise_capture: camera staging files, deleted after the capture is
+       copied into filesDir/exercise_images or discarded;
+     - backup_share: the temporary .gfk copy offered through ACTION_SEND,
+       pruned by BackupShareStore after one hour.
+     filesDir (SQLCipher database, preferences and permanent photos) is
+     intentionally not exposed. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path
         name="exercise_capture"
