@@ -137,6 +137,17 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
 - Sem credencial segura no aparelho não há o que verificar: o app não
   se bloqueia, e a proteção volta a ser apenas sandbox + FBE (ver
   riscos residuais).
+- O bloqueio é uma barreira de **interface**, não de criptografia do
+  banco: ele impede o uso casual do app, mas **não protege a chave do
+  banco**. A passphrase do SQLCipher é embrulhada por uma chave AES do
+  Keystore que não exige autenticação do usuário
+  (`setUserAuthenticationRequired` não é usado) e fica disponível ao
+  processo do app. Código executando nesse processo (root, build
+  depurável ou malware com os mesmos privilégios) consegue abrir o banco
+  sem passar pelo `BiometricPrompt`. Vincular a chave à biometria
+  exigiria `setUserAuthenticationRequired(true)` e um fluxo próprio para
+  tratar a invalidação da chave; esse não é o modelo atual. A proteção
+  do banco em repouso continua sendo Keystore + sandbox + FBE.
 
 ### Backup `.gfk`
 
@@ -254,6 +265,10 @@ tiver servidor. Eles permanecem no roadmap de segurança:
   bloqueio do app não pode ser ativado e o conteúdo volta a depender
   apenas de sandbox + FBE. Um leitor biométrico comprometido no nível
   do sistema também fica fora do controle do app.
+- **Bloqueio do app não é barreira criptográfica.** Biometria e
+  credencial do aparelho protegem apenas a UI; a chave que abre o banco
+  continua disponível ao processo do app (ver
+  [Bloqueio do app](#bloqueio-do-app)).
 - **Aparelho comprometido.** Root, depuração USB habilitada ou malware
   com privilégios de sistema ficam fora do controle do app. Com root e
   o aparelho desbloqueado, o Keystore pode ser abusado pelo processo do
