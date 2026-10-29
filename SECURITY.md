@@ -124,6 +124,13 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
 - Ícone, título e botão de nova tentativa ficam na tela de bloqueio;
   cancelar ou errar a autenticação mantém o app bloqueado. A tela
   também ignora o botão Voltar.
+- Enquanto a tela de bloqueio está composta, a view raiz ativa
+  `View.filterTouchesWhenObscured`: toques marcados pelo sistema como
+  vindos através de uma janela sobreposta (`FLAG_WINDOW_IS_OBSCURED` ou
+  `FLAG_WINDOW_IS_PARTIALLY_OBSCURED`) são descartados. Isso mitiga
+  *tapjacking* contra o botão de desbloqueio. Ao desbloquear, a flag
+  anterior da view é restaurada; a eficácia depende de o sistema
+  classificar corretamente a sobreposição.
 - O app se re-bloqueia após **1 minuto** em segundo plano, medido por
   um relógio monotônico (`System.nanoTime`), não pelo relógio do
   sistema — mudar a hora do aparelho não encurta o bloqueio.
