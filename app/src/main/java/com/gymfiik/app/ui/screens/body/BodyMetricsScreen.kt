@@ -9,19 +9,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.BodyMetricEntry
 import com.gymfiik.app.ui.components.BodyMapFigure
+import com.gymfiik.app.ui.components.BodyMetricTrendChart
 import com.gymfiik.app.ui.components.EmptyStateUi
 import com.gymfiik.app.ui.components.GymFiikEmptyState
 import com.gymfiik.app.ui.components.GymFiikPanel
@@ -34,6 +41,7 @@ import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
 
 internal fun formatBodyMetricDate(date: LocalDate): String =
     date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
@@ -61,6 +69,10 @@ fun BodyMetricsScreen(
 ) {
     val entries by viewModel.entries.collectAsState()
     val latest = entries.firstOrNull()
+    val availableKinds = availableBodyMetricKinds(entries)
+    var selectedKind by remember { mutableStateOf<BodyMetricKind?>(null) }
+    val effectiveKind = availableKinds.firstOrNull { it == selectedKind }
+        ?: availableKinds.firstOrNull()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -90,6 +102,18 @@ fun BodyMetricsScreen(
                 GymFiikPrimaryButton(
                     text = "Registrar nova métrica",
                     onClick = onAddEntry,
+                )
+            }
+        }
+        if (effectiveKind != null) {
+            item(key = "metric-trend") {
+                val trend = bodyMetricTrend(entries, effectiveKind)
+                BodyMetricTrendPanel(
+                    kind = effectiveKind,
+                    trend = trend,
+                    availableKinds = availableKinds,
+                    onKindSelected = { selectedKind = it },
+                    modifier = Modifier.padding(bottom = 18.dp),
                 )
             }
         }
@@ -125,6 +149,77 @@ fun BodyMetricsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun BodyMetricTrendPanel(
+    kind: BodyMetricKind,
+    trend: BodyMetricTrend,
+    availableKinds: List<BodyMetricKind>,
+    onKindSelected: (BodyMetricKind) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GymFiikPanel(modifier = modifier) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Evolução", style = MaterialTheme.typography.titleMedium)
+                trend.points.lastOrNull()?.let { point ->
+                    Text(
+                        text = "${formatDecimalValue(point.value)} ${kind.unit}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = LocalAccentColor.current,
+                    )
+                }
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(availableKinds, key = { it.name }) { option ->
+                    FilterChip(
+                        selected = option == kind,
+                        onClick = { onKindSelected(option) },
+                        label = { Text(option.label) },
+                    )
+                }
+            }
+            BodyMetricTrendChart(kind = kind, trend = trend)
+            if (trend.points.size > 1) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Variação desde o primeiro registro",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = formatBodyMetricDelta(trend.delta, kind.unit),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            } else {
+                Text(
+                    text = "Registre outra medida para formar a evolução.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun formatBodyMetricDelta(value: Double, unit: String): String {
+    val sign = when {
+        value > 0.0 -> "+"
+        value < 0.0 -> "-"
+        else -> "±"
+    }
+    return "$sign${formatDecimalValue(abs(value))} $unit"
 }
 
 /**
