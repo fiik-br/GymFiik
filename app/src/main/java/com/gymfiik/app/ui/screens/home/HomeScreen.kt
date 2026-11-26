@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,7 +22,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,7 +40,6 @@ import com.gymfiik.app.ui.screens.body.describeBodyMetricEntry
 import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.theme.LocalAccentColor
-import com.gymfiik.app.ui.theme.GymSuccess
 
 private const val TEMPLATE_CHOOSER = 0L
 private const val HOME_TEMPLATE_LIMIT = 5
@@ -75,18 +72,11 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 item(key = "header") {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Treinos",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = "Bora evoluir hoje?",
-                            style = MaterialTheme.typography.displaySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
+                    Text(
+                        text = "Treinos",
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
                 item(key = "hero") {
                     HeroWorkoutCard(
@@ -172,57 +162,42 @@ private fun HeroWorkoutCard(
     onStartWorkout: () -> Unit,
     onOpenHistory: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
-    ) {
-        Box(
-            modifier = Modifier
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            LocalAccentColor.current.copy(alpha = 0.30f),
-                            GymSuccess.copy(alpha = 0.10f),
-                            MaterialTheme.colorScheme.surface,
-                        ),
-                    ),
-                )
-                .padding(22.dp),
+    GymFiikPanel {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(
-                    text = if (ongoing == null) "TREINO DO DIA" else "TREINO EM ANDAMENTO",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = when {
-                        ongoing != null -> "Continue sua sessão"
-                        lastSession != null -> "Pronto para o próximo?"
-                        else -> "Comece sua primeira sessão"
-                    },
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = when {
-                        ongoing != null -> "Iniciado em ${formatDateTime(ongoing.startedAt)}"
-                        lastSession != null -> "Último treino: ${lastSessionTitle ?: "Treino"} · ${formatDateTime(lastSession.startedAt)}" +
-                            (sessionDurationLabel(lastSession.startedAt, lastSession.finishedAt)?.let { " · $it" } ?: "")
-                        else -> "Escolha uma ficha ativa e registre seu treino com séries, cargas e notas."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                GymFiikPrimaryButton(
-                    text = if (ongoing == null) "Iniciar treino" else "Continuar treino",
-                    onClick = onStartWorkout,
-                )
-                if (lastSession != null) {
-                    TextButton(onClick = onOpenHistory) {
-                        Text("Ver histórico", color = LocalAccentColor.current)
-                    }
+            Text(
+                text = if (ongoing == null) "TREINO DO DIA" else "TREINO EM ANDAMENTO",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = when {
+                    ongoing != null -> "Continue sua sessão"
+                    lastSession != null -> "Pronto para o próximo?"
+                    else -> "Comece sua primeira sessão"
+                },
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = when {
+                    ongoing != null -> "Iniciado em ${formatDateTime(ongoing.startedAt)}"
+                    lastSession != null -> "Último treino: ${lastSessionTitle ?: "Treino"} · ${formatDateTime(lastSession.startedAt)}" +
+                        (sessionDurationLabel(lastSession.startedAt, lastSession.finishedAt)?.let { " · $it" } ?: "")
+                    else -> "Escolha uma ficha ativa e registre seu treino com séries, cargas e notas."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            GymFiikPrimaryButton(
+                text = if (ongoing == null) "Iniciar treino" else "Continuar treino",
+                onClick = onStartWorkout,
+            )
+            if (lastSession != null) {
+                TextButton(onClick = onOpenHistory) {
+                    Text("Ver histórico", color = LocalAccentColor.current)
                 }
             }
         }
@@ -266,13 +241,15 @@ private fun TemplateListRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = template.notes?.takeIf { it.isNotBlank() } ?: "Ficha pronta para iniciar",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                template.notes?.takeIf { it.isNotBlank() }?.let { notes ->
+                    Text(
+                        text = notes,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Text(
                 "Iniciar",

@@ -38,10 +38,8 @@ internal fun lastSessionSummary(
 ): WorkoutSession? = sessions.firstOrNull { it.id != ongoing?.id }
 
 /**
- * Title of a session summary: the ficha's current name (renames
- * reflect reactively through the observed flow), a fallback for a
- * hand-edited/missing row, or "Treino livre" for a session started
- * without a ficha.
+ * Title of a session summary: the ficha name captured when the session
+ * started, a legacy lookup/fallback for older rows, or "Treino livre".
  */
 internal fun sessionTitle(
     session: WorkoutSession,
