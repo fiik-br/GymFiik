@@ -87,7 +87,7 @@ A confirmação executa uma única transação:
 4. apagar as linhas da ficha;
 5. apagar a ficha.
 
-O histórico usa `templateName` como título da sessão. Sessões livres continuam sendo chamadas de “Treino”. O nome da ficha excluída permanece disponível mesmo sem a linha original em `workout_templates`.
+O histórico usa `templateName` como título da sessão. Sessões livres preservam os rótulos já existentes: “Treino livre” nas listagens e “Treino” como fallback do detalhe. O nome da ficha excluída permanece disponível mesmo sem a linha original em `workout_templates`.
 
 Se houver treino em andamento, a mensagem será: **“Finalize o treino em andamento antes de excluir esta ficha.”** Falhas de banco aparecem em snackbar e a transação garante que não ocorra exclusão parcial.
 
