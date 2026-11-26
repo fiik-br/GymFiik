@@ -8,7 +8,9 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.domain.model.RankingProgress
 import com.gymfiik.app.domain.model.SessionVolumePoint
+import com.gymfiik.app.domain.model.rankingProgress
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.repository.BodyMetricsRepository
@@ -250,6 +252,7 @@ data class ProfileUiState(
     val latestBodyMetric: BodyMetricEntry? = null,
     val sessions: List<WorkoutSession> = emptyList(),
     val volumePoints: List<SessionVolumePoint> = emptyList(),
+    val ranking: RankingProgress = rankingProgress(0),
 )
 
 /**
@@ -277,7 +280,8 @@ class ProfileViewModel(
         workoutRepository.observeAllTemplates(),
         bodyMetricsRepository.observeEntries(),
         workoutRepository.observeSessionVolume(),
-    ) { sessions, templates, entries, volume ->
+        workoutRepository.observeRankingPoints(),
+    ) { sessions, templates, entries, volume, rankingPoints ->
         val ongoing = ongoingSession(sessions)
         val last = lastSessionSummary(sessions, ongoing)
         ProfileUiState(
@@ -291,6 +295,7 @@ class ProfileViewModel(
             latestBodyMetric = entries.firstOrNull(),
             sessions = sessions,
             volumePoints = volume,
+            ranking = rankingProgress(rankingPoints),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
 

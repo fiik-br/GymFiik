@@ -96,6 +96,15 @@ interface WorkoutSessionDao {
     )
     fun observeSessionVolume(): Flow<List<SessionVolumeRow>>
 
+    @Query(
+        "SELECT SUM(s.weightKg * s.reps * (1 + MIN(s.reps, 20) / 100.0)) " +
+            "FROM workout_sets s " +
+            "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
+            "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "WHERE ws.finishedAt IS NOT NULL",
+    )
+    fun observeRankingPoints(): Flow<Double?>
+
     /**
      * Last set logged for [exerciseId] in a finished session other than
      * [excludeSessionId] — the seed of the first-set pre-fill ("repeat

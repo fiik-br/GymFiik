@@ -20,6 +20,7 @@ import com.gymfiik.app.domain.model.validateNotes
 import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
 import com.gymfiik.app.domain.model.validateWorkoutSetNumbers
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
+import kotlin.math.roundToLong
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -418,6 +419,10 @@ class WorkoutRepository(
                 SessionVolumePoint(it.sessionId, it.startedAt, it.exerciseName, it.weightKg, it.reps)
             }
         }
+
+    /** Total de pontos do ranking, derivado apenas de sessões concluídas. */
+    fun observeRankingPoints(): Flow<Long> =
+        sessionDao.observeRankingPoints().map { (it ?: 0.0).roundToLong() }
 
     /** Returns one session by id, or null when it does not exist. */
     suspend fun getSessionById(id: Long): WorkoutSession? =

@@ -92,6 +92,9 @@ fun ProfileTabScreen(
                 )
             }
         }
+        item(key = "ranking") {
+            RankingCard(progress = state.ranking)
+        }
         item(key = "chart") {
             GymFiikPanel(modifier = Modifier.clickable { showChartDetails = true }) {
                 Column(
