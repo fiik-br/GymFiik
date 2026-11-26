@@ -1,7 +1,17 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+}
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties().apply {
+    if (keystorePropertiesFile.exists()) {
+        FileInputStream(keystorePropertiesFile).use { load(it) }
+    }
 }
 
 android {
@@ -15,16 +25,40 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Debug e testes ganham as fichas de exemplo; o release comeca
+        // limpo, apenas com o catalogo de exercicios. O valor e trocado
+        // nos build types abaixo.
+        buildConfigField("boolean", "SEED_WORKOUT_TEMPLATES", "true")
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
+    }
+
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                storeFile = file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Instalacao final comeca sem fichas de exemplo: o usuario
+            // cria os proprios treinos. O catalogo de exercicios continua.
+            buildConfigField("boolean", "SEED_WORKOUT_TEMPLATES", "false")
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                null
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -35,10 +69,13 @@ android {
         // pipeline as release. Obfuscation stays off here only because the
         // test APK references app classes by their original names; the
         // production release still obfuscates. The debug signing config is
-        // scoped to this test-only type, so `release` keeps its unsigned
-        // production artifact.
+        // scoped to this test-only type, so `release` keeps the private
+        // production signing config.
         create("releaseTest") {
             initWith(getByName("release"))
+            // A instrumentacao exercita o fluxo com as fichas de exemplo,
+            // como no debug; o artefato de producao e que sai sem elas.
+            buildConfigField("boolean", "SEED_WORKOUT_TEMPLATES", "true")
             proguardFiles("proguard-test-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
         }
@@ -86,6 +123,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.navigation:navigation-compose:2.9.3")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.2")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
     implementation("androidx.room:room-runtime:2.8.0")
     implementation("androidx.datastore:datastore-preferences:1.1.7")
     implementation("androidx.room:room-ktx:2.8.0")
@@ -94,7 +132,7 @@ dependencies {
     ksp("androidx.room:room-compiler:2.8.0")
     testImplementation("junit:junit:4.13.2")
     // Real org.json for JVM unit tests (runtime uses the Android built-in)
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260814")
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")

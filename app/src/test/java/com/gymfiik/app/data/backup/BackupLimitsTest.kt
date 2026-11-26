@@ -36,4 +36,15 @@ class BackupLimitsTest {
     fun `readAtMost rejects a non-positive limit`() {
         ByteArrayInputStream(ByteArray(1)).readAtMost(0)
     }
+
+    @Test
+    fun `export accepts the exact limit and rejects one byte over`() {
+        validateBackupDocumentSize(1_024, maxBytes = 1_024)
+        try {
+            validateBackupDocumentSize(1_025, maxBytes = 1_024)
+            fail("exportação acima do teto de importação deveria ser recusada")
+        } catch (e: BackupTooLargeException) {
+            // esperado: nenhum arquivo inimportável é oferecido para salvar
+        }
+    }
 }

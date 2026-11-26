@@ -12,7 +12,7 @@ import androidx.activity.viewModels
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +83,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val container = (application as GymFiikApplication).container
             val accentArgb by container.settingsRepository.accentArgb
-                .collectAsState(initial = AccentOptions.CYAN.argb)
+                .collectAsState(initialValue = AccentOptions.CYAN.argb)
             val isLocked by appLockViewModel.isLocked.collectAsState()
             val unlocking by appLockViewModel.authenticationInProgress.collectAsState()
 
@@ -144,7 +144,9 @@ class MainActivity : FragmentActivity() {
                                         scope.launch {
                                             val result = withContext(Dispatchers.IO) {
                                                 runCatching {
-                                                    container.prepareBackupRestoreAfterKeyFailure()
+                                                    container.prepareBackupRestoreAfterFailure(
+                                                        resetKeyMaterial = failure.isKeyFailure(),
+                                                    )
                                                 }
                                             }
                                             restoringBackup = false
@@ -166,8 +168,7 @@ class MainActivity : FragmentActivity() {
                         }
 
                         else -> AppNavHost(
-                            openBackupOnStart = openBackupOnStart ||
-                                BackupIntake.pendingUri != null,
+                            openBackupOnStart = openBackupOnStart || BackupIntake.hasPending(),
                         )
                     }
                 }
@@ -211,7 +212,7 @@ class MainActivity : FragmentActivity() {
         if (intent.type != BACKUP_MIME_TYPE) return
         @Suppress("DEPRECATION")
         val stream: Uri? = intent.getParcelableExtra(Intent.EXTRA_STREAM)
-        if (stream?.scheme == "content") BackupIntake.pendingUri = stream
+        if (stream?.scheme == "content") BackupIntake.offer(stream)
     }
 
     /**

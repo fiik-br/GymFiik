@@ -42,6 +42,14 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions ORDER BY startedAt DESC, id DESC")
     fun observeSessions(): Flow<List<WorkoutSessionEntity>>
 
+    /** Home summary: one ongoing workout, not the whole session history. */
+    @Query("SELECT * FROM workout_sessions WHERE finishedAt IS NULL ORDER BY startedAt DESC, id DESC LIMIT 1")
+    fun observeLatestUnfinishedSession(): Flow<WorkoutSessionEntity?>
+
+    /** Home summary: latest finished workout, not the whole session history. */
+    @Query("SELECT * FROM workout_sessions WHERE finishedAt IS NOT NULL ORDER BY startedAt DESC, id DESC LIMIT 1")
+    fun observeLatestFinishedSession(): Flow<WorkoutSessionEntity?>
+
     @Query("SELECT * FROM workout_sessions WHERE id = :id")
     suspend fun getSessionById(id: Long): WorkoutSessionEntity?
 
@@ -54,6 +62,15 @@ interface WorkoutSessionDao {
 
     @Query("SELECT * FROM workout_sets WHERE sessionExerciseId = :sessionExerciseId ORDER BY setNumber")
     suspend fun getSetsForSessionExercise(sessionExerciseId: Long): List<WorkoutSetEntity>
+
+    /** All sets of one session in one statement, grouped by the repository. */
+    @Query(
+        "SELECT s.* FROM workout_sets s " +
+            "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
+            "WHERE se.sessionId = :sessionId " +
+            "ORDER BY se.orderIndex, se.id, s.setNumber, s.id"
+    )
+    suspend fun getSetsForSession(sessionId: Long): List<WorkoutSetEntity>
 
     /** All logged sets of finished sessions, with session id/date and exercise name. */
     @Query(

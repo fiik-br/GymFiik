@@ -21,6 +21,9 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 /**
@@ -48,7 +51,9 @@ class DatabaseEncryptionInstrumentedTest {
     @After
     fun removeDatabase() {
         context.deleteDatabase(databaseName)
-        temporaryFile.delete()
+        listOf("", "-wal", "-shm", "-journal").forEach { suffix ->
+            File(temporaryFile.path + suffix).delete()
+        }
     }
 
     @Test
@@ -171,11 +176,34 @@ class DatabaseEncryptionInstrumentedTest {
         // the verified encrypted file was renamed into place.
         temporaryFile.parentFile?.mkdirs()
         temporaryFile.writeBytes(ByteArray(64) { (it * 17 + 3).toByte() })
+        val plaintextWal = File(databaseFile.path + "-wal").apply { writeText("plaintext-wal") }
 
         DatabaseEncryption.migrateIfNeeded(context, databaseName, passphrase)
 
         assertTrue(databaseFile.isFile)
         assertFalse(temporaryFile.exists())
+        assertFalse("WAL plaintext sobreviveu à recuperação", plaintextWal.exists())
+    }
+
+    @Test
+    fun failedMigrationCleansTemporaryFilesAndPreservesPlaintext() {
+        databaseFile.parentFile?.mkdirs()
+        val plaintextBytes = "SQLite format 3\u0000".toByteArray() + ByteArray(64) { 7 }
+        databaseFile.writeBytes(plaintextBytes)
+        temporaryFile.writeText("incomplete")
+        SIDECAR_SUFFIXES.forEach { suffix ->
+            File(temporaryFile.path + suffix).writeText("stale-$suffix")
+        }
+
+        assertThrows(Exception::class.java) {
+            DatabaseEncryption.migrateIfNeeded(context, databaseName, passphrase)
+        }
+
+        assertArrayEquals(plaintextBytes, databaseFile.readBytes())
+        assertFalse(temporaryFile.exists())
+        SIDECAR_SUFFIXES.forEach { suffix ->
+            assertFalse(File(temporaryFile.path + suffix).exists())
+        }
     }
 
     @Test
@@ -213,6 +241,44 @@ class DatabaseEncryptionInstrumentedTest {
                     File(file.path + suffix).delete()
                 }
             }
+        }
+    }
+
+    @Test
+    fun interruptedArchiveRetryKeepsMainAndSidecarsTogether() {
+        databaseFile.parentFile?.mkdirs()
+        databaseFile.writeText("encrypted-main")
+        File(databaseFile.path + "-wal").writeText("wal")
+        File(databaseFile.path + "-shm").writeText("shm")
+        val now = 1_700_000_000_000L
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(now))
+        val recoveryDirectory = File(context.filesDir, "database_recovery")
+        val baseName = "gymfiik-$stamp.db"
+        val blockedShm = File(recoveryDirectory, baseName + "-shm")
+        recoveryDirectory.mkdirs()
+        blockedShm.mkdirs()
+        var archived: File? = null
+
+        try {
+            assertThrows(IllegalStateException::class.java) {
+                DatabaseEncryption.archiveUnreadableDatabase(context, databaseName) { now }
+            }
+            assertTrue(databaseFile.isFile)
+            assertTrue(File(recoveryDirectory, baseName + "-wal").isFile)
+            assertTrue(blockedShm.delete())
+
+            archived = DatabaseEncryption.archiveUnreadableDatabase(context, databaseName) { now }
+
+            assertEquals(baseName, archived?.name)
+            assertEquals("encrypted-main", archived?.readText())
+            assertEquals("wal", File(archived!!.path + "-wal").readText())
+            assertEquals("shm", File(archived.path + "-shm").readText())
+        } finally {
+            listOf("", "-wal", "-shm", "-journal").forEach { suffix ->
+                File(recoveryDirectory, baseName + suffix).delete()
+                archived?.let { file -> File(file.path + suffix).delete() }
+            }
+            blockedShm.delete()
         }
     }
 

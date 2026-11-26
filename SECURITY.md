@@ -54,16 +54,21 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
   `USE_BIOMETRIC` e `USE_FINGERPRINT`, declaradas pela biblioteca
   AndroidX do `BiometricPrompt`, e a permissão interna
   `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` adicionada pelo AndroidX.
+  O único link externo é o perfil `github.com/fiik-br`, aberto por
+  `ACTION_VIEW` no navegador do usuário; o app não envia dados nem
+  recebe a resposta.
 - Câmera e galeria são acessadas por `Intent` do sistema, sem permissão
   própria.
 - A `MainActivity` aplica `FLAG_SECURE` antes de montar a UI. Capturas
   de tela e gravações viram uma imagem bloqueada, e o snapshot do app no
   seletor de recentes também deixa de mostrar treinos, medidas ou fotos.
-- Apenas a `MainActivity` é `exported=true` (launcher). O `FileProvider`
-  é `exported=false` e usa uma allow-list (`file_paths.xml`) com somente
-  `cache/exercise_capture` (staging da câmera) e `cache/backup_share`
-  (cópia temporária do `.gfk`). `filesDir` — banco SQLCipher,
-  preferências e fotos permanentes — não é exposto.
+- A `MainActivity` é o único componente do app com `exported=true`
+  (launcher). O `FileProvider` é `exported=false` e usa uma allow-list
+  (`file_paths.xml`) com somente `cache/exercise_capture` (staging da
+  câmera) e `cache/backup_share` (cópia temporária do `.gfk`). `filesDir`
+  — banco SQLCipher, preferências e fotos permanentes — não é exposto.
+  O `ProfileInstallReceiver`, adicionado pelo AndroidX, é exportado, mas
+  exige `android.permission.DUMP`, indisponível para um app comum.
 - O compartilhamento usa `FLAG_GRANT_READ_URI_PERMISSION` (somente
   leitura, apenas para o app escolhido) e o
   `cache/backup_share` é limpo pelo `BackupShareStore`: cópias com mais
@@ -94,17 +99,19 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
   entre o `delete` e o `rename` é recuperada na inicialização seguinte.
   Depois do sucesso, o arquivo plaintext e os sidecars `-wal`, `-shm` e
   `-journal` são apagados, assim como o temporário `.encrypting` e os
-  sidecars dele. A mesma limpeza roda em launches seguintes para
-  remover restos deixados por um crash.
-- Sem a chave do Keystore (por exemplo, chave invalidada, restauração
-  parcial dos dados ou troca do bloqueio do aparelho), o banco cifrado
-  não abre. O app **não apaga nada**: mostra uma tela de recuperação com
-  a causa provável, oferece tentar de novo e permite restaurar um `.gfk`.
-  A restauração só começa após confirmação explícita: o banco ilegível
-  (arquivo principal + `-wal`/`-shm`/`-journal`) é movido para
-  `filesDir/database_recovery`, a chave é rotacionada e um banco novo
-  recebe o backup. Os bytes antigos continuam no aparelho, embora não
-  possam ser abertos sem a chave original.
+  sidecars dele. Uma falha antes da remoção do plaintext limpa somente os
+  temporários; uma recuperação após o delete remove também o WAL
+  plaintext residual. Um launch normal nunca apaga o WAL cifrado ativo.
+  Arquivamentos interrompidos entre renames retomam o mesmo nome base,
+  mantendo principal e sidecars associados.
+- A abertura do banco executa um `SELECT 1` real durante o gate; apenas
+  construir o Room não basta. Sem a chave do Keystore, o banco cifrado
+  não abre. O app **não apaga nada**: mostra recuperação, oferece tentar
+  de novo e permite restaurar um `.gfk` após confirmação. O banco ilegível
+  (principal + sidecars) é arquivado em `filesDir/database_recovery`.
+  A chave só é rotacionada quando a causa é `DatabaseKeyException`; em
+  falha de IO, Room ou schema, envelope e alias são preservados, assim o
+  banco arquivado continua decifrável com a passphrase correspondente.
 - `android:allowBackup="false"` + `data_extraction_rules.xml` impedem
   cópia do banco/preferências/fotos para nuvem ou transferência entre
   aparelhos pelo sistema. O caminho suportado é o backup `.gfk` cifrado.
@@ -130,7 +137,9 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
   `FLAG_WINDOW_IS_PARTIALLY_OBSCURED`) são descartados. Isso mitiga
   *tapjacking* contra o botão de desbloqueio. Ao desbloquear, a flag
   anterior da view é restaurada; a eficácia depende de o sistema
-  classificar corretamente a sobreposição.
+  classificar corretamente a sobreposição. O mesmo efeito protege as
+  telas de backup/recuperação e seus diálogos destrutivos, cuja janela é
+  separada da Activity.
 - O app se re-bloqueia após **1 minuto** em segundo plano, medido por
   um relógio monotônico (`System.nanoTime`), não pelo relógio do
   sistema — mudar a hora do aparelho não encurta o bloqueio.
@@ -160,17 +169,33 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
   mais curtas para não quebrar backups de versões antigas; o teto de 128
   continua valendo.
 - A leitura do arquivo importado tem teto de **32 MiB**
-  (`readAtMost`), então um compartilhamento malicioso não força o app a
-  alocar memória sem limite.
-- GCM rejeita senha errada e qualquer adulteração do arquivo. A suíte
-  cobre senha errada, payload adulterado e cabeçalho inválido, tanto no
-  nível do documento quanto no fluxo completo de restauração.
-- A cópia temporária usada no compartilhamento fica em
-  `cache/backup_share` e é apagada quando tem mais de 1 hora, na
-  inicialização e antes de cada exportação. O arquivo salvo pelo
-  seletor do sistema fica fora do sandbox, sob controle do usuário.
-- Erros de exportação/importação mostram mensagens genéricas na UI; a
-  causa fica apenas no Logcat (e é removida no release).
+  (`readAtMost`). A exportação aplica o mesmo teto ao documento final e
+  falha antes de oferecer um arquivo que a importação recusaria.
+- Antes do parse, o JSON é limitado a 32 níveis e 100.000 containers.
+  Versão, campos e arrays obrigatórios são exigidos. Depois, um validador
+  rejeita textos proibidos, números não finitos/inválidos, IDs ou ordens
+  duplicados, referências quebradas e fotos ausentes, extras ou
+  duplicadas. Base64 é validado antes de qualquer escrita.
+- A exportação lê tabelas e fotos dentro de uma única transação Room e
+  valida o snapshot. Foto referenciada ausente/ilegível ou dado inválido
+  impede o backup; nenhuma omissão é anunciada como sucesso completo.
+- A restauração valida tudo antes do replace-all. Se Room não confirmar,
+  somente as fotos novas são removidas; após o commit, as antigas sem
+  referência são apagadas. Uma falha posterior do DataStore informa
+  `accentApplied=false` em vez de alegar que nada foi restaurado.
+- GCM rejeita senha errada e qualquer adulteração do arquivo. A
+  descriptografia usa o array original com offset, sem uma cópia explícita
+  integral do ciphertext no código do app.
+- Cada cópia de compartilhamento recebe UUID próprio: um grant antigo
+  nunca aponta para o ciphertext de uma exportação posterior. Cópias com
+  mais de 1 hora são podadas. O SAF é escrito com truncamento explícito
+  (`"wt"`). O arquivo salvo pelo usuário fica fora do sandbox.
+- Erros de exportação/importação mostram mensagens genéricas na UI.
+  Falhas de JSON/schema não preservam a exceção original, que poderia
+  conter o plaintext inteiro no Logcat de debug.
+- A recepção usa `AtomicReference.getAndSet(null)` e uma revisão
+  observável: o URI é consumido uma única vez, e um novo `ACTION_SEND`
+  também é carregado quando a tela de backup já está aberta.
 
 ### Entrada e persistência
 
@@ -183,8 +208,14 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
   observações.
 - As regras são aplicadas nos formulários e revalidadas nos repositórios
   (`ExerciseRepository`, `WorkoutRepository` e
-  `BodyMetricsRepository`) antes de qualquer escrita.
+  `BodyMetricsRepository`) antes de qualquer escrita. Cargas, RPE e
+  medidas precisam ser números finitos; `NaN` e infinitos são recusados.
 - O seed do catálogo é testado para caber nos mesmos limites.
+- Fotos são lidas/apagadas somente dentro de `exercise_images` ou do
+  staging de câmera, com paths canônicos. A cópia de entrada tem teto de
+  32 MiB e remove parciais em falha. Escolhas concorrentes usam um ID de
+  seleção, o save espera a cópia e fotos pendentes são removidas ao
+  abandonar o formulário. Staging de câmera com mais de 24 horas é podado.
 
 ### Erros e privacidade
 
@@ -269,6 +300,18 @@ tiver servidor. Eles permanecem no roadmap de segurança:
   credencial do aparelho protegem apenas a UI; a chave que abre o banco
   continua disponível ao processo do app (ver
   [Bloqueio do app](#bloqueio-do-app)).
+- **Dados legados inválidos.** Se uma versão antiga já gravou números não
+  finitos ou paths de foto inválidos, a exportação falha explicitamente
+  em vez de produzir um backup parcial. Nenhuma limpeza automática apaga
+  esses registros; uma correção controlada continua necessária.
+- **Fotos órfãs após process death.** Abandonar o formulário e restores
+  com falha são compensados, mas uma morte abrupta entre escrita, commit
+  e limpeza ainda pode deixar um arquivo sem referência. Não há varredura
+  global na inicialização para evitar IO e abertura antecipada do banco.
+- **Heap em backups grandes.** O teto de 32 MiB limita o documento, mas
+  plaintext, JSON, Base64 e fotos coexistem durante o fluxo. O app reduz
+  cópias explícitas e recusa excesso de estrutura, sem garantir um pico
+  fixo de heap em qualquer aparelho.
 - **Aparelho comprometido.** Root, depuração USB habilitada ou malware
   com privilégios de sistema ficam fora do controle do app. Com root e
   o aparelho desbloqueado, o Keystore pode ser abusado pelo processo do
@@ -309,7 +352,7 @@ Checklist mínimo antes de integrar o app a um servidor:
 ```bash
 ./gradlew testDebugUnitTest assembleDebug
 ./gradlew assembleRelease
-./gradlew :app:lint
+./gradlew :app:lintRelease
 ./gradlew connectedReleaseTestAndroidTest   # R8, precisa de emulador/aparelho
 ```
 
@@ -317,29 +360,29 @@ O build type `releaseTest` existe só para instrumentação: reaplica o R8
 e o `shrinkResources` do release, assina com a chave de debug e desliga
 a ofuscação para que o APK de teste continue enxergando as classes do
 app. As regras de keep do contrato de teste ficam em
-`app/proguard-test-rules.pro`; o `release` de produção continua sem
-assinatura e com ofuscação. Assim, o fluxo de exportar/restaurar um
+`app/proguard-test-rules.pro`. Assim, o fluxo de exportar/restaurar um
 `.gfk` é exercitado de ponta a ponta no DEX minificado pelo R8, embora
 não no artefato exato de distribuição.
 
-Os testes cobrem limites e sanitização de texto, conformidade do seed
-com os limites, política de senha do backup, leitura limitada do
-documento importado e criptografia do backup (senha errada, adulteração
-e cabeçalho inválido). Os testes instrumentados verificam o envelope do
-Android Keystore e a migração de um banco Room em texto puro para
-SQLCipher preservando dados e `user_version`, inclusive a recuperação de
-uma migração interrompida e a rejeição de passphrase errada. Também
-cobrem o envelope corrompido (erro tipado sem apagar o valor salvo), a
-rotação de chave e o arquivamento do banco ilegível com os sidecars. A
-migração também é testada com uma linha que existe apenas no `-wal` do
-banco plaintext: o dado é importado e o sidecar é removido. Os testes
-unitários do bloqueio cobrem o timeout de 1 minuto, a rotação de tela e
-o cancelamento da autenticação. Os testes de `BackupShareStore` cobrem a
-poda por idade e a sanitização do nome, e o teste instrumentado do
-`FileProvider` confirma que banco, preferências e fotos permanentes não
-são expostos. O fluxo instrumentado de backup verifica senha errada,
-payload adulterado, cabeçalho inválido e a restauração completa — linhas,
-foto e accent — sobre um Room real. Esse fluxo roda no build
-`releaseTest`, minificado pelo R8. O build release passa por
-`lintVitalRelease`, R8 e `shrinkResources`; as mensagens de log do app
-não aparecem no DEX final.
+O `release` de produção é assinado com a chave privada guardada fora do
+repositório (`~/.gymfiik/keystore/`); `keystore.properties` e arquivos
+`*.jks` estão no `.gitignore`. O AGP 9 usa R8 em full mode por padrão,
+com `shrinkResources`, remoção das chamadas de `Log` e sem símbolos de
+debug nativos. Isso dificulta a leitura do DEX, mas **não torna o
+código-fonte secreto**: um APK distribuído sempre pode ser desmontado.
+A confidencialidade real vem de não distribuir o artefato, guardar o
+keystore e o `mapping.txt` em local privado e não os commitar.
+
+Os testes cobrem sanitização e números não finitos, limites estruturais e
+semânticos do payload, senha errada/adulteração, snapshot concorrente,
+rollback real por trigger SQLite, compensação de fotos, falha de accent,
+paths externos, streams acima do limite e seleção de fotos fora de ordem.
+A migração é verificada com dados no WAL plaintext, temporários de falha
+e arquivamento parcial. A abertura com passphrase incompatível chega ao
+gate e a recuperação preserva a chave quando a falha não é de chave.
+Também há cobertura do consumo atômico de `ACTION_SEND`, do resumo da
+Home com `LIMIT 1`, da leitura de séries em lote e do cálculo de
+`inSampleSize`. Os testes de bloqueio cobrem timeout, rotação e
+cancelamento. Tudo instrumentado roda em `releaseTest`, minificado pelo
+R8; o release de produção passa por `lintRelease`, `lintVitalRelease`, R8
+e `shrinkResources`, com os logs removidos do DEX final.

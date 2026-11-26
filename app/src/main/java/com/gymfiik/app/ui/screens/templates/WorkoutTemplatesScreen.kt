@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -31,7 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.ui.components.gymFiikPanelItemShape
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -120,37 +122,49 @@ fun WorkoutTemplatesScreen(
                         top = 8.dp,
                         bottom = 96.dp,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (active.isNotEmpty()) {
-                        item(key = "header-active") { GymFiikSectionHeader(title = "Ativas") }
-                        item(key = "panel-active") {
-                            GymFiikPanel {
-                                active.forEachIndexed { index, template ->
-                                    if (index > 0) GymFiikPanelDivider()
-                                    ActiveTemplateRow(
-                                        template = template,
-                                        lastWorkoutAt = lastWorkoutByTemplate[template.id],
-                                        onEdit = { onEditTemplate(template.id) },
-                                        onArchive = { pendingArchive = template },
-                                        onStartWorkout = { onStartWorkout(template.id) },
-                                    )
-                                }
+                        item(key = "header-active") {
+                            Box(modifier = Modifier.padding(bottom = 12.dp)) {
+                                GymFiikSectionHeader(title = "Ativas")
+                            }
+                        }
+                        itemsIndexed(active, key = { _, template -> template.id }) { index, template ->
+                            GymFiikPanel(
+                                shape = gymFiikPanelItemShape(index, active.size),
+                                modifier = if (index == active.lastIndex) {
+                                    Modifier.padding(bottom = 12.dp)
+                                } else {
+                                    Modifier
+                                },
+                            ) {
+                                if (index > 0) GymFiikPanelDivider()
+                                ActiveTemplateRow(
+                                    template = template,
+                                    lastWorkoutAt = lastWorkoutByTemplate[template.id],
+                                    onEdit = { onEditTemplate(template.id) },
+                                    onArchive = { pendingArchive = template },
+                                    onStartWorkout = { onStartWorkout(template.id) },
+                                )
                             }
                         }
                     }
                     if (archived.isNotEmpty()) {
-                        item(key = "header-archived") { GymFiikSectionHeader(title = "Arquivadas") }
-                        item(key = "panel-archived") {
-                            GymFiikPanel {
-                                archived.forEachIndexed { index, template ->
-                                    if (index > 0) GymFiikPanelDivider()
-                                    ArchivedTemplateRow(
-                                        template = template,
-                                        onEdit = { onEditTemplate(template.id) },
-                                        onReactivate = { viewModel.reactivate(template.id) },
-                                    )
-                                }
+                        item(key = "header-archived") {
+                            Box(modifier = Modifier.padding(bottom = 12.dp)) {
+                                GymFiikSectionHeader(title = "Arquivadas")
+                            }
+                        }
+                        itemsIndexed(archived, key = { _, template -> template.id }) { index, template ->
+                            GymFiikPanel(
+                                shape = gymFiikPanelItemShape(index, archived.size),
+                            ) {
+                                if (index > 0) GymFiikPanelDivider()
+                                ArchivedTemplateRow(
+                                    template = template,
+                                    onEdit = { onEditTemplate(template.id) },
+                                    onReactivate = { viewModel.reactivate(template.id) },
+                                )
                             }
                         }
                     }

@@ -29,6 +29,9 @@ import androidx.compose.ui.graphics.toArgb
 import com.gymfiik.app.ui.theme.GymBackgroundBottom
 import com.gymfiik.app.ui.theme.GymBackgroundTop
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -220,13 +223,15 @@ fun LavaBackground(
     val accentArgb = accent.toArgb()
 
     var clockNanos by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
-        // Plain delay loop (~12 wakeups/s) instead of a 60fps frame
-        // callback: lava does not need vsync alignment, and on weak
-        // cores skipping 48 choreographer wakeups per second shows.
-        while (true) {
-            delay(FRAME_INTERVAL_NS / 1_000_000)
-            clockNanos = System.nanoTime()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            // Plain delay loop (~12 wakeups/s) instead of a 60fps frame
+            // callback. STARTED keeps it active only while visible.
+            while (true) {
+                delay(FRAME_INTERVAL_NS / 1_000_000)
+                clockNanos = System.nanoTime()
+            }
         }
     }
 

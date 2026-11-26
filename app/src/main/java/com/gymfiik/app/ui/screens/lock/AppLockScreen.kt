@@ -15,13 +15,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.ui.components.FilterObscuredTouches
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.theme.GymSurfaceGlass
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
@@ -40,14 +39,7 @@ fun AppLockScreen(
     // Back must not dismiss the lock gate.
     BackHandler(enabled = true) {}
 
-    // Ignore touches that the system reports as coming through an obscured
-    // window (tapjacking), and restore the previous value when unlocking.
-    val view = LocalView.current
-    DisposableEffect(view) {
-        val previous = view.filterTouchesWhenObscured
-        view.filterTouchesWhenObscured = true
-        onDispose { view.filterTouchesWhenObscured = previous }
-    }
+    FilterObscuredTouches()
 
     Column(
         modifier = modifier

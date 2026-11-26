@@ -3,6 +3,7 @@ package com.gymfiik.app.data.seed
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.gymfiik.app.BuildConfig
 import java.text.Normalizer
 
 /**
@@ -77,11 +78,15 @@ internal fun resolveSeed(
 }
 
 /**
- * Grava o catálogo de exercícios e as fichas iniciais direto no
- * `SupportSQLiteDatabase` — o mesmo caminho usado pelo
- * [CatalogSeedCallback] (banco novo) e pela
+ * Grava o catálogo de exercícios e, quando [seedTemplates] está ligado,
+ * as fichas iniciais direto no `SupportSQLiteDatabase` — o mesmo caminho
+ * usado pelo [CatalogSeedCallback] (banco novo) e pela
  * [CATALOG_SEED_MIGRATION] (banco que já existia), então há um único
  * lugar que sabe criar o seed.
+ *
+ * O release nasce com `seedTemplates = false`: só o catálogo de
+ * exercícios é semeado, sem fichas de exemplo. Debug, testes e
+ * `releaseTest` mantêm as fichas para exercitar os fluxos completos.
  *
  * É idempotente e preserva o que é do usuário: exercício e ficha com
  * o mesmo nome de um seed são reaproveitados em vez de duplicados, e
@@ -94,6 +99,7 @@ internal fun resolveSeed(
 internal fun applyCatalogSeed(
     db: SupportSQLiteDatabase,
     now: Long = System.currentTimeMillis(),
+    seedTemplates: Boolean = BuildConfig.SEED_WORKOUT_TEMPLATES,
 ) {
     val exerciseIdByName = existingExerciseIdsByName(db)
 
@@ -104,10 +110,12 @@ internal fun applyCatalogSeed(
                 "INSERT INTO exercises " +
                     "(name, primaryMuscleGroup, equipment, notes, photoUri, active, createdAt) " +
                     "VALUES (?, ?, ?, ?, NULL, 1, ?)",
-                arrayOf(exercise.name, exercise.muscleGroup, exercise.equipment, exercise.notes, now),
+                arrayOf<Any?>(exercise.name, exercise.muscleGroup, exercise.equipment, exercise.notes, now),
             )
         }
     }
+
+    if (!seedTemplates) return
 
     val seed = resolveSeed(SEED_EXERCISES, SEED_TEMPLATES) { name ->
         exerciseIdByName[exerciseKey(name)]
@@ -118,14 +126,14 @@ internal fun applyCatalogSeed(
         val templateId = db.insertAndGetId(
             "INSERT INTO workout_templates (name, notes, active, createdAt, updatedAt) " +
                 "VALUES (?, ?, 1, ?, ?)",
-            arrayOf(template.name, template.notes, now, now),
+            arrayOf<Any?>(template.name, template.notes, now, now),
         )
         template.lines.forEachIndexed { orderIndex, line ->
             db.execSQL(
                 "INSERT INTO workout_template_exercises " +
                     "(templateId, exerciseId, orderIndex, targetSets, targetRepsMin, " +
                     "targetRepsMax, restSeconds, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                arrayOf(
+                arrayOf<Any?>(
                     templateId,
                     line.exerciseId,
                     orderIndex.toLong(),
@@ -150,19 +158,22 @@ private fun SupportSQLiteDatabase.insertAndGetId(sql: String, args: Array<out An
 }
 
 /**
- * Room callback: banco recém-criado já nasce com o catálogo e as
- * fichas, antes de qualquer tela abrir.
+ * Room callback: banco recém-criado já nasce com o catálogo e, nos
+ * builds de desenvolvimento/teste, com as fichas de exemplo.
  */
-internal class CatalogSeedCallback : RoomDatabase.Callback() {
+internal class CatalogSeedCallback(
+    private val seedTemplates: Boolean = BuildConfig.SEED_WORKOUT_TEMPLATES,
+) : RoomDatabase.Callback() {
     override fun onCreate(db: SupportSQLiteDatabase) {
-        applyCatalogSeed(db)
+        applyCatalogSeed(db, seedTemplates = seedTemplates)
     }
 }
 
 /**
  * Migração 1 → 2: quem já usava o app antes do seed recebe o catálogo
  * e as fichas sem perder nada que já tinha (mesma rotina do
- * [CatalogSeedCallback], e igualmente idempotente).
+ * [CatalogSeedCallback], e igualmente idempotente). No release, as
+ * fichas de exemplo continuam de fora.
  */
 internal val CATALOG_SEED_MIGRATION = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -174,7 +185,7 @@ internal val CATALOG_SEED_MIGRATION = object : Migration(1, 2) {
  * Migração 2 → 3: amplia o catálogo com os exercícios que entraram
  * depois. Roda a mesma rotina idempotente, então só o que falta é
  * inserido — o que o usuário já tem (inclusive renaming nos seed)
- * fica como está.
+ * fica como está. No release, as fichas de exemplo continuam de fora.
  */
 internal val CATALOG_EXPANSION_MIGRATION = object : Migration(2, 3) {
     override fun migrate(db: SupportSQLiteDatabase) {

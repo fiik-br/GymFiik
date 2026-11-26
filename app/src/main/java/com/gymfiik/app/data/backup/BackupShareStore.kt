@@ -1,6 +1,7 @@
 package com.gymfiik.app.data.backup
 
 import java.io.File
+import java.util.UUID
 
 /**
  * Owns the transient copy of an exported backup that is shared through the
@@ -25,7 +26,9 @@ class BackupShareStore(
         val safeName = File(fileName).name
             .takeIf { it.isNotBlank() && it != "." && it != ".." }
             ?: DEFAULT_FILE_NAME
-        return File(directory, safeName)
+        // A previous recipient may keep its URI grant alive: never let a
+        // later export overwrite the ciphertext behind that same URI.
+        return File(directory, "${UUID.randomUUID()}-$safeName")
     }
 
     /** Deletes shareable copies older than [maxAgeMillis]. */

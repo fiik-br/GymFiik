@@ -20,6 +20,8 @@
 # `Room.inMemoryDatabaseBuilder` é usado pelo teste de backup; o R8 do app
 # inlina as chamadas do app e removeria a fachada inteira.
 -keep class androidx.room.** { *; }
+-keep class androidx.lifecycle.ViewModelStore { *; }
+-keep class androidx.lifecycle.ViewModelKt { *; }
 # O teste usa runBlocking; o app só usa launch/withContext e o R8 pode
 # remover os entry points não usados.
 -keep class kotlinx.coroutines.** { *; }
@@ -27,13 +29,19 @@
 # Contrato direto dos testes instrumentados: preserva as classes e os
 # membros que o APK de teste referencia, mesmo quando o app não os usa ou
 # o R8 os inlina. O release de produção não usa estas regras.
+-keep class com.gymfiik.app.AppContainer { *; }
 -keep class com.gymfiik.app.data.backup.** { *; }
+-keep class com.gymfiik.app.domain.model.** { *; }
 -keep class com.gymfiik.app.data.local.AppDatabase { *; }
 -keep class com.gymfiik.app.data.local.DatabaseEncryption { *; }
 -keep class com.gymfiik.app.data.local.DatabaseKeyException { *; }
 -keep class com.gymfiik.app.data.local.DatabaseKeyStore { *; }
 -keep class com.gymfiik.app.data.local.dao.** { *; }
 -keep class com.gymfiik.app.data.local.entities.** { *; }
+-keep class com.gymfiik.app.data.seed.** { *; }
 -keep class com.gymfiik.app.media.ExerciseImageStore { *; }
 -keep class com.gymfiik.app.repository.SettingsRepository { *; }
+-keep class com.gymfiik.app.repository.WorkoutRepository { *; }
+-keep class com.gymfiik.app.ui.screens.exercises.** { *; }
+-keep class com.gymfiik.app.ui.screens.home.** { *; }
 -keep class com.gymfiik.app.ui.theme.AccentOptions { *; }

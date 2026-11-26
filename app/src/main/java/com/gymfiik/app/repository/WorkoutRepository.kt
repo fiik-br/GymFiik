@@ -18,6 +18,7 @@ import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
 import com.gymfiik.app.domain.model.validateNotes
 import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
+import com.gymfiik.app.domain.model.validateWorkoutSetNumbers
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -381,6 +382,12 @@ class WorkoutRepository(
     fun observeSessions(): Flow<List<WorkoutSession>> =
         sessionDao.observeSessions().map { list -> list.map { it.toDomain() } }
 
+    fun observeLatestUnfinishedSession(): Flow<WorkoutSession?> =
+        sessionDao.observeLatestUnfinishedSession().map { it?.toDomain() }
+
+    fun observeLatestFinishedSession(): Flow<WorkoutSession?> =
+        sessionDao.observeLatestFinishedSession().map { it?.toDomain() }
+
     /**
      * Observes every logged set of finished sessions with its session
      * date — the input of the profile volume chart. Read-only like the
@@ -452,6 +459,11 @@ class WorkoutRepository(
     suspend fun getSetsForSessionExercise(sessionExerciseId: Long): List<WorkoutSet> =
         sessionDao.getSetsForSessionExercise(sessionExerciseId).map { it.toDomain() }
 
+    /** Reads all sets of a session once and groups them by session exercise. */
+    suspend fun getSetsForSession(sessionId: Long): Map<Long, List<WorkoutSet>> =
+        sessionDao.getSetsForSession(sessionId).map { it.toDomain() }
+            .groupBy { it.sessionExerciseId }
+
     /**
      * Starts a workout session and returns the new session id.
      *
@@ -518,8 +530,8 @@ class WorkoutRepository(
         notes: String? = null
     ): WorkoutSet {
         require(reps > 0) { "Repetições devem ser maiores que zero" }
-        require(weightKg >= 0.0) { "Carga não pode ser negativa" }
-        rpe?.let { require(it in 1.0..10.0) { "RPE deve estar entre 1 e 10" } }
+        val numbers = validateWorkoutSetNumbers(weightKg, rpe)
+        require(numbers.valid) { numbers.message ?: "Valores da série inválidos" }
         val notesValidation = validateNotes(notes, "Observações da série")
         require(notesValidation.valid) { notesValidation.message ?: "Observações inválidas" }
 

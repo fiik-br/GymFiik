@@ -2,6 +2,7 @@ package com.gymfiik.app.data.backup
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -22,12 +23,13 @@ class BackupShareStoreTest {
     )
 
     @Test
-    fun `prepare creates the share directory and keeps the file name`() {
+    fun `prepare creates the share directory and keeps the suggested name suffix`() {
         val directory = File(temporaryFolder.root, "backup_share")
         val file = BackupShareStore(directory, now = { now }).prepare("gymfiik-backup.gfk")
 
         assertTrue(directory.isDirectory)
-        assertEquals(File(directory, "gymfiik-backup.gfk"), file)
+        assertEquals(directory, file.parentFile)
+        assertTrue(file.name.endsWith("-gymfiik-backup.gfk"))
     }
 
     @Test
@@ -35,7 +37,17 @@ class BackupShareStoreTest {
         val file = store().prepare("../../escape.gfk")
 
         assertEquals(temporaryFolder.root, file.parentFile)
-        assertEquals("escape.gfk", file.name)
+        assertTrue(file.name.endsWith("-escape.gfk"))
+    }
+
+    @Test
+    fun `prepare creates a different share file for each export on the same day`() {
+        val first = store().prepare("gymfiik-backup-2026-11-18.gfk")
+        val second = store().prepare("gymfiik-backup-2026-11-18.gfk")
+
+        assertNotEquals(first.name, second.name)
+        assertTrue(first.name.endsWith("-gymfiik-backup-2026-11-18.gfk"))
+        assertTrue(second.name.endsWith("-gymfiik-backup-2026-11-18.gfk"))
     }
 
     @Test

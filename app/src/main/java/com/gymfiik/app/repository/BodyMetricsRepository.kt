@@ -20,6 +20,28 @@ import kotlinx.coroutines.flow.map
  * `BodyMetricsValidationTest` can call it directly.
  */
 fun validateBodyMetricEntry(entry: BodyMetricEntry): ValidationResult {
+    val physicalValues = listOf(
+        "Peso (kg)" to entry.weightKg,
+        "Gordura corporal (%)" to entry.bodyFatPercent,
+        "Peito (cm)" to entry.chestCm,
+        "Cintura (cm)" to entry.waistCm,
+        "Quadril (cm)" to entry.hipCm,
+        "Braço esquerdo (cm)" to entry.leftArmCm,
+        "Braço direito (cm)" to entry.rightArmCm,
+        "Coxa esquerda (cm)" to entry.leftThighCm,
+        "Coxa direita (cm)" to entry.rightThighCm,
+    )
+    physicalValues.forEach { (label, value) ->
+        if (value != null && !value.isFinite()) {
+            return ValidationResult(false, "$label deve ser um número finito")
+        }
+        if (value != null && value <= 0.0) {
+            return ValidationResult(false, "$label deve ser maior que zero")
+        }
+    }
+    if (entry.bodyFatPercent != null && entry.bodyFatPercent > 100.0) {
+        return ValidationResult(false, "Gordura corporal (%) deve ser no máximo 100")
+    }
     if (entry.weightKg == null &&
         entry.bodyFatPercent == null &&
         entry.chestCm == null &&
@@ -50,6 +72,10 @@ class BodyMetricsRepository(private val dao: BodyMetricDao) {
     /** Observes all entries, most recent date first. */
     fun observeEntries(): Flow<List<BodyMetricEntry>> =
         dao.observeEntries().map { list -> list.map { it.toDomain() } }
+
+    /** Observes only the latest entry for the Home summary. */
+    fun observeLatestEntry(): Flow<BodyMetricEntry?> =
+        dao.observeLatestEntry().map { it?.toDomain() }
 
     /**
      * Persists a new entry and returns its id.

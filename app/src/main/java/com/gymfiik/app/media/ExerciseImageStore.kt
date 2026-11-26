@@ -23,7 +23,14 @@ import java.util.UUID
  * invoke them from a background dispatcher. Failures throw [IOException]
  * so the caller can keep the form state intact and show a message.
  */
-class ExerciseImageStore(private val context: Context) {
+class ExerciseImageStore(
+    private val context: Context,
+    private val maxImageBytes: Int = MAX_STORED_IMAGE_BYTES,
+) {
+
+    init {
+        require(maxImageBytes > 0) { "O limite da imagem deve ser positivo" }
+    }
 
     /** Name used for the permanent image directory inside [Context.filesDir]. */
     private val imageDirectory: File
@@ -44,9 +51,21 @@ class ExerciseImageStore(private val context: Context) {
         val target = File(imageDirectory, "${UUID.randomUUID()}$IMAGE_EXTENSION")
         try {
             source.use { input ->
-                target.outputStream().use { output -> input.copyTo(output) }
+                target.outputStream().use { output ->
+                    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                    var total = 0
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        total += read
+                        if (total > maxImageBytes) {
+                            throw IOException("A imagem excede o limite de $maxImageBytes bytes")
+                        }
+                        output.write(buffer, 0, read)
+                    }
+                }
             }
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             target.delete()
             throw e
         }
@@ -61,7 +80,7 @@ class ExerciseImageStore(private val context: Context) {
     fun deleteIfExists(path: String) {
         if (path.isBlank()) return
         val file = File(path)
-        if (!isInsideManagedStorage(file)) return
+        if (!file.isFile || !isInsideManagedStorage(file)) return
         file.delete()
     }
 
@@ -73,7 +92,7 @@ class ExerciseImageStore(private val context: Context) {
     fun readStoredImage(path: String): ByteArray? {
         if (path.isBlank()) return null
         val file = File(path)
-        if (!file.isFile) return null
+        if (!file.isFile || !isInside(file, File(context.filesDir, IMAGE_DIR_NAME))) return null
         return try {
             file.readBytes()
         } catch (e: IOException) {
@@ -92,6 +111,17 @@ class ExerciseImageStore(private val context: Context) {
         return target.absolutePath
     }
 
+    /** Drops camera staging abandoned by process death, never a recent capture. */
+    fun pruneCaptureStaging(
+        maxAgeMillis: Long = DEFAULT_CAPTURE_MAX_AGE_MILLIS,
+        now: () -> Long = System::currentTimeMillis,
+    ) {
+        val cutoff = now() - maxAgeMillis
+        File(context.cacheDir, CAPTURE_DIR_NAME).listFiles()?.forEach { file ->
+            if (file.isFile && file.lastModified() <= cutoff) file.delete()
+        }
+    }
+
     /** Creates a fresh staging file the camera app will write into. */
     fun newCaptureStagingFile(): File {
         val directory = File(context.cacheDir, CAPTURE_DIR_NAME).apply { mkdirs() }
@@ -106,14 +136,22 @@ class ExerciseImageStore(private val context: Context) {
     fun shareableUriFor(file: File): Uri =
         FileProvider.getUriForFile(context, "${context.packageName}.$FILE_PROVIDER_SUFFIX", file)
 
-    private fun isInsideManagedStorage(file: File): Boolean {
-        val normalized = file.toPath().normalize()
-        val filesRoot = context.filesDir.toPath().normalize()
-        val cacheRoot = context.cacheDir.toPath().normalize()
-        return normalized.startsWith(filesRoot) || normalized.startsWith(cacheRoot)
+    private fun isInsideManagedStorage(file: File): Boolean =
+        isInside(file, File(context.filesDir, IMAGE_DIR_NAME)) ||
+            isInside(file, File(context.cacheDir, CAPTURE_DIR_NAME))
+
+    /** Canonical containment also rejects `..` and symlink escapes. */
+    private fun isInside(file: File, root: File): Boolean = try {
+        val canonicalRoot = root.canonicalFile
+        val canonicalFile = file.canonicalFile
+        canonicalFile != canonicalRoot && canonicalFile.toPath().startsWith(canonicalRoot.toPath())
+    } catch (_: Exception) {
+        false
     }
 
     private companion object {
+        const val MAX_STORED_IMAGE_BYTES = 32 * 1024 * 1024
+        const val DEFAULT_CAPTURE_MAX_AGE_MILLIS = 24L * 60L * 60L * 1000L
         const val IMAGE_DIR_NAME = "exercise_images"
         const val CAPTURE_DIR_NAME = "exercise_capture"
         const val IMAGE_EXTENSION = ".jpg"

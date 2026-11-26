@@ -55,16 +55,25 @@ fun GymFiikGlassCard(
 @Composable
 fun GymFiikPanel(
     modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(12.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = shape,
         color = GymSurfaceGlass,
         border = BorderStroke(1.dp, GymSurfaceStroke),
     ) {
         Column(content = content)
     }
+}
+
+/** Shape of one row in a lazy list that still looks like a single panel. */
+internal fun gymFiikPanelItemShape(index: Int, count: Int): RoundedCornerShape = when {
+    count <= 1 -> RoundedCornerShape(12.dp)
+    index == 0 -> RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
+    index == count - 1 -> RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp)
+    else -> RoundedCornerShape(0.dp)
 }
 
 @Composable

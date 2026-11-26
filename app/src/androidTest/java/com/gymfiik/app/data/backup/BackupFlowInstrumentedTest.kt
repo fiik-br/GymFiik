@@ -6,15 +6,25 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.data.local.entities.ExerciseEntity
+import com.gymfiik.app.data.local.entities.WorkoutSessionEntity
 import com.gymfiik.app.data.local.entities.WorkoutTemplateEntity
 import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
 import com.gymfiik.app.media.ExerciseImageStore
 import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.ui.theme.AccentOptions
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -126,6 +136,10 @@ class BackupFlowInstrumentedTest {
             "foto restaurada deve manter os bytes originais",
             imageStore.readStoredImage(restored.photoUri!!)!!.contentEquals(SAMPLE_PHOTO),
         )
+        assertFalse(
+            "foto antiga sem referência deve ser removida após o commit",
+            File(payload.photos.single().originalPath).exists(),
+        )
 
         val template = runBlocking { database.workoutTemplateDao().getAllTemplates().single() }
         assertEquals("Ficha A", template.name)
@@ -139,6 +153,133 @@ class BackupFlowInstrumentedTest {
             AccentOptions.VIOLET.argb,
             runBlocking { settingsRepository.accentArgb.first() },
         )
+    }
+
+    @Test
+    fun failedRestoreRollsBackRowsAndDeletesOnlyNewPhotos() {
+        val bytes = runBlocking { buildSampleBackup() }
+        val payload = runBlocking { backupManager.decryptDocument(bytes, password.copyOf()) }
+        val beforeRows = runBlocking { database.exerciseDao().getAll() }
+        val imageDirectory = File(context.filesDir, "exercise_images")
+        val beforeFiles = imageDirectory.listFiles()?.map { it.name }?.toSet().orEmpty()
+        val sqlite = database.openHelper.writableDatabase
+        sqlite.execSQL(
+            "CREATE TRIGGER fail_restore_photo BEFORE INSERT ON exercises " +
+                "WHEN NEW.name = 'Supino reto' BEGIN SELECT RAISE(ABORT, 'injected'); END;",
+        )
+
+        try {
+            assertThrows(Exception::class.java) {
+                runBlocking { backupManager.restorePayload(payload) }
+            }
+            assertEquals(beforeRows, runBlocking { database.exerciseDao().getAll() })
+            val afterFiles = imageDirectory.listFiles()?.map { it.name }?.toSet().orEmpty()
+            assertTrue("fotos órfãs após rollback: ${afterFiles - beforeFiles}", beforeFiles == afterFiles)
+            assertTrue(File(payload.photos.single().originalPath).isFile)
+        } finally {
+            sqlite.execSQL("DROP TRIGGER IF EXISTS fail_restore_photo")
+            val afterFiles = imageDirectory.listFiles()?.map { it.name }?.toSet().orEmpty()
+            (afterFiles - beforeFiles).forEach { name -> File(imageDirectory, name).delete() }
+        }
+    }
+
+    @Test
+    fun restoreRejectsIncompletePhotoSetBeforeTouchingCurrentData() {
+        val bytes = runBlocking { buildSampleBackup() }
+        val incomplete = runBlocking {
+            backupManager.decryptDocument(bytes, password.copyOf())
+        }.copy(photos = emptyList())
+        val beforeRows = runBlocking { database.exerciseDao().getAll() }
+
+        assertThrows(CorruptBackupException::class.java) {
+            runBlocking { backupManager.restorePayload(incomplete) }
+        }
+        assertEquals(beforeRows, runBlocking { database.exerciseDao().getAll() })
+    }
+
+    @Test
+    fun exportDoesNotInterleaveDatabaseWritesWithPhotoReads() = runBlocking<Unit> {
+        runBlocking { buildSampleBackup() }
+        val photoReadStarted = CompletableDeferred<Unit>()
+        val finishPhotoRead = CompletableDeferred<Unit>()
+        val manager = BackupManager(
+            database = database,
+            imageStore = imageStore,
+            settingsRepository = settingsRepository,
+            photoReader = { path ->
+                val bytes = imageStore.readStoredImage(path)
+                photoReadStarted.complete(Unit)
+                runBlocking { finishPhotoRead.await() }
+                bytes
+            },
+        )
+        val exportJob: Deferred<ByteArray> = async(Dispatchers.IO) {
+            manager.buildBackupDocument(password.copyOf())
+        }
+        photoReadStarted.await()
+        val writeStarted = CompletableDeferred<Unit>()
+        val writeJob = launch(Dispatchers.IO) {
+            writeStarted.complete(Unit)
+            database.workoutSessionDao().insertSession(
+                WorkoutSessionEntity(
+                    templateId = null,
+                    startedAt = 2_000_000_000_000L,
+                    finishedAt = 2_000_000_100_000L,
+                    notes = null,
+                )
+            )
+        }
+        writeStarted.await()
+
+        val writeInterleaved = withTimeoutOrNull(500) { writeJob.join() } != null
+
+        assertFalse("escrita entrou no meio do snapshot", writeInterleaved)
+        finishPhotoRead.complete(Unit)
+        val document = exportJob.await()
+        writeJob.join()
+        validateBackupPayload(manager.decryptDocument(document, password.copyOf()))
+    }
+
+    @Test
+    fun accentFailureDoesNotMisreportCommittedRestoreAsTotalFailure() {
+        val bytes = runBlocking { buildSampleBackup() }
+        val payload = runBlocking { backupManager.decryptDocument(bytes, password.copyOf()) }
+        val manager = BackupManager(
+            database = database,
+            imageStore = imageStore,
+            settingsRepository = settingsRepository,
+            accentWriter = { throw IOException("Falha de DataStore injetada") },
+        )
+
+        val summary = runBlocking { manager.restorePayload(payload) }
+
+        assertFalse(summary.accentApplied)
+        val restored = runBlocking { database.exerciseDao().getAll().single() }
+        restored.photoUri?.let { createdPhotos += it }
+        assertEquals("Supino reto", restored.name)
+        assertTrue(imageStore.readStoredImage(restored.photoUri!!)!!.contentEquals(SAMPLE_PHOTO))
+    }
+
+    @Test
+    fun exportFailsWhenAReferencedPhotoCannotBeRead() {
+        val missingPath = File(context.filesDir, "exercise_images/missing-photo.jpg").path
+        runBlocking {
+            database.exerciseDao().insert(
+                ExerciseEntity(
+                    name = "Exercício sem foto",
+                    primaryMuscleGroup = null,
+                    equipment = null,
+                    notes = null,
+                    photoUri = missingPath,
+                    active = true,
+                    createdAt = 1L,
+                )
+            )
+        }
+
+        assertThrows(IOException::class.java) {
+            runBlocking { backupManager.buildBackupDocument(password.copyOf()) }
+        }
     }
 
     private suspend fun buildSampleBackup(): ByteArray {

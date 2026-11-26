@@ -1,5 +1,9 @@
 package com.gymfiik.app.ui.screens.tabs
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -15,11 +19,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,8 +34,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.components.VolumeBarChart
@@ -52,7 +61,7 @@ fun ProfileTabScreen(
     val state by viewModel.state.collectAsState()
     val accent = LocalAccentColor.current
     val accentArgb by viewModel.currentAccentArgb.collectAsState(
-        initial = com.gymfiik.app.ui.theme.AccentOptions.CYAN.argb,
+        initialValue = com.gymfiik.app.ui.theme.AccentOptions.CYAN.argb,
     )
     var showAccentPicker by remember { mutableStateOf(false) }
     var period by remember { mutableStateOf(ChartPeriod.SEMANA) }
@@ -156,11 +165,14 @@ fun ProfileTabScreen(
             )
         }
         item(key = "storage-note") {
-            Text(
-                "Fichas ativas: ${state.activeTemplates.size} · seus dados ficam salvos neste aparelho.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "Fichas ativas: ${state.activeTemplates.size} · seus dados ficam salvos neste aparelho.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                GitHubLink()
+            }
         }
     }
 
@@ -187,6 +199,40 @@ fun ProfileTabScreen(
             periodLabel = period.label.lowercase(),
             onDismiss = { showChartDetails = false },
         )
+    }
+}
+
+@Composable
+private fun GitHubLink() {
+    val context = LocalContext.current
+    val accent = LocalAccentColor.current
+    Row(
+        modifier = Modifier
+            .clickable(onClickLabel = "Abrir GitHub no navegador") { openGitHubProfile(context) }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_github),
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = "github.com/fiik-br",
+            style = MaterialTheme.typography.bodyMedium,
+            color = accent,
+        )
+    }
+}
+
+private fun openGitHubProfile(context: Context) {
+    val intent = Intent(Intent.ACTION_VIEW, "https://github.com/fiik-br".toUri())
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, "Nenhum navegador encontrado", Toast.LENGTH_SHORT).show()
     }
 }
 

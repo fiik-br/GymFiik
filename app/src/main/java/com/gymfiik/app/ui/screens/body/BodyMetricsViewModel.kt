@@ -113,6 +113,10 @@ internal fun parseBodyMetricDraft(date: LocalDate, draft: BodyMetricDraft): Body
             error = "${field.label} deve ser um número"
             return null
         }
+        if (!value.isFinite()) {
+            error = "${field.label} deve ser um número finito"
+            return null
+        }
         if (value <= 0.0) {
             error = "${field.label} deve ser maior que zero"
             return null

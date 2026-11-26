@@ -104,6 +104,14 @@ class SetDraftParseTest {
     }
 
     @Test
+    fun nonFiniteWeightAndRpeAreInvalid() {
+        listOf("NaN", "Infinity", "-Infinity", "1e999").forEach { value ->
+            assertTrue("carga aceita: $value", parse(weightKg = value) is SetDraftParse.Invalid)
+            assertTrue("RPE aceito: $value", parse(rpe = value) is SetDraftParse.Invalid)
+        }
+    }
+
+    @Test
     fun draftAfterLoggedSetKeepsNumbersAndClearsNote() {
         val draft = SetDraft(reps = "12", weightKg = "82,5", rpe = "7,5", notes = "quase falhou")
 

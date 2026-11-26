@@ -39,7 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -333,6 +333,7 @@ private fun ExerciseListItem(
             photoPath = exercise.photoUri,
             fallbackLabel = exercise.name.firstOrNull()?.toString() ?: "?",
             contentDescription = "Foto do exercício ${exercise.name}",
+            maxDecodeDimension = 192,
             modifier = Modifier.size(48.dp),
         )
         Column(

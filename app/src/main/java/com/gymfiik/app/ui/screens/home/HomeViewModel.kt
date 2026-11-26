@@ -81,21 +81,20 @@ class HomeViewModel(
 
     /** Live home summary; starts unloaded until the first emission. */
     val state: StateFlow<HomeUiState> = combine(
-        workoutRepository.observeSessions(),
+        workoutRepository.observeLatestUnfinishedSession(),
+        workoutRepository.observeLatestFinishedSession(),
         workoutRepository.observeAllTemplates(),
-        bodyMetricsRepository.observeEntries(),
-    ) { sessions, templates, entries ->
-        val ongoing = ongoingSession(sessions)
-        val last = lastSessionSummary(sessions, ongoing)
+        bodyMetricsRepository.observeLatestEntry(),
+    ) { ongoing, lastSession, templates, latestMetric ->
         HomeUiState(
             loaded = true,
             ongoing = ongoing,
-            lastSession = last,
-            lastSessionTitle = last?.let {
+            lastSession = lastSession,
+            lastSessionTitle = lastSession?.let {
                 sessionTitle(it, templates.associateBy { template -> template.id })
             },
             activeTemplates = templates.filter { it.active },
-            latestBodyMetric = entries.firstOrNull(),
+            latestBodyMetric = latestMetric,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 

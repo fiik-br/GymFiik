@@ -68,13 +68,12 @@ object BackupCrypto {
         val salt = input.copyOfRange(MAGIC.size + 1, MAGIC.size + 1 + SALT_LENGTH)
         val ivStart = MAGIC.size + 1 + SALT_LENGTH
         val iv = input.copyOfRange(ivStart, ivStart + IV_LENGTH)
-        val ciphertext = input.copyOfRange(HEADER_LENGTH, input.size)
 
         val key = deriveKey(password, salt)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
         return try {
-            cipher.doFinal(ciphertext)
+            cipher.doFinal(input, HEADER_LENGTH, input.size - HEADER_LENGTH)
         } catch (e: Exception) {
             // GCM authentication failure: wrong password or bit rot —
             // both mean "this file will not open with this password".

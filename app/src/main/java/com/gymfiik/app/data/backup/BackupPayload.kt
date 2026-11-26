@@ -40,8 +40,73 @@ data class BackupPayload(
 /** Serializes the payload to JSON bytes (the plaintext of the backup). */
 fun BackupPayload.toJsonBytes(): ByteArray = toJson().toString().toByteArray(Charsets.UTF_8)
 
-/** Parses JSON bytes back into a [BackupPayload]; unknown fields are ignored. */
-fun parseBackupPayload(bytes: ByteArray): BackupPayload = fromJson(JSONObject(String(bytes, Charsets.UTF_8)))
+private const val SUPPORTED_PAYLOAD_VERSION = 1
+private const val MAX_BACKUP_JSON_DEPTH = 32
+private const val MAX_BACKUP_JSON_CONTAINERS = 100_000
+private val REQUIRED_ARRAYS = listOf(
+    "exercises",
+    "templates",
+    "templateExercises",
+    "sessions",
+    "sessionExercises",
+    "sets",
+    "metrics",
+    "photos",
+)
+
+/**
+ * Parses a bounded JSON document. Android's parser is recursive and includes
+ * the whole input in some syntax errors, so hostile input is rejected before
+ * parsing and parser/schema failures are deliberately sanitized.
+ */
+fun parseBackupPayload(bytes: ByteArray): BackupPayload {
+    checkJsonBudget(bytes)
+    return try {
+        val root = JSONObject(String(bytes, Charsets.UTF_8))
+        requireSupportedRoot(root)
+        validateBackupPayload(fromJson(root))
+    } catch (e: CorruptBackupException) {
+        throw e
+    } catch (_: Exception) {
+        throw CorruptBackupException("Conteúdo do backup inválido")
+    }
+}
+
+private fun requireSupportedRoot(root: JSONObject) {
+    if ((root.opt("version") as? Number)?.toInt() != SUPPORTED_PAYLOAD_VERSION) {
+        throw CorruptBackupException("Versão do backup não suportada")
+    }
+    if (root.opt("exportedAt") !is Number || root.opt("accentArgb") !is Number) {
+        throw CorruptBackupException("Cabeçalho do backup inválido")
+    }
+    REQUIRED_ARRAYS.forEach { field ->
+        if (root.optJSONArray(field) == null) {
+            throw CorruptBackupException("Estrutura do backup inválida")
+        }
+    }
+}
+
+private fun checkJsonBudget(bytes: ByteArray) {
+    var depth = 0
+    var containers = 0
+    var inString = false
+    var escaped = false
+    bytes.forEach { byte ->
+        when {
+            escaped -> escaped = false
+            inString && byte == '\\'.code.toByte() -> escaped = true
+            byte == '"'.code.toByte() -> inString = !inString
+            !inString && (byte == '{'.code.toByte() || byte == '['.code.toByte()) -> {
+                depth++
+                containers++
+                if (depth > MAX_BACKUP_JSON_DEPTH || containers > MAX_BACKUP_JSON_CONTAINERS) {
+                    throw CorruptBackupException("Backup excede os limites de estrutura")
+                }
+            }
+            !inString && (byte == '}'.code.toByte() || byte == ']'.code.toByte()) -> depth--
+        }
+    }
+}
 
 // --------------------------------------------------------------------
 // JSON writing

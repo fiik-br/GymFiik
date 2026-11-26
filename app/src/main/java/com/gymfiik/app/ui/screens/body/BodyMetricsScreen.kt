@@ -1,6 +1,7 @@
 package com.gymfiik.app.ui.screens.body
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,11 +9,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,6 +29,7 @@ import com.gymfiik.app.ui.components.GymFiikPanelDivider
 import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
+import com.gymfiik.app.ui.components.gymFiikPanelItemShape
 import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import java.time.LocalDate
@@ -62,33 +65,38 @@ fun BodyMetricsScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item(key = "header") {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Métricas",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = "Seu corpo em dados",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+            Box(modifier = Modifier.padding(bottom = 18.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Métricas",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "Seu corpo em dados",
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
         item(key = "body-map") {
-            BodyMapPanel(latest)
+            Box(modifier = Modifier.padding(bottom = 18.dp)) { BodyMapPanel(latest) }
         }
         item(key = "new-entry") {
-            GymFiikPrimaryButton(
-                text = "Registrar nova métrica",
-                onClick = onAddEntry,
-            )
+            Box(modifier = Modifier.padding(bottom = 18.dp)) {
+                GymFiikPrimaryButton(
+                    text = "Registrar nova métrica",
+                    onClick = onAddEntry,
+                )
+            }
         }
         item(key = "history-header") {
-            GymFiikSectionHeader(title = "Histórico")
+            Box(modifier = Modifier.padding(bottom = 18.dp)) {
+                GymFiikSectionHeader(title = "Histórico")
+            }
         }
         if (entries.isEmpty()) {
             item(key = "empty") {
@@ -102,12 +110,17 @@ fun BodyMetricsScreen(
                 )
             }
         } else {
-            item(key = "history-list") {
-                GymFiikPanel {
-                    entries.forEachIndexed { index, entry ->
-                        if (index > 0) GymFiikPanelDivider()
-                        BodyMetricListRow(entry)
-                    }
+            itemsIndexed(entries, key = { _, entry -> entry.id }) { index, entry ->
+                GymFiikPanel(
+                    shape = gymFiikPanelItemShape(index, entries.size),
+                    modifier = if (index == entries.lastIndex) {
+                        Modifier.padding(bottom = 18.dp)
+                    } else {
+                        Modifier
+                    },
+                ) {
+                    if (index > 0) GymFiikPanelDivider()
+                    BodyMetricListRow(entry)
                 }
             }
         }

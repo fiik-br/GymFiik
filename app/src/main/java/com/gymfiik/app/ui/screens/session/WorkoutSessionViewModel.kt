@@ -11,6 +11,7 @@ import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.ExerciseLastSet
 import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.domain.model.validateWorkoutSetNumbers
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.WorkoutRepository
 import com.gymfiik.app.ui.components.formatDecimalValue
@@ -94,17 +95,15 @@ internal fun parseSetDraft(draft: SetDraft): SetDraftParse {
 
     val weight = parseLooseDecimal(draft.weightKg)
         ?: return SetDraftParse.Invalid("Informe a carga em kg (use 0 para peso corporal)")
-    if (weight < 0.0) return SetDraftParse.Invalid("Carga não pode ser negativa")
 
     val rpeText = draft.rpe.trim()
-    val rpe: Double? = if (rpeText.isEmpty()) {
-        null
-    } else {
-        val value = parseLooseDecimal(rpeText)
-        if (value == null || value !in 1.0..10.0) {
-            return SetDraftParse.Invalid("RPE deve estar entre 1 e 10")
-        }
-        value
+    val rpe = if (rpeText.isEmpty()) null else parseLooseDecimal(rpeText)
+    if (rpeText.isNotEmpty() && rpe == null) {
+        return SetDraftParse.Invalid("RPE deve estar entre 1 e 10")
+    }
+    val numbers = validateWorkoutSetNumbers(weight, rpe)
+    if (!numbers.valid) {
+        return SetDraftParse.Invalid(numbers.message ?: "Valores da série inválidos")
     }
 
     return SetDraftParse.Valid(
@@ -455,12 +454,13 @@ class WorkoutSessionViewModel(
             val exercisesById = exerciseRepository
                 .getExercisesByIds(sessionExercises.map { it.exerciseId })
                 .associateBy { it.id }
+            val setsByLine = workoutRepository.getSetsForSession(sessionId)
             val exercises = sessionExercises.map { line ->
                 OngoingExercise(
                     sessionExerciseId = line.id,
                     exercise = exercisesById[line.exerciseId]
                         ?: Exercise(id = line.exerciseId, name = "Exercício ${line.exerciseId}"),
-                    sets = workoutRepository.getSetsForSessionExercise(line.id),
+                    sets = setsByLine[line.id].orEmpty(),
                 )
             }
             val templateName = session.templateId

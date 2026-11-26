@@ -11,6 +11,10 @@ interface BodyMetricDao {
     @Query("SELECT * FROM body_metric_entries ORDER BY date DESC, id DESC")
     fun observeEntries(): Flow<List<BodyMetricEntryEntity>>
 
+    /** Home summary: latest measurement only. */
+    @Query("SELECT * FROM body_metric_entries ORDER BY date DESC, id DESC LIMIT 1")
+    fun observeLatestEntry(): Flow<BodyMetricEntryEntity?>
+
     @Insert
     suspend fun insert(entry: BodyMetricEntryEntity): Long
 

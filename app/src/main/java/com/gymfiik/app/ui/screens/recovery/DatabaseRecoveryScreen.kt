@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.ui.components.FilterObscuredTouches
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
 
@@ -64,6 +65,7 @@ fun DatabaseRecoveryScreen(
     modifier: Modifier = Modifier,
 ) {
     BackHandler(enabled = true) {}
+    FilterObscuredTouches()
     var confirmingRestore by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -140,6 +142,7 @@ fun DatabaseRecoveryScreen(
             onDismissRequest = { if (!restoring) confirmingRestore = false },
             title = { Text("Restaurar backup?") },
             text = {
+                FilterObscuredTouches()
                 Text(
                     "Para receber o backup, o app precisa criar um banco novo. " +
                         "O banco atual será arquivado no armazenamento privado do " +

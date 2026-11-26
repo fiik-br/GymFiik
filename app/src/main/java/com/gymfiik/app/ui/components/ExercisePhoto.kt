@@ -41,7 +41,7 @@ fun ExercisePhoto(
     maxDecodeDimension: Int = DEFAULT_MAX_DECODE_DIMENSION,
     contentDescription: String? = null,
 ) {
-    val bitmap by produceState<Bitmap?>(initialValue = null, photoPath) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, photoPath, maxDecodeDimension) {
         value = photoPath?.let { path ->
             withContext(Dispatchers.IO) { decodeSampledBitmap(path, maxDecodeDimension) }
         }
@@ -80,14 +80,18 @@ private fun decodeSampledBitmap(path: String, maxDimension: Int): Bitmap? {
     BitmapFactory.decodeFile(path, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
 
-    val largestSide = maxOf(bounds.outWidth, bounds.outHeight)
-    var sampleSize = 1
-    while (largestSide / (sampleSize * 2) >= maxDimension) {
-        sampleSize *= 2
-    }
-
+    val sampleSize = calculateSampleSize(maxOf(bounds.outWidth, bounds.outHeight), maxDimension)
     val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
     return runCatching { BitmapFactory.decodeFile(path, options) }.getOrNull()
+}
+
+/** Smallest power of two that leaves the decoded largest side within the limit. */
+internal fun calculateSampleSize(largestSide: Int, maxDimension: Int): Int {
+    require(largestSide > 0) { "O lado da imagem deve ser positivo" }
+    require(maxDimension > 0) { "O limite de decodificação deve ser positivo" }
+    var sampleSize = 1
+    while (largestSide / sampleSize > maxDimension) sampleSize *= 2
+    return sampleSize
 }
 
 private const val DEFAULT_MAX_DECODE_DIMENSION = 512

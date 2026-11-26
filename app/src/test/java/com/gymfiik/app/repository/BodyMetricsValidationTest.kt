@@ -8,6 +8,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,6 +56,23 @@ class BodyMetricsValidationTest {
 
         assertTrue(result.valid)
         assertNull(result.message)
+    }
+
+    @Test
+    fun nonFinitePhysicalValuesAreRejected() {
+        listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY).forEach { value ->
+            assertFalse(validateBodyMetricEntry(BodyMetricEntry(date = date, weightKg = value)).valid)
+            assertFalse(
+                validateBodyMetricEntry(BodyMetricEntry(date = date, bodyFatPercent = value)).valid,
+            )
+            assertFalse(validateBodyMetricEntry(BodyMetricEntry(date = date, chestCm = value)).valid)
+            assertFalse(validateBodyMetricEntry(BodyMetricEntry(date = date, waistCm = value)).valid)
+            assertFalse(validateBodyMetricEntry(BodyMetricEntry(date = date, hipCm = value)).valid)
+            assertFalse(validateBodyMetricEntry(BodyMetricEntry(date = date, leftArmCm = value)).valid)
+            assertFalse(validateBodyMetricEntry(BodyMetricEntry(date = date, rightArmCm = value)).valid)
+            assertFalse(validateBodyMetricEntry(BodyMetricEntry(date = date, leftThighCm = value)).valid)
+            assertFalse(validateBodyMetricEntry(BodyMetricEntry(date = date, rightThighCm = value)).valid)
+        }
     }
 
     @Test
@@ -157,6 +175,10 @@ class BodyMetricsValidationTest {
         private val emissions = MutableStateFlow<List<BodyMetricEntryEntity>>(emptyList())
 
         override fun observeEntries(): Flow<List<BodyMetricEntryEntity>> = emissions
+
+        override fun observeLatestEntry(): Flow<BodyMetricEntryEntity?> = emissions.map { rows ->
+            rows.maxWithOrNull(compareBy({ it.date }, { it.id }))
+        }
 
         override suspend fun insert(entry: BodyMetricEntryEntity): Long {
             val id = rows.size + 1L

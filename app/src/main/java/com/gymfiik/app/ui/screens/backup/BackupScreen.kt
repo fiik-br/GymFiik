@@ -30,7 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +45,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.data.backup.BackupIntake
 import com.gymfiik.app.data.backup.BackupPasswordPolicy
+import com.gymfiik.app.ui.components.FilterObscuredTouches
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
@@ -65,6 +66,7 @@ fun BackupScreen(
     viewModel: BackupViewModel = viewModel(factory = BackupViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsState()
+    FilterObscuredTouches()
     val accent = LocalAccentColor.current
     val context = LocalContext.current
 
@@ -87,8 +89,10 @@ fun BackupScreen(
         }
     }
 
-    // A backup shared by another app (ACTION_SEND) starts loaded.
-    LaunchedEffect(Unit) {
+    // A backup shared by another app (ACTION_SEND) starts loaded, including
+    // a second share delivered while this screen is already composed.
+    val intakeRevision by BackupIntake.revision.collectAsState()
+    LaunchedEffect(intakeRevision) {
         BackupIntake.consumePending()?.let { uri -> viewModel.loadDocument(uri) }
     }
 
@@ -276,6 +280,7 @@ fun BackupScreen(
             onDismissRequest = { viewModel.dismissRestore() },
             title = { Text("Substituir tudo?") },
             text = {
+                FilterObscuredTouches()
                 Text(
                     "O arquivo contém ${pending.templates} fichas, ${pending.sessions} treinos, " +
                         "${pending.metrics} métricas e ${pending.photos} fotos. " +

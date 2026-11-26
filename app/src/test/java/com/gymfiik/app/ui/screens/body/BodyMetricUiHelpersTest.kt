@@ -106,6 +106,14 @@ class BodyMetricUiHelpersTest {
     }
 
     @Test
+    fun nonFiniteMetricsAreRejected() {
+        listOf("NaN", "Infinity", "-Infinity", "1e999").forEach { value ->
+            val result = parseBodyMetricDraft(date, BodyMetricDraft(weightKg = value))
+            assertTrue("peso aceito: $value", result is BodyMetricDraftParse.Invalid)
+        }
+    }
+
+    @Test
     fun bodyFatAboveHundredIsRejectedAndBoundariesAreValid() {
         assertTrue(
             parseBodyMetricDraft(date, BodyMetricDraft(bodyFatPercent = "150"))

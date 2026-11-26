@@ -129,3 +129,17 @@ fun validateTemplateExerciseTargets(
     }
     return ValidationResult(true)
 }
+
+/** Numeric boundary shared by the set form, repository and backup validator. */
+fun validateWorkoutSetNumbers(weightKg: Double, rpe: Double?): ValidationResult {
+    if (!weightKg.isFinite()) {
+        return ValidationResult(false, "Carga deve ser um número finito")
+    }
+    if (weightKg < 0.0) {
+        return ValidationResult(false, "Carga não pode ser negativa")
+    }
+    if (rpe != null && (!rpe.isFinite() || rpe !in 1.0..10.0)) {
+        return ValidationResult(false, "RPE deve estar entre 1 e 10")
+    }
+    return ValidationResult(true)
+}

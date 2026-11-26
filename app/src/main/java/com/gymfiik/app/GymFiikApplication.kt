@@ -18,6 +18,7 @@ import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.WorkoutRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.File
@@ -31,8 +32,9 @@ class GymFiikApplication : Application() {
         container = AppContainer(this)
         // Cache housekeeping for the FileProvider share directory: drop
         // copies from previous sessions without blocking the main thread.
-        CoroutineScope(Dispatchers.IO).launch {
+        container.applicationScope.launch {
             container.backupShareStore.prune()
+            container.exerciseImageStore.pruneCaptureStaging()
         }
     }
 }
@@ -43,8 +45,14 @@ class GymFiikApplication : Application() {
  * constructed, so every ViewModel factory shares the same instances
  * (mandatory for Room, which must be a process-wide singleton).
  */
-class AppContainer(context: Context) {
+class AppContainer(
+    context: Context,
+    private val databaseName: String = DATABASE_NAME,
+) {
     private val appContext = context.applicationContext
+
+    /** Application-owned IO scope for housekeeping that outlives a ViewModel. */
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val databaseKeyStore: DatabaseKeyStore by lazy {
         DatabaseKeyStore(appContext)
@@ -56,17 +64,29 @@ class AppContainer(context: Context) {
         val passphrase = databaseKeyStore.passphrase()
         // Upgrade path: an existing plaintext `gymfiik.db` is converted to
         // SQLCipher before Room opens it. Fresh installs skip this.
-        DatabaseEncryption.migrateIfNeeded(appContext, DATABASE_NAME, passphrase)
+        DatabaseEncryption.migrateIfNeeded(appContext, databaseName, passphrase)
 
-        Room.databaseBuilder(appContext, AppDatabase::class.java, DATABASE_NAME)
-            // Exercises e fichas iniciais: banco novo nasce com o seed
+        val database = Room.databaseBuilder(appContext, AppDatabase::class.java, databaseName)
+            // Exercícios e fichas iniciais: banco novo nasce com o seed
             // (CatalogSeedCallback), banco existente recebe nas
-            // migracoes 1 -> 2 (seed) e 2 -> 3 (ampliacao do catalogo).
-            // Todas usam a mesma rotina idempotente.
+            // migrações 1 -> 2 (seed) e 2 -> 3 (ampliação do catálogo).
+            // Todas usam a mesma rotina idempotente. No release,
+            // BuildConfig.SEED_WORKOUT_TEMPLATES fica false e só o
+            // catálogo é semeado — sem fichas de exemplo.
             .addCallback(CatalogSeedCallback())
             .addMigrations(CATALOG_SEED_MIGRATION, CATALOG_EXPANSION_MIGRATION)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()
+        try {
+            // Building Room does not touch the physical SQLCipher file. Force
+            // the actual open/migration here so the recovery gate sees a bad
+            // passphrase or incompatible schema before any screen uses a DAO.
+            database.openHelper.writableDatabase.query("SELECT 1").close()
+            database
+        } catch (t: Throwable) {
+            runCatching { database.close() }
+            throw t
+        }
     }
 
     val database: AppDatabase get() = databaseLazy.value
@@ -81,12 +101,12 @@ class AppContainer(context: Context) {
      * bytes stay under `filesDir/database_recovery`.
      */
     @Synchronized
-    fun prepareBackupRestoreAfterKeyFailure(): File? {
+    fun prepareBackupRestoreAfterFailure(resetKeyMaterial: Boolean): File? {
         check(!databaseLazy.isInitialized()) {
             "O banco atual está aberto; a recuperação não pode substituí-lo."
         }
-        val archived = DatabaseEncryption.archiveUnreadableDatabase(appContext, DATABASE_NAME)
-        databaseKeyStore.resetKeyMaterial()
+        val archived = DatabaseEncryption.archiveUnreadableDatabase(appContext, databaseName)
+        if (resetKeyMaterial) databaseKeyStore.resetKeyMaterial()
         return archived
     }
 

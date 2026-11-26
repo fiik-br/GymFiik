@@ -28,7 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +65,7 @@ import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.WorkoutRepository
 import com.gymfiik.app.ui.components.describeWorkoutSet
 import com.gymfiik.app.ui.components.formatDateTime
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -113,6 +114,7 @@ data class SessionDetailState(
  * [detail] backs the read-only detail screen. [templates] carries
  * every ficha so row titles resolve without per-session queries.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutHistoryViewModel(
     private val workoutRepository: WorkoutRepository,
     private val exerciseRepository: ExerciseRepository,
@@ -143,7 +145,7 @@ class WorkoutHistoryViewModel(
         _exerciseFilter
             .flatMapLatest { exerciseId ->
                 if (exerciseId == null) {
-                    workoutRepository.observeSessions()
+                    sessions
                 } else {
                     workoutRepository.observeSessionsForExercise(exerciseId)
                 }
@@ -204,11 +206,12 @@ class WorkoutHistoryViewModel(
                     val exercisesById = exerciseRepository
                         .getExercisesByIds(sessionExercises.map { it.exerciseId })
                         .associateBy { it.id }
+                    val setsByLine = workoutRepository.getSetsForSession(sessionId)
                     val exercises = sessionExercises.map { line ->
                         SessionDetailExercise(
                             exercise = exercisesById[line.exerciseId]
                                 ?: Exercise(id = line.exerciseId, name = "Exercício ${line.exerciseId}"),
-                            sets = workoutRepository.getSetsForSessionExercise(line.id),
+                            sets = setsByLine[line.id].orEmpty(),
                         )
                     }
                     val templateName = session.templateId

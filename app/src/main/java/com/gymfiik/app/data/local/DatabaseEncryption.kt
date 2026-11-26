@@ -69,35 +69,45 @@ object DatabaseEncryption {
         parent.mkdirs()
 
         val encryptedTemp = File(parent, databaseFile.name + ENCRYPTING_SUFFIX)
-        recoverInterruptedMigration(databaseFile, encryptedTemp)
+        val recovered = recoverInterruptedMigration(databaseFile, encryptedTemp)
 
         if (!isPlaintextSqliteDatabase(databaseFile)) {
-            // Also removes `-wal`/`-shm`/`-journal` left next to a
-            // temporary file by a crash after the rename.
+            if (recovered) {
+                // The main file was already verified before the crash. Any
+                // sidecar left at the old plaintext path must not survive.
+                deleteDatabaseSidecars(databaseFile)
+            }
             deleteDatabaseFiles(encryptedTemp)
             return
         }
 
         loadLibrary()
-        encryptedTemp.delete()
+        deleteDatabaseFiles(encryptedTemp)
 
-        val encrypted = SQLiteDatabase.openOrCreateDatabase(encryptedTemp, passphrase, null, null, null)
         try {
-            encrypted.rawExecSQL(
-                "ATTACH DATABASE ? AS plaintext KEY ''",
-                databaseFile.absolutePath,
-            )
-            encrypted.rawExecSQL("SELECT sqlcipher_export('main', 'plaintext')")
-            copyUserVersion(encrypted)
-            encrypted.rawExecSQL("DETACH DATABASE plaintext")
-            check(integrityOk(encrypted)) { "Falha ao verificar o banco criptografado" }
-            encrypted.rawExecSQL("PRAGMA main.wal_checkpoint(TRUNCATE)")
-            encrypted.rawExecSQL("PRAGMA main.journal_mode = DELETE")
-        } finally {
-            encrypted.close()
+            val encrypted = SQLiteDatabase.openOrCreateDatabase(encryptedTemp, passphrase, null, null, null)
+            try {
+                encrypted.rawExecSQL(
+                    "ATTACH DATABASE ? AS plaintext KEY ''",
+                    databaseFile.absolutePath,
+                )
+                encrypted.rawExecSQL("SELECT sqlcipher_export('main', 'plaintext')")
+                copyUserVersion(encrypted)
+                encrypted.rawExecSQL("DETACH DATABASE plaintext")
+                check(integrityOk(encrypted)) { "Falha ao verificar o banco criptografado" }
+                encrypted.rawExecSQL("PRAGMA main.wal_checkpoint(TRUNCATE)")
+                encrypted.rawExecSQL("PRAGMA main.journal_mode = DELETE")
+            } finally {
+                encrypted.close()
+            }
+        } catch (t: Throwable) {
+            // The plaintext is still intact: failed temporaries are safe to drop.
+            deleteDatabaseFiles(encryptedTemp)
+            throw t
         }
 
         // The export is verified: from here the plaintext file is obsolete.
+        // After this point the temporary is intentionally kept for crash recovery.
         deleteDatabaseFiles(databaseFile)
         check(encryptedTemp.renameTo(databaseFile)) {
             "Não foi possível concluir a migração do banco"
@@ -105,12 +115,12 @@ object DatabaseEncryption {
         deleteDatabaseFiles(encryptedTemp)
     }
 
-    private fun recoverInterruptedMigration(databaseFile: File, encryptedTemp: File) {
-        if (!databaseFile.exists() && encryptedTemp.exists()) {
-            check(encryptedTemp.renameTo(databaseFile)) {
-                "Não foi possível recuperar a migração do banco"
-            }
+    private fun recoverInterruptedMigration(databaseFile: File, encryptedTemp: File): Boolean {
+        if (databaseFile.exists() || !encryptedTemp.exists()) return false
+        check(encryptedTemp.renameTo(databaseFile)) {
+            "Não foi possível recuperar a migração do banco"
         }
+        return true
     }
 
     private fun copyUserVersion(database: SQLiteDatabase) {
@@ -129,6 +139,11 @@ object DatabaseEncryption {
         DATABASE_SUFFIXES.forEach { suffix -> File(databaseFile.path + suffix).delete() }
     }
 
+    private fun deleteDatabaseSidecars(databaseFile: File) {
+        DATABASE_SUFFIXES.filter { it.isNotEmpty() }
+            .forEach { suffix -> File(databaseFile.path + suffix).delete() }
+    }
+
     /**
      * Moves an unreadable encrypted database (main file plus `-wal`,
      * `-shm` and `-journal`) under `filesDir/database_recovery`, keeping
@@ -142,7 +157,11 @@ object DatabaseEncryption {
      * @return the archived main file, or null when no database file exists.
      */
     @Synchronized
-    fun archiveUnreadableDatabase(context: Context, databaseName: String): File? {
+    fun archiveUnreadableDatabase(
+        context: Context,
+        databaseName: String,
+        now: () -> Long = System::currentTimeMillis,
+    ): File? {
         val databaseFile = context.getDatabasePath(databaseName)
         val hasAnyFile = DATABASE_SUFFIXES.any { File(databaseFile.path + it).exists() }
         if (!hasAnyFile) return null
@@ -152,7 +171,7 @@ object DatabaseEncryption {
             "Não foi possível preparar o diretório de recuperação"
         }
 
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(now()))
         val baseName = uniqueArchiveName(recoveryDirectory, "gymfiik-$stamp.db")
 
         // Dependents first: if one of them cannot be moved, the main
@@ -177,7 +196,9 @@ object DatabaseEncryption {
     private fun uniqueArchiveName(directory: File, baseName: String): String {
         var candidate = baseName
         var counter = 1
-        while (directory.listFiles()?.any { it.name.startsWith(candidate) } == true) {
+        // Sidecars may already have been moved by an interrupted attempt.
+        // Only a completed main file proves that this base name is occupied.
+        while (File(directory, candidate).exists()) {
             candidate = baseName.removeSuffix(".db") + "-${counter++}.db"
         }
         return candidate

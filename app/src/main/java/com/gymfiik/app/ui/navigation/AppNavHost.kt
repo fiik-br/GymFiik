@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -13,6 +14,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.gymfiik.app.data.backup.BackupIntake
 import com.gymfiik.app.ui.components.GymFiikBottomBar
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_EU
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_METRICAS
@@ -54,10 +56,13 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute in AppDestinations.bottomTabs.map { it.route }
 
-    // A backup shared from another app (ACTION_SEND) opens straight on
-    // the backup screen, with the document ready for the password.
-    LaunchedEffect(Unit) {
-        if (openBackupOnStart) navController.navigate(ROUTE_BACKUP)
+    // A new revision is published for every ACTION_SEND, including one that
+    // arrives while this NavHost (or the backup screen) is already alive.
+    val intakeRevision by BackupIntake.revision.collectAsState()
+    LaunchedEffect(openBackupOnStart, intakeRevision) {
+        if (openBackupOnStart || BackupIntake.hasPending()) {
+            navController.navigate(ROUTE_BACKUP) { launchSingleTop = true }
+        }
     }
 
     Scaffold(

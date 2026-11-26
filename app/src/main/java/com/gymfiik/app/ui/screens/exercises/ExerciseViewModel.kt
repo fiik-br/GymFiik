@@ -15,7 +15,10 @@ import com.gymfiik.app.repository.ExerciseRepository
 import java.io.File
 import java.io.IOException
 import java.text.Normalizer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -108,6 +111,7 @@ data class ExerciseFormState(
     val nameError: String? = null,
     val photoError: String? = null,
     val saveError: String? = null,
+    val photoLoading: Boolean = false,
     val saving: Boolean = false,
     val saved: Boolean = false,
 )
@@ -127,6 +131,10 @@ data class ExerciseFormState(
 class ExerciseViewModel(
     private val repository: ExerciseRepository,
     private val imageStore: ExerciseImageStore,
+    private val cleanupScope: CoroutineScope,
+    private val photoCopier: suspend (Uri) -> String = { uri ->
+        withContext(Dispatchers.IO) { imageStore.copyToInternalStorage(uri) }
+    },
 ) : ViewModel() {
 
     private val _filter = MutableStateFlow(ExerciseListFilter())
@@ -175,6 +183,8 @@ class ExerciseViewModel(
 
     /** Staging path of an in-flight camera capture, null when none. */
     private var captureStagingPath: String? = null
+    private var photoJob: Job? = null
+    private var photoSelection = 0L
 
     /**
      * Loads the form for [exerciseId]; `0` resets it for a new exercise.
@@ -272,6 +282,10 @@ class ExerciseViewModel(
         // Saved-state guard: the screen pops back on `saved`, and a
         // second tap during that pop transition must not save twice.
         if (state.saving || state.saved) return
+        if (state.photoLoading) {
+            _formState.update { it.copy(photoError = "Aguarde o carregamento da foto") }
+            return
+        }
         val validation = validateExerciseInput(state.name)
         if (!validation.valid) {
             _formState.update { it.copy(nameError = validation.message) }
@@ -324,21 +338,49 @@ class ExerciseViewModel(
     }
 
     private fun attachPhoto(source: Uri, stagingPath: String?) {
-        viewModelScope.launch {
+        val selection = ++photoSelection
+        photoJob?.cancel()
+        _formState.update { it.copy(photoLoading = true, photoError = null) }
+        photoJob = viewModelScope.launch {
             try {
-                val newPath = withContext(Dispatchers.IO) { imageStore.copyToInternalStorage(source) }
+                val newPath = photoCopier(source)
+                if (selection != photoSelection) {
+                    // A blocking provider finished after a newer choice (or
+                    // after this form was abandoned): its result is unowned.
+                    deleteFile(newPath)
+                    return@launch
+                }
                 val pending = _formState.value.photoPath
-                // The user replaced an unsaved pick — that file is orphaned now.
                 if (pending != null && pending != _formState.value.photoAtLoad && pending != newPath) {
                     deleteFile(pending)
                 }
                 _formState.update { it.copy(photoPath = newPath, photoError = null) }
-            } catch (e: IOException) {
-                _formState.update { it.copy(photoError = "Não foi possível carregar a imagem") }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (selection == photoSelection) {
+                    _formState.update {
+                        it.copy(photoError = "Não foi possível carregar a imagem")
+                    }
+                }
             } finally {
                 stagingPath?.let { deleteFile(it) }
+                if (selection == photoSelection) {
+                    _formState.update { it.copy(photoLoading = false) }
+                }
             }
         }
+    }
+
+    override fun onCleared() {
+        photoSelection++
+        photoJob?.cancel()
+        val state = _formState.value
+        val pending = state.photoPath
+        if (!state.saved && pending != null && pending != state.photoAtLoad) {
+            cleanupScope.launch { imageStore.deleteIfExists(pending) }
+        }
+        super.onCleared()
     }
 
     private suspend fun deleteFile(path: String) {
@@ -354,7 +396,11 @@ class ExerciseViewModel(
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
                 val container = (application as GymFiikApplication).container
-                ExerciseViewModel(container.exerciseRepository, container.exerciseImageStore)
+                ExerciseViewModel(
+                    container.exerciseRepository,
+                    container.exerciseImageStore,
+                    container.applicationScope,
+                )
             }
         }
     }

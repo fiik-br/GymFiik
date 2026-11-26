@@ -9,6 +9,11 @@
 .idea/
 *.iml
 
+# Assinatura release (keystore fica fora do repositorio)
+keystore.properties
+*.jks
+*.keystore
+
 # Superpowers scratch
 .superpowers/
 .worktrees/

@@ -13,6 +13,7 @@ import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.data.backup.BackupPayload
 import com.gymfiik.app.data.backup.BackupManager
 import com.gymfiik.app.data.backup.BackupPasswordPolicy
+import com.gymfiik.app.data.backup.BackupPhotoUnavailableException
 import com.gymfiik.app.data.backup.BackupShareStore
 import com.gymfiik.app.data.backup.BackupTooLargeException
 import com.gymfiik.app.data.backup.CorruptBackupException
@@ -110,6 +111,27 @@ class BackupViewModel(
                     readyBackup = bytes,
                     suggestedFileName = "gymfiik-backup-${LocalDate.now()}.gfk",
                 )
+            } catch (e: BackupTooLargeException) {
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "O backup excede o limite de 32 MiB. Remova algumas fotos e tente novamente.",
+                    isError = true,
+                    messageFromImport = false,
+                )
+            } catch (e: BackupPhotoUnavailableException) {
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "Uma foto referenciada não pôde ser lida. Substitua ou remova a foto e tente novamente.",
+                    isError = true,
+                    messageFromImport = false,
+                )
+            } catch (e: CorruptBackupException) {
+                _state.value = _state.value.copy(
+                    busyOperation = null,
+                    message = "Há dados locais inválidos que impedem um backup íntegro.",
+                    isError = true,
+                    messageFromImport = false,
+                )
             } catch (e: Exception) {
                 Log.e(TAG, "Falha ao gerar o backup", e)
                 _state.value = _state.value.copy(
@@ -136,7 +158,7 @@ class BackupViewModel(
             _state.value = _state.value.copy(busyOperation = BackupOperation.SAVE)
             try {
                 withContext(Dispatchers.IO) {
-                    application.contentResolver.openOutputStream(uri)?.use { output ->
+                    application.contentResolver.openOutputStream(uri, "wt")?.use { output ->
                         output.write(bytes)
                     } ?: throw IllegalStateException("não foi possível abrir o local escolhido")
                     // Cache copy for the share intent. BackupShareStore
@@ -277,7 +299,8 @@ class BackupViewModel(
                     documentLoaded = false,
                     restoredMessage = with(summary) {
                         "Restaurado: $templates fichas, $sessions treinos, " +
-                            "$metrics métricas e $photos fotos."
+                            "$metrics métricas e $photos fotos." +
+                            if (accentApplied) "" else " A cor do app não foi aplicada."
                     },
                 )
             } catch (e: Exception) {

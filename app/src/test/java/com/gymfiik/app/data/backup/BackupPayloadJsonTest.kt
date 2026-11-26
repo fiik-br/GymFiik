@@ -62,7 +62,7 @@ class BackupPayloadJsonTest {
                 leftArmCm = 32.1, rightArmCm = 32.3, leftThighCm = 55.0, rightThighCm = 55.5,
                 notes = "medição matinal",
             ),
-            BodyMetricEntry(id = 401, date = LocalDate.of(2026, 9, 10)),
+            BodyMetricEntry(id = 401, date = LocalDate.of(2026, 9, 10), weightKg = 82.0),
         ),
         photos = listOf(
             BackupPhoto(
@@ -93,7 +93,7 @@ class BackupPayloadJsonTest {
 
     @Test
     fun `date serializes as stable ISO string`() {
-        val metric = BodyMetricEntry(id = 1, date = LocalDate.of(2026, 9, 24))
+        val metric = BodyMetricEntry(id = 1, date = LocalDate.of(2026, 9, 24), weightKg = 82.5)
         val payload = samplePayload().copy(metrics = listOf(metric))
         val json = payload.toJsonBytes().decodeToString()
         assertTrue("2026-09-24" in json)

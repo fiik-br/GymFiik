@@ -19,6 +19,13 @@ const val MAX_BACKUP_DOCUMENT_BYTES: Int = 32 * 1024 * 1024
  * Lê o stream inteiro, mas aborta assim que passar de [maxBytes] — a
  * aplicação nunca chega a bufferizar um arquivo maior que o teto.
  */
+/** Export must never offer a document that the importer would reject. */
+fun validateBackupDocumentSize(size: Int, maxBytes: Int = MAX_BACKUP_DOCUMENT_BYTES) {
+    require(size >= 0) { "O tamanho do documento não pode ser negativo" }
+    require(maxBytes > 0) { "maxBytes deve ser positivo" }
+    if (size > maxBytes) throw BackupTooLargeException()
+}
+
 fun InputStream.readAtMost(maxBytes: Int = MAX_BACKUP_DOCUMENT_BYTES): ByteArray {
     require(maxBytes > 0) { "maxBytes deve ser positivo" }
     val output = ByteArrayOutputStream()
