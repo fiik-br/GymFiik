@@ -37,6 +37,23 @@ data class BackupPayload(
     val photos: List<BackupPhoto>,
 )
 
+/**
+ * Backups written before Room v4 have no session name. Resolve it from the
+ * ficha embedded in the same document; an explicit name is never overwritten.
+ */
+internal fun BackupPayload.withLegacySessionNames(): BackupPayload {
+    val names = templates.associate { it.id to it.name }
+    return copy(
+        sessions = sessions.map { session ->
+            if (session.templateName == null) {
+                session.copy(templateName = session.templateId?.let(names::get))
+            } else {
+                session
+            }
+        },
+    )
+}
+
 /** Serializes the payload to JSON bytes (the plaintext of the backup). */
 fun BackupPayload.toJsonBytes(): ByteArray = toJson().toString().toByteArray(Charsets.UTF_8)
 
@@ -161,6 +178,7 @@ private fun WorkoutTemplateExercise.toJson(): JSONObject = JSONObject().apply {
 private fun WorkoutSession.toJson(): JSONObject = JSONObject().apply {
     put("id", id)
     templateId?.let { put("templateId", it) }
+    templateName?.let { put("templateName", it) }
     put("startedAt", startedAt)
     finishedAt?.let { put("finishedAt", it) }
     notes?.let { put("notes", it) }
@@ -272,6 +290,7 @@ private fun JSONObject.toTemplateExercise(): WorkoutTemplateExercise = WorkoutTe
 private fun JSONObject.toSession(): WorkoutSession = WorkoutSession(
     id = optLong("id", 0),
     templateId = lng("templateId"),
+    templateName = str("templateName"),
     startedAt = optLong("startedAt", 0),
     finishedAt = lng("finishedAt"),
     notes = str("notes"),

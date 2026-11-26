@@ -54,6 +54,7 @@ fun validateBackupPayload(payload: BackupPayload): BackupPayload {
 
     payload.sessions.forEach { session ->
         requireBackup(session.templateId == null || session.templateId in templateIds)
+        session.templateName?.let { requireValid(validateWorkoutTemplateInput(it, null)) }
         requireBackup(session.startedAt >= 0)
         requireBackup(session.finishedAt == null || session.finishedAt >= session.startedAt)
         requireValid(validateNotes(session.notes, "Observações do treino"))

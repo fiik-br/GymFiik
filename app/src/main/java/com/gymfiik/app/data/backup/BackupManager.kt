@@ -100,6 +100,7 @@ class BackupManager(
     suspend fun restorePayload(payload: BackupPayload): RestoreSummary =
         withContext(Dispatchers.IO) {
             validateBackupPayload(payload)
+            val resolvedPayload = payload.withLegacySessionNames()
             val exerciseDao = database.exerciseDao()
             val previousPhotoPaths = exerciseDao.getAll().mapNotNull { it.photoUri }.toSet()
             val newPhotoPaths = mutableListOf<String>()
@@ -138,7 +139,7 @@ class BackupManager(
                         payload.templateExercises.forEach {
                             templateDao.insertTemplateExercise(it.toEntity())
                         }
-                        payload.sessions.forEach { sessionDao.insertSession(it.toEntity()) }
+                        resolvedPayload.sessions.forEach { sessionDao.insertSession(it.toEntity()) }
                         payload.sessionExercises.forEach {
                             sessionDao.insertSessionExercise(it.toEntity())
                         }

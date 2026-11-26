@@ -9,6 +9,7 @@ import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -98,5 +99,35 @@ class BackupPayloadJsonTest {
         val json = payload.toJsonBytes().decodeToString()
         assertTrue("2026-09-24" in json)
         assertEquals(metric, parseBackupPayload(json.toByteArray()).metrics.single())
+    }
+
+    @Test
+    fun `old session json resolves name from included template`() {
+        val oldPayload = samplePayload().copy(
+            sessions = listOf(samplePayload().sessions.single().copy(templateName = null)),
+        )
+        val parsed = parseBackupPayload(oldPayload.toJsonBytes())
+        assertEquals("Ficha A", parsed.withLegacySessionNames().sessions.single().templateName)
+    }
+
+    @Test
+    fun `new session json keeps explicit template name`() {
+        val payload = samplePayload().copy(
+            sessions = listOf(samplePayload().sessions.single().copy(templateName = "Ficha excluída")),
+        )
+        val parsed = parseBackupPayload(payload.toJsonBytes())
+        assertEquals("Ficha excluída", parsed.sessions.single().templateName)
+        assertEquals(
+            "Ficha excluída",
+            parsed.withLegacySessionNames().sessions.single().templateName,
+        )
+    }
+
+    @Test
+    fun `session template name must be valid`() {
+        val payload = samplePayload().copy(
+            sessions = listOf(samplePayload().sessions.single().copy(templateName = " ")),
+        )
+        assertThrows(CorruptBackupException::class.java) { validateBackupPayload(payload) }
     }
 }
