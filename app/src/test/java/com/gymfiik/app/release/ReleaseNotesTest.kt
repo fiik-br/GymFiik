@@ -17,6 +17,11 @@ class ReleaseNotesTest {
     }
 
     @Test
+    fun upgradeFromVersionWithoutStoredNotesShows() {
+        assertEquals(ReleaseNotesDecision.SHOW, releaseNotesDecision(null, 2, isUpgrade = true))
+    }
+
+    @Test
     fun sameVersionDoesNotShow() {
         assertEquals(ReleaseNotesDecision.NONE, releaseNotesDecision(2, 2))
     }

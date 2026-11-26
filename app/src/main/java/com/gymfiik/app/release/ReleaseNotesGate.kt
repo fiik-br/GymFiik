@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ReleaseNotesGate(
     repository: SettingsRepository,
+    isUpgrade: Boolean,
     content: @Composable () -> Unit,
 ) {
     var showNotes by remember { mutableStateOf(false) }
@@ -42,7 +43,7 @@ fun ReleaseNotesGate(
         val lastSeen = withContext(Dispatchers.IO) {
             repository.lastSeenReleaseNotesVersion.first()
         }
-        when (releaseNotesDecision(lastSeen, BuildConfig.VERSION_CODE)) {
+        when (releaseNotesDecision(lastSeen, BuildConfig.VERSION_CODE, isUpgrade)) {
             ReleaseNotesDecision.RECORD_CURRENT -> {
                 withContext(Dispatchers.IO) {
                     runCatching {

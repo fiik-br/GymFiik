@@ -168,7 +168,10 @@ class MainActivity : FragmentActivity() {
                             )
                         }
 
-                        else -> ReleaseNotesGate(container.settingsRepository) {
+                        else -> ReleaseNotesGate(
+                            repository = container.settingsRepository,
+                            isUpgrade = remember { isAppUpgrade() },
+                        ) {
                             AppNavHost(
                                 openBackupOnStart = openBackupOnStart || BackupIntake.hasPending(),
                             )
@@ -204,6 +207,11 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleSharedBackup(intent)
+    }
+
+    private fun isAppUpgrade(): Boolean {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        return info.lastUpdateTime > info.firstInstallTime
     }
 
     /** A `.gfk` shared by another app lands directly on the backup screen. */

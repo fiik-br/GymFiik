@@ -9,7 +9,12 @@ internal val CURRENT_RELEASE_NOTES = listOf(
     "Interface mais leve, com menos animação em segundo plano.",
 )
 
-internal fun releaseNotesDecision(lastSeen: Int?, current: Int): ReleaseNotesDecision = when {
+internal fun releaseNotesDecision(
+    lastSeen: Int?,
+    current: Int,
+    isUpgrade: Boolean = false,
+): ReleaseNotesDecision = when {
+    lastSeen == null && isUpgrade -> ReleaseNotesDecision.SHOW
     lastSeen == null -> ReleaseNotesDecision.RECORD_CURRENT
     lastSeen < current -> ReleaseNotesDecision.SHOW
     else -> ReleaseNotesDecision.NONE
