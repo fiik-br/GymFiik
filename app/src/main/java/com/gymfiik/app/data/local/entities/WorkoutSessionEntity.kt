@@ -30,6 +30,7 @@ import androidx.room.PrimaryKey
 data class WorkoutSessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val templateId: Long?,
+    val templateName: String? = null,
     val startedAt: Long,
     val finishedAt: Long?,
     val notes: String?

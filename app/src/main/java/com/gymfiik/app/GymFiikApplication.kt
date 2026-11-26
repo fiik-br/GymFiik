@@ -7,6 +7,7 @@ import com.gymfiik.app.data.backup.BackupManager
 import com.gymfiik.app.data.backup.BackupShareStore
 import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.data.local.DatabaseEncryption
+import com.gymfiik.app.data.local.MIGRATION_3_4
 import com.gymfiik.app.data.local.DatabaseKeyStore
 import com.gymfiik.app.data.seed.CATALOG_EXPANSION_MIGRATION
 import com.gymfiik.app.data.seed.CATALOG_SEED_MIGRATION
@@ -74,7 +75,7 @@ class AppContainer(
             // BuildConfig.SEED_WORKOUT_TEMPLATES fica false e só o
             // catálogo é semeado — sem fichas de exemplo.
             .addCallback(CatalogSeedCallback())
-            .addMigrations(CATALOG_SEED_MIGRATION, CATALOG_EXPANSION_MIGRATION)
+            .addMigrations(CATALOG_SEED_MIGRATION, CATALOG_EXPANSION_MIGRATION, MIGRATION_3_4)
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()
         try {

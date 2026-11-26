@@ -36,6 +36,16 @@ android {
         compose = true
     }
 
+    ksp {
+        arg("room.schemaLocation", "$projectDir/schemas")
+    }
+
+    sourceSets {
+        getByName("androidTest") {
+            assets.srcDir("schemas")
+        }
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {
@@ -94,6 +104,19 @@ android {
     }
 }
 
+// room-migration 2.8.0 desserializa schemas com serialization 1.8.1,
+// enquanto uma constraint do room-runtime fixa 1.7.3. O alinhamento é
+// restrito aos APKs de teste; o release de produção não recebe a biblioteca.
+configurations.matching { it.name.contains("AndroidTest", ignoreCase = true) }.all {
+    resolutionStrategy.force(
+        "org.jetbrains.kotlinx:kotlinx-serialization-bom:1.8.1",
+        "org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1",
+        "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.8.1",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1",
+        "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.8.1",
+    )
+}
+
 // `testBuildType` seleciona o build type dos testes instrumentados, mas os
 // testes unitários continuam no debug (sem R8, ciclo mais rápido).
 // O APK de instrumentação é minificado junto com o build testado; as
@@ -136,4 +159,5 @@ dependencies {
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
+    androidTestImplementation("androidx.room:room-testing:2.8.0")
 }

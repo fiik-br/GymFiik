@@ -214,8 +214,9 @@ class WorkoutHistoryViewModel(
                             sets = setsByLine[line.id].orEmpty(),
                         )
                     }
-                    val templateName = session.templateId
-                        ?.let { workoutRepository.getTemplateById(it)?.name ?: "Ficha #${it}" }
+                    val templateName = session.templateName
+                        ?: session.templateId
+                            ?.let { workoutRepository.getTemplateById(it)?.name ?: "Ficha #${it}" }
                         ?: "Treino livre"
                     loadedDetailId = sessionId
                     _detail.value = SessionDetailState(
@@ -364,8 +365,9 @@ fun WorkoutHistoryScreen(
                             session = session,
                             // Ficha renames reflect here reactively; a missing
                             // row is only possible in a hand-edited database.
-                            title = session.templateId
-                                ?.let { templatesById[it]?.name ?: "Ficha #${it}" }
+                            title = session.templateName
+                                ?: session.templateId
+                                    ?.let { templatesById[it]?.name ?: "Ficha #${it}" }
                                 ?: "Treino livre",
                             onClick = { onOpenSession(session.id) },
                         )

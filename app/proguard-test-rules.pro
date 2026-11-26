@@ -20,11 +20,15 @@
 # `Room.inMemoryDatabaseBuilder` é usado pelo teste de backup; o R8 do app
 # inlina as chamadas do app e removeria a fachada inteira.
 -keep class androidx.room.** { *; }
+-keep class androidx.arch.core.** { *; }
+-keep class androidx.sqlite.** { *; }
 -keep class androidx.lifecycle.ViewModelStore { *; }
 -keep class androidx.lifecycle.ViewModelKt { *; }
 # O teste usa runBlocking; o app só usa launch/withContext e o R8 pode
 # remover os entry points não usados.
 -keep class kotlinx.coroutines.** { *; }
+# MigrationTestHelper desserializa os schemas exportados pelo Room.
+-keep class kotlinx.serialization.** { *; }
 
 # Contrato direto dos testes instrumentados: preserva as classes e os
 # membros que o APK de teste referencia, mesmo quando o app não os usa ou
@@ -33,6 +37,7 @@
 -keep class com.gymfiik.app.data.backup.** { *; }
 -keep class com.gymfiik.app.domain.model.** { *; }
 -keep class com.gymfiik.app.data.local.AppDatabase { *; }
+-keep class com.gymfiik.app.data.local.DatabaseMigrationsKt { *; }
 -keep class com.gymfiik.app.data.local.DatabaseEncryption { *; }
 -keep class com.gymfiik.app.data.local.DatabaseKeyException { *; }
 -keep class com.gymfiik.app.data.local.DatabaseKeyStore { *; }

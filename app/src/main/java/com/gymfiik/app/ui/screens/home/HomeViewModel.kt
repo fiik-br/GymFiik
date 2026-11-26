@@ -46,8 +46,8 @@ internal fun lastSessionSummary(
 internal fun sessionTitle(
     session: WorkoutSession,
     templatesById: Map<Long, WorkoutTemplate>,
-): String = session.templateId
-    ?.let { templatesById[it]?.name ?: "Ficha #${it}" }
+): String = session.templateName
+    ?: session.templateId?.let { templatesById[it]?.name ?: "Ficha #$it" }
     ?: "Treino livre"
 
 /** Summary state rendered by the Home screen (domain models only). */

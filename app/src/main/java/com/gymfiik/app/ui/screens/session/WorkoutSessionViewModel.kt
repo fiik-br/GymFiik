@@ -463,8 +463,9 @@ class WorkoutSessionViewModel(
                     sets = setsByLine[line.id].orEmpty(),
                 )
             }
-            val templateName = session.templateId
-                ?.let { workoutRepository.getTemplateById(it)?.name ?: "Ficha #${it}" }
+            val templateName = session.templateName
+                ?: session.templateId
+                    ?.let { workoutRepository.getTemplateById(it)?.name ?: "Ficha #${it}" }
                 ?: "Treino livre"
             // "Repeat last time": seed each exercise's first set form
             // with its last performance from a previous session.

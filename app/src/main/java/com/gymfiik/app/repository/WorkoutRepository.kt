@@ -491,7 +491,11 @@ class WorkoutRepository(
 
         return database.withTransaction {
             val sessionId = sessionDao.insertSession(
-                WorkoutSession(templateId = template?.id, notes = notes).toEntity()
+                WorkoutSession(
+                    templateId = template?.id,
+                    templateName = template?.name,
+                    notes = notes,
+                ).toEntity()
             )
             if (template != null) {
                 val templateExercises = templateDao.getTemplateExercises(template.id)
