@@ -18,12 +18,19 @@ private val Context.settingsDataStore by preferencesDataStore(name = "gymfiik_se
 class SettingsRepository(private val context: Context) {
 
     private val accentKey = intPreferencesKey("accent_argb")
+    private val lastSeenReleaseNotesKey = intPreferencesKey("last_seen_release_notes_version")
 
-    /** Selected accent ARGB; emits [AccentOptions.CYAN] until the user picks one. */
     val accentArgb: Flow<Int> = context.settingsDataStore.data
         .map { prefs -> prefs[accentKey] ?: AccentOptions.CYAN.argb }
 
+    val lastSeenReleaseNotesVersion: Flow<Int?> = context.settingsDataStore.data
+        .map { prefs -> prefs[lastSeenReleaseNotesKey] }
+
     suspend fun setAccentArgb(argb: Int) {
         context.settingsDataStore.edit { prefs -> prefs[accentKey] = argb }
+    }
+
+    suspend fun setLastSeenReleaseNotesVersion(version: Int) {
+        context.settingsDataStore.edit { prefs -> prefs[lastSeenReleaseNotesKey] = version }
     }
 }

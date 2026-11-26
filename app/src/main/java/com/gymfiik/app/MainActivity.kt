@@ -24,6 +24,7 @@ import androidx.fragment.app.FragmentActivity
 import com.gymfiik.app.data.backup.BackupIntake
 import com.gymfiik.app.data.local.DatabaseKeyException
 import com.gymfiik.app.security.AppLockViewModel
+import com.gymfiik.app.release.ReleaseNotesGate
 import com.gymfiik.app.ui.components.LavaBackground
 import com.gymfiik.app.ui.navigation.AppNavHost
 import com.gymfiik.app.ui.screens.lock.AppLockScreen
@@ -167,9 +168,11 @@ class MainActivity : FragmentActivity() {
                             )
                         }
 
-                        else -> AppNavHost(
-                            openBackupOnStart = openBackupOnStart || BackupIntake.hasPending(),
-                        )
+                        else -> ReleaseNotesGate(container.settingsRepository) {
+                            AppNavHost(
+                                openBackupOnStart = openBackupOnStart || BackupIntake.hasPending(),
+                            )
+                        }
                     }
                 }
             }
