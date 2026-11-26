@@ -45,6 +45,7 @@
 -keep class com.gymfiik.app.data.local.entities.** { *; }
 -keep class com.gymfiik.app.data.seed.** { *; }
 -keep class com.gymfiik.app.media.ExerciseImageStore { *; }
+-keep class com.gymfiik.app.repository.ExerciseRepository { *; }
 -keep class com.gymfiik.app.repository.SettingsRepository { *; }
 -keep class com.gymfiik.app.repository.WorkoutRepository { *; }
 -keep class com.gymfiik.app.ui.screens.exercises.** { *; }

@@ -377,6 +377,10 @@ class WorkoutTemplateViewModel(
         workoutRepository.reactivateTemplate(templateId)
     }
 
+    fun delete(templateId: Long) = launchListAction {
+        workoutRepository.deleteTemplate(templateId)
+    }
+
     private fun launchListAction(action: suspend () -> Unit) {
         viewModelScope.launch {
             try {

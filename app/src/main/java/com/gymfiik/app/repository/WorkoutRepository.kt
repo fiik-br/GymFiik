@@ -209,6 +209,25 @@ class WorkoutRepository(
     suspend fun reactivateTemplate(templateId: Long): Unit =
         setTemplateActive(templateId, active = true)
 
+    /**
+     * Permanently removes a ficha and its lines. Finished sessions keep their
+     * exercises and sets, and their snapshot name remains available after the
+     * template reference is detached. An ongoing workout blocks the operation.
+     */
+    suspend fun deleteTemplate(templateId: Long) = database.withTransaction {
+        val template = requireNotNull(templateDao.getTemplateById(templateId)) {
+            "Ficha $templateId não encontrada"
+        }
+        require(sessionDao.getUnfinishedSessionForTemplate(templateId) == null) {
+            "Finalize o treino em andamento antes de excluir esta ficha."
+        }
+        sessionDao.detachFinishedSessionsFromTemplate(templateId)
+        templateDao.getTemplateExercises(templateId).forEach {
+            templateDao.deleteTemplateExercise(it)
+        }
+        templateDao.deleteTemplate(template)
+    }
+
     private suspend fun setTemplateActive(templateId: Long, active: Boolean) {
         val existing = requireNotNull(templateDao.getTemplateById(templateId)) {
             "Ficha $templateId não encontrada"

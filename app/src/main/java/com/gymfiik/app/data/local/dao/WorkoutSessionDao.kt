@@ -53,6 +53,18 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions WHERE id = :id")
     suspend fun getSessionById(id: Long): WorkoutSessionEntity?
 
+    @Query(
+        "SELECT * FROM workout_sessions " +
+            "WHERE templateId = :templateId AND finishedAt IS NULL LIMIT 1",
+    )
+    suspend fun getUnfinishedSessionForTemplate(templateId: Long): WorkoutSessionEntity?
+
+    @Query(
+        "UPDATE workout_sessions SET templateId = NULL " +
+            "WHERE templateId = :templateId AND finishedAt IS NOT NULL",
+    )
+    suspend fun detachFinishedSessionsFromTemplate(templateId: Long)
+
     /** Latest session still running (`finishedAt` null), or null when none is. */
     @Query("SELECT * FROM workout_sessions WHERE finishedAt IS NULL ORDER BY startedAt DESC, id DESC LIMIT 1")
     suspend fun getLatestUnfinishedSession(): WorkoutSessionEntity?

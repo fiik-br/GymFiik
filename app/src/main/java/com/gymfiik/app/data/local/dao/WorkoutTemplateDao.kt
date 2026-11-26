@@ -49,6 +49,9 @@ interface WorkoutTemplateDao {
     @Update
     suspend fun updateTemplate(template: WorkoutTemplateEntity)
 
+    @Delete
+    suspend fun deleteTemplate(template: WorkoutTemplateEntity)
+
     @Insert
     suspend fun insertTemplateExercise(templateExercise: WorkoutTemplateExerciseEntity): Long
 

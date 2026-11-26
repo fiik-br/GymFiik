@@ -80,6 +80,7 @@ fun WorkoutTemplatesScreen(
     val listError by viewModel.listError.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingArchive by remember { mutableStateOf<WorkoutTemplate?>(null) }
+    var pendingDelete by remember { mutableStateOf<WorkoutTemplate?>(null) }
 
     LaunchedEffect(listError) {
         listError?.let {
@@ -144,6 +145,7 @@ fun WorkoutTemplatesScreen(
                                     lastWorkoutAt = lastWorkoutByTemplate[template.id],
                                     onEdit = { onEditTemplate(template.id) },
                                     onArchive = { pendingArchive = template },
+                                    onDelete = { pendingDelete = template },
                                     onStartWorkout = { onStartWorkout(template.id) },
                                 )
                             }
@@ -164,6 +166,7 @@ fun WorkoutTemplatesScreen(
                                     template = template,
                                     onEdit = { onEditTemplate(template.id) },
                                     onReactivate = { viewModel.reactivate(template.id) },
+                                    onDelete = { pendingDelete = template },
                                 )
                             }
                         }
@@ -200,6 +203,34 @@ fun WorkoutTemplatesScreen(
             },
         )
     }
+
+    pendingDelete?.let { template ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Excluir ficha?") },
+            text = {
+                Text(
+                    "\"${template.name}\" será excluída permanentemente. " +
+                        "Os treinos já registrados continuam no histórico."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.delete(template.id)
+                        pendingDelete = null
+                    }
+                ) {
+                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text("Cancelar")
+                }
+            },
+        )
+    }
 }
 
 /**
@@ -212,6 +243,7 @@ private fun ActiveTemplateRow(
     lastWorkoutAt: Long?,
     onEdit: () -> Unit,
     onArchive: () -> Unit,
+    onDelete: () -> Unit,
     onStartWorkout: () -> Unit,
 ) {
     val accent = LocalAccentColor.current
@@ -273,6 +305,13 @@ private fun ActiveTemplateRow(
                             onArchive()
                         },
                     )
+                    DropdownMenuItem(
+                        text = { Text("Excluir", color = MaterialTheme.colorScheme.error) },
+                        onClick = {
+                            menuOpen = false
+                            onDelete()
+                        },
+                    )
                 }
             }
         }
@@ -285,6 +324,7 @@ private fun ArchivedTemplateRow(
     template: WorkoutTemplate,
     onEdit: () -> Unit,
     onReactivate: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     GymFiikPanelRow(onClick = onEdit) {
         Row(
@@ -311,6 +351,9 @@ private fun ArchivedTemplateRow(
             }
             TextButton(onClick = onReactivate) {
                 Text("Reativar")
+            }
+            TextButton(onClick = onDelete) {
+                Text("Excluir", color = MaterialTheme.colorScheme.error)
             }
         }
     }
