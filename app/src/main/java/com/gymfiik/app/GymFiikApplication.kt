@@ -13,6 +13,7 @@ import com.gymfiik.app.data.seed.CATALOG_EXPANSION_MIGRATION
 import com.gymfiik.app.data.seed.CATALOG_SEED_MIGRATION
 import com.gymfiik.app.data.seed.CatalogSeedCallback
 import com.gymfiik.app.media.ExerciseImageStore
+import com.gymfiik.app.media.ProfileImageStore
 import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.SettingsRepository
@@ -130,6 +131,8 @@ class AppContainer(
     val exerciseImageStore: ExerciseImageStore by lazy {
         ExerciseImageStore(appContext)
     }
+
+    val profileImageStore: ProfileImageStore by lazy { ProfileImageStore(appContext) }
 
     val settingsRepository: SettingsRepository by lazy {
         SettingsRepository(appContext)
