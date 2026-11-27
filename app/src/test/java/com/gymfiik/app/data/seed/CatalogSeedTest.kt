@@ -24,7 +24,9 @@ class CatalogSeedTest {
      */
     private companion object {
         const val MINIMO_POR_AREA = 12
-        const val MINIMO_AREAS_NOVAS = 6
+        const val EXERCICIOS_POR_AREA_NOVA = 6
+        const val TOTAL_EXERCICIOS_BASE = 135
+        const val TOTAL_EXERCICIOS_ADICIONADOS = 36
 
         /** Áreas adicionadas na v5: o catálogo ganha seis exercícios em cada uma. */
         val AREAS_NOVAS = setOf(
@@ -59,16 +61,44 @@ class CatalogSeedTest {
     fun `toda area tem catalogo suficiente para montar um treino`() {
         val porArea = SEED_EXERCISES.groupBy { it.muscleGroup }
         porArea.forEach { (area, exercicios) ->
-            val minimo = if (area in AREAS_NOVAS) MINIMO_AREAS_NOVAS else MINIMO_POR_AREA
-            assertTrue(
-                "\"$area\" tem só ${exercicios.size} exercício(s); mínimo $minimo",
-                exercicios.size >= minimo,
-            )
+            if (area in AREAS_NOVAS) {
+                assertEquals(
+                    "\"$area\" deve ter exatamente $EXERCICIOS_POR_AREA_NOVA exercícios",
+                    EXERCICIOS_POR_AREA_NOVA,
+                    exercicios.size,
+                )
+            } else {
+                assertTrue(
+                    "\"$area\" tem só ${exercicios.size} exercício(s); mínimo $MINIMO_POR_AREA",
+                    exercicios.size >= MINIMO_POR_AREA,
+                )
+            }
         }
         assertEquals(
             "todas as 14 áreas precisam de exercícios no catálogo",
             MUSCLE_GROUPS.size,
             porArea.size,
+        )
+    }
+
+    @Test
+    fun `v5 adiciona exatamente 36 exercicios nas seis areas novas`() {
+        val porArea = SEED_EXERCISES.groupBy { it.muscleGroup }
+
+        assertEquals(
+            "as seis áreas novas devem estar no catálogo",
+            AREAS_NOVAS.size,
+            porArea.keys.count { it in AREAS_NOVAS },
+        )
+        assertEquals(
+            "cada área nova contribui com seis exercícios",
+            TOTAL_EXERCICIOS_ADICIONADOS,
+            porArea.filterKeys { it in AREAS_NOVAS }.values.sumOf { it.size },
+        )
+        assertEquals(
+            "catálogo = $TOTAL_EXERCICIOS_BASE anteriores + $TOTAL_EXERCICIOS_ADICIONADOS da v5",
+            TOTAL_EXERCICIOS_BASE + TOTAL_EXERCICIOS_ADICIONADOS,
+            SEED_EXERCISES.size,
         )
     }
 

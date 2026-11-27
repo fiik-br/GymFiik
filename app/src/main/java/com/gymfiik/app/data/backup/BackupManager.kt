@@ -24,6 +24,7 @@ data class RestoreSummary(
     val sessions: Int,
     val metrics: Int,
     val photos: Int,
+    val profileApplied: Boolean,
     val accentApplied: Boolean,
 )
 
@@ -48,6 +49,8 @@ class BackupManager(
     private val settingsRepository: SettingsRepository,
     private val profileImageStore: ProfileImageStore,
     private val photoReader: (String) -> ByteArray? = imageStore::readStoredImage,
+    private val profileImageWriter: (ByteArray, ProfileImageKind) -> String =
+        { bytes, kind -> profileImageStore.writeRestoredImage(bytes, kind) },
     private val accentWriter: suspend (Int) -> Unit = { settingsRepository.setAccentArgb(it) },
 ) {
 
@@ -175,7 +178,19 @@ class BackupManager(
                 val retainedPaths = newPathByOld.values.toSet()
                 (previousPhotoPaths - retainedPaths).forEach(imageStore::deleteIfExists)
 
-                restoreProfile(payload.profile)
+                // Depois do commit a substituição do banco é definitiva: uma
+                // falha ao aplicar o perfil (ou a cor) é sucesso parcial — o
+                // chamador precisa ver o que voltou, não uma falha total.
+                // restoreProfile já desfaz os arquivos/preferências que
+                // escreveu antes de lançar; o cancelamento nunca é engolido.
+                val profileApplied = try {
+                    restoreProfile(payload.profile)
+                    true
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
                 val accentApplied = try {
                     accentWriter(payload.accentArgb)
                     true
@@ -191,6 +206,7 @@ class BackupManager(
                     sessions = payload.sessions.size,
                     metrics = payload.metrics.size,
                     photos = newPathByOld.size,
+                    profileApplied = profileApplied,
                     accentApplied = accentApplied,
                 )
             } catch (e: Exception) {
@@ -214,13 +230,13 @@ class BackupManager(
             val newPaths = mutableListOf<String>()
             try {
                 val newPhotoPath = profile.photo?.let { image ->
-                    profileImageStore.writeRestoredImage(
+                    profileImageWriter(
                         Base64.getDecoder().decode(image.base64),
                         ProfileImageKind.PHOTO,
                     ).also(newPaths::add)
                 }
                 val newBannerPath = profile.banner?.let { image ->
-                    profileImageStore.writeRestoredImage(
+                    profileImageWriter(
                         Base64.getDecoder().decode(image.base64),
                         ProfileImageKind.BANNER,
                     ).also(newPaths::add)

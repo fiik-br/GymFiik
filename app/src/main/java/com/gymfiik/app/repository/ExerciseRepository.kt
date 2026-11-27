@@ -53,6 +53,14 @@ class ExerciseRepository(private val dao: ExerciseDao) {
     fun observeActiveExercises(): Flow<List<Exercise>> =
         dao.observeActiveExercises().map { list -> list.map { it.toDomain() } }
 
+    /**
+     * Every catalog row, deactivated ones included. Duplicate checks must
+     * use this: a same-name exercise that was archived is still a duplicate
+     * and can be reactivated, so it must not be silently created again.
+     */
+    suspend fun getAllExercises(): List<Exercise> =
+        dao.getAll().map { it.toDomain() }
+
     /** When each exercise was last trained (exerciseId → session start). */
     fun observeLastUsedAtByExerciseId(): Flow<Map<Long, Long>> =
         dao.observeLastUsedAtByExercise().map { rows ->

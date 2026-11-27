@@ -81,11 +81,14 @@ fun ExercisePickerDialog(
     var customError by remember { mutableStateOf<String?>(null) }
     var creating by remember { mutableStateOf(false) }
 
+    // Um exercício criado aqui entra na seleção antes de o Flow do Room
+    // emitir a linha: ele precisa aparecer (uma vez) mesmo nessa janela.
+    val catalog = (exercises + createdExercises.values).distinctBy { it.id }
     val visible = if (filter.isBlank()) {
-        exercises
+        catalog
     } else {
         val query = filter.trim()
-        exercises.filter { normalizedExerciseName(it.name).contains(normalizedExerciseName(query)) }
+        catalog.filter { normalizedExerciseName(it.name).contains(normalizedExerciseName(query)) }
     }
 
     fun openCustomForm(prefill: String) {
@@ -174,7 +177,7 @@ fun ExercisePickerDialog(
                 },
                 enabled = selectedIds.isNotEmpty(),
             ) {
-                Text("Adicionar")
+                Text("Adicionar (${selectedIds.size})")
             }
         },
         dismissButton = {
@@ -350,8 +353,8 @@ private fun PickerExerciseRow(
 }
 
 /**
- * Detalhes do exercício: imagem salva localmente e observações escritas
- * pelo usuário. Sem imagem/observações há um texto de fallback explícito —
+ * Detalhes do exercício: imagem salva localmente, grupo, equipamento e
+ * observações escritas pelo usuário. Sem imagem/observações há um texto de fallback explícito —
  * nada é inventado nem buscado na internet. Abrir os detalhes não altera
  * a seleção do seletor.
  */
@@ -379,12 +382,16 @@ private fun ExerciseDetailsDialog(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
+                    text = "Equipamento: ${exercise.equipment?.takeIf { it.isNotBlank() } ?: "Não informado"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
                     text = "Observações",
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
                     text = exercise.notes?.takeIf { it.isNotBlank() }
-                        ?: "Sem observações cadastradas.",
+                        ?: "Nenhuma instrução cadastrada para este exercício.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

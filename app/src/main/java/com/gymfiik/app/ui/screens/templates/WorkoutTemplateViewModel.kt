@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -216,8 +215,9 @@ class WorkoutTemplateViewModel(
      * Cria um exercício personalizado direto do seletor da ficha, sem
      * inventar instruções nem buscar referências: nome e grupo (limitado
      * aos grupos aprovados) são validados, duplicatas são comparadas pela
-     * chave [normalizedExerciseName] (caixa/acentos/espaços ignorados) e
-     * o id persistido volta em [onComplete] para entrar na seleção.
+     * chave [normalizedExerciseName] (caixa/acentos/espaços ignorados)
+     * contra o catálogo inteiro, inclusive desativados, e o id persistido
+     * volta em [onComplete] para entrar na seleção.
      * Falhas voltam como `Result.failure` com mensagem em português e não
      * alteram o formulário da ficha.
      */
@@ -232,7 +232,7 @@ class WorkoutTemplateViewModel(
                 require(validateExerciseInput(name, primaryMuscleGroup = muscleGroup).valid) {
                     "Informe um nome válido"
                 }
-                val duplicate = exerciseRepository.observeActiveExercises().first().any {
+                val duplicate = exerciseRepository.getAllExercises().any {
                     normalizedExerciseName(it.name) == normalizedExerciseName(name)
                 }
                 require(!duplicate) { "Esse exercício já está no catálogo" }

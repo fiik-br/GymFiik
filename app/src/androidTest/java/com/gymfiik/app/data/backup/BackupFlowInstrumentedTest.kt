@@ -287,6 +287,82 @@ class BackupFlowInstrumentedTest {
     }
 
     @Test
+    fun profileFailureDoesNotMisreportCommittedRestoreAsTotalFailure() {
+        val photoPath = createProfileImage("keep-photo", SAMPLE_PROFILE_PHOTO)
+        val bannerPath = createProfileImage("keep-banner", SAMPLE_PROFILE_BANNER)
+        runBlocking {
+            settingsRepository.setProfilePhotoPath(photoPath)
+            settingsRepository.setProfileBannerPath(bannerPath)
+        }
+        val payload = runBlocking {
+            val document = buildSampleBackup()
+            backupManager.decryptDocument(document, password.copyOf())
+        }
+        val manager = BackupManager(
+            database = database,
+            imageStore = imageStore,
+            settingsRepository = settingsRepository,
+            profileImageStore = profileImageStore,
+            profileImageWriter = { _, _ ->
+                throw IOException("Falha de escrita de perfil injetada")
+            },
+        )
+
+        val summary = runBlocking { manager.restorePayload(payload) }
+
+        assertFalse("o perfil não foi aplicado", summary.profileApplied)
+        assertTrue("a cor continua sendo aplicada", summary.accentApplied)
+        assertEquals(photoPath, runBlocking { settingsRepository.profilePhotoPath.first() })
+        assertEquals(bannerPath, runBlocking { settingsRepository.profileBannerPath.first() })
+        val restored = runBlocking { database.exerciseDao().getAll().single() }
+        restored.photoUri?.let(createdPhotos::add)
+        assertEquals("Supino reto", restored.name)
+        assertTrue(imageStore.readStoredImage(restored.photoUri!!)!!.contentEquals(SAMPLE_PHOTO))
+    }
+
+    @Test
+    fun profileFailureAfterFirstWriteRestoresPreviousPreferencesAndDeletesNewFile() {
+        val previousPhotoPath = createProfileImage("old-photo", SAMPLE_PROFILE_PHOTO)
+        val previousBannerPath = createProfileImage("old-banner", SAMPLE_PROFILE_BANNER)
+        runBlocking {
+            settingsRepository.setProfilePhotoPath(previousPhotoPath)
+            settingsRepository.setProfileBannerPath(previousBannerPath)
+        }
+        val payload = runBlocking {
+            val document = buildSampleBackup()
+            backupManager.decryptDocument(document, password.copyOf())
+        }
+        var writes = 0
+        var firstWrittenPath: String? = null
+        val manager = BackupManager(
+            database = database,
+            imageStore = imageStore,
+            settingsRepository = settingsRepository,
+            profileImageStore = profileImageStore,
+            profileImageWriter = { bytes, kind ->
+                if (writes++ == 0) {
+                    profileImageStore.writeRestoredImage(bytes, kind).also { firstWrittenPath = it }
+                } else {
+                    throw IOException("Falha na segunda imagem do perfil injetada")
+                }
+            },
+        )
+
+        val summary = runBlocking { manager.restorePayload(payload) }
+
+        assertFalse(summary.profileApplied)
+        assertEquals(2, writes)
+        assertNotNull(firstWrittenPath)
+        assertFalse("arquivo escrito antes da falha deve ser removido", File(firstWrittenPath!!).exists())
+        assertEquals(previousPhotoPath, runBlocking { settingsRepository.profilePhotoPath.first() })
+        assertEquals(previousBannerPath, runBlocking { settingsRepository.profileBannerPath.first() })
+        assertTrue(
+            profileImageStore.read(previousPhotoPath, ProfileImageKind.PHOTO)!!
+                .contentEquals(SAMPLE_PROFILE_PHOTO),
+        )
+    }
+
+    @Test
     fun exportFailsWhenAReferencedPhotoCannotBeRead() {
         val missingPath = File(context.filesDir, "exercise_images/missing-photo.jpg").path
         runBlocking {

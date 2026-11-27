@@ -300,7 +300,8 @@ class BackupViewModel(
                     restoredMessage = with(summary) {
                         "Restaurado: $templates fichas, $sessions treinos, " +
                             "$metrics métricas e $photos fotos." +
-                            if (accentApplied) "" else " A cor do app não foi aplicada."
+                            (if (profileApplied) "" else " A foto de perfil não foi aplicada.") +
+                            (if (accentApplied) "" else " A cor do app não foi aplicada.")
                     },
                 )
             } catch (e: Exception) {

@@ -2,8 +2,9 @@ package com.gymfiik.app.data.seed
 
 /**
  * Áreas do corpo usadas como `primaryMuscleGroup` do catálogo seed.
- * São também as fichas criadas por padrão (duas por área), então a
- * lista é curta de propósito: uma chip de filtro por área.
+ * São 14 valores, também usados nas chips de filtro e nas fichas de
+ * exemplo: duas por área original, uma para cada área adicionada na v5
+ * e duas fichas de corpo inteiro. O catálogo cobre todas elas.
  */
 object SeedMuscleGroups {
     const val PEITO = "Peito"
