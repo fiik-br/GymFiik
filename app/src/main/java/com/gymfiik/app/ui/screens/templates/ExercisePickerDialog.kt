@@ -220,7 +220,15 @@ fun ExercisePickerDialog(
                             readOnly = true,
                             enabled = !creating,
                             trailingIcon = {
-                                Icon(Icons.Filled.ArrowDropDown, contentDescription = "Escolher grupo")
+                                IconButton(
+                                    enabled = !creating,
+                                    onClick = { groupExpanded = true },
+                                ) {
+                                    Icon(
+                                        Icons.Filled.ArrowDropDown,
+                                        contentDescription = "Escolher grupo",
+                                    )
+                                }
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
