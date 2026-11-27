@@ -2,7 +2,6 @@ package com.gymfiik.app.ui.screens.templates
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,14 +13,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -60,6 +61,7 @@ internal fun normalizedExerciseName(value: String): String =
  * em [MUSCLE_GROUPS] e, em caso de erro, mantém nome e grupo digitados;
  * em caso de sucesso o id retornado entra na seleção atual.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExercisePickerDialog(
     exercises: List<Exercise>,
@@ -212,7 +214,12 @@ fun ExercisePickerDialog(
                         enabled = !creating,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Box {
+                    ExposedDropdownMenuBox(
+                        expanded = groupExpanded && !creating,
+                        onExpandedChange = { expanded ->
+                            if (!creating) groupExpanded = expanded
+                        },
+                    ) {
                         OutlinedTextField(
                             value = customGroup.orEmpty(),
                             onValueChange = {},
@@ -220,21 +227,15 @@ fun ExercisePickerDialog(
                             readOnly = true,
                             enabled = !creating,
                             trailingIcon = {
-                                IconButton(
-                                    enabled = !creating,
-                                    onClick = { groupExpanded = true },
-                                ) {
-                                    Icon(
-                                        Icons.Filled.ArrowDropDown,
-                                        contentDescription = "Escolher grupo",
-                                    )
-                                }
+                                ExposedDropdownMenuDefaults.TrailingIcon(
+                                    expanded = groupExpanded && !creating,
+                                )
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable(enabled = !creating) { groupExpanded = true },
+                                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = !creating),
                         )
-                        DropdownMenu(
+                        ExposedDropdownMenu(
                             expanded = groupExpanded && !creating,
                             onDismissRequest = { groupExpanded = false },
                         ) {
