@@ -9,6 +9,7 @@ import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -79,6 +80,34 @@ class BackupPayloadJsonTest {
         val bytes = payload.toJsonBytes()
         val restored = parseBackupPayload(bytes)
         assertEquals(payload, restored)
+    }
+
+    @Test
+    fun profileImagesSurviveJsonRoundtrip() {
+        val payload = samplePayload().copy(
+            profile = BackupProfile(
+                photo = BackupImage("cGhvdG8="),
+                banner = BackupImage("YmFubmVy"),
+            ),
+        )
+        assertEquals(payload, parseBackupPayload(payload.toJsonBytes()))
+    }
+
+    @Test
+    fun backupWithoutProfileKeepsCompatibility() {
+        val payload = samplePayload().copy(profile = null)
+        assertNull(parseBackupPayload(payload.toJsonBytes()).profile)
+    }
+
+    @Test
+    fun profileImagesMustContainValidBase64() {
+        val payload = samplePayload().copy(
+            profile = BackupProfile(photo = BackupImage("%%%")),
+        )
+
+        assertThrows(CorruptBackupException::class.java) {
+            parseBackupPayload(payload.toJsonBytes())
+        }
     }
 
     @Test

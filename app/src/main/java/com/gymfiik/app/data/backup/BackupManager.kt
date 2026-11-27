@@ -5,6 +5,8 @@ import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.data.local.mappers.toDomain
 import com.gymfiik.app.data.local.mappers.toEntity
 import com.gymfiik.app.media.ExerciseImageStore
+import com.gymfiik.app.media.ProfileImageKind
+import com.gymfiik.app.media.ProfileImageStore
 import com.gymfiik.app.repository.SettingsRepository
 import java.io.IOException
 import java.util.Base64
@@ -43,6 +45,7 @@ class BackupManager(
     private val database: AppDatabase,
     private val imageStore: ExerciseImageStore,
     private val settingsRepository: SettingsRepository,
+    private val profileImageStore: ProfileImageStore,
     private val photoReader: (String) -> ByteArray? = imageStore::readStoredImage,
     private val accentWriter: suspend (Int) -> Unit = { settingsRepository.setAccentArgb(it) },
 ) {
@@ -64,6 +67,21 @@ class BackupManager(
                     )
                 }
 
+                // A referenced profile image is mandatory too: silently
+                // skipping one would announce a complete backup without it.
+                val profile = BackupProfile(
+                    photo = settingsRepository.profilePhotoPath.first()?.let { path ->
+                        val bytes = profileImageStore.read(path, ProfileImageKind.PHOTO)
+                            ?: throw BackupPhotoUnavailableException()
+                        BackupImage(Base64.getEncoder().encodeToString(bytes))
+                    },
+                    banner = settingsRepository.profileBannerPath.first()?.let { path ->
+                        val bytes = profileImageStore.read(path, ProfileImageKind.BANNER)
+                            ?: throw BackupPhotoUnavailableException()
+                        BackupImage(Base64.getEncoder().encodeToString(bytes))
+                    },
+                )
+
                 BackupPayload(
                     version = 1,
                     exportedAt = System.currentTimeMillis(),
@@ -78,6 +96,7 @@ class BackupManager(
                     sets = database.workoutSessionDao().getAllSets().map { it.toDomain() },
                     metrics = database.bodyMetricDao().getAll().map { it.toDomain() },
                     photos = photos,
+                    profile = profile,
                 )
             }
             validateBackupPayload(payload)
@@ -151,6 +170,8 @@ class BackupManager(
 
                 val retainedPaths = newPathByOld.values.toSet()
                 (previousPhotoPaths - retainedPaths).forEach(imageStore::deleteIfExists)
+
+                restoreProfile(payload.profile)
                 val accentApplied = try {
                     accentWriter(payload.accentArgb)
                     true
@@ -173,4 +194,43 @@ class BackupManager(
                 throw e
             }
         }
+
+    /**
+     * A present profile block replaces only the image fields it carries: a
+     * field that is absent or null removes the current image and preference.
+     * A backup with no profile block leaves the current profile untouched.
+     * New files are written before preferences change; any failure restores
+     * the old preferences and removes the newly written files.
+     */
+    private suspend fun restoreProfile(profile: BackupProfile?) {
+        if (profile == null) return
+        withContext(NonCancellable) {
+            val previousPhotoPath = settingsRepository.profilePhotoPath.first()
+            val previousBannerPath = settingsRepository.profileBannerPath.first()
+            val newPaths = mutableListOf<String>()
+            try {
+                val newPhotoPath = profile.photo?.let { image ->
+                    profileImageStore.writeRestoredImage(
+                        Base64.getDecoder().decode(image.base64),
+                        ProfileImageKind.PHOTO,
+                    ).also(newPaths::add)
+                }
+                val newBannerPath = profile.banner?.let { image ->
+                    profileImageStore.writeRestoredImage(
+                        Base64.getDecoder().decode(image.base64),
+                        ProfileImageKind.BANNER,
+                    ).also(newPaths::add)
+                }
+                settingsRepository.setProfilePhotoPath(newPhotoPath)
+                settingsRepository.setProfileBannerPath(newBannerPath)
+                listOfNotNull(previousPhotoPath, previousBannerPath)
+                    .forEach(profileImageStore::delete)
+            } catch (e: Exception) {
+                newPaths.forEach(profileImageStore::delete)
+                runCatching { settingsRepository.setProfilePhotoPath(previousPhotoPath) }
+                runCatching { settingsRepository.setProfileBannerPath(previousBannerPath) }
+                throw e
+            }
+        }
+    }
 }

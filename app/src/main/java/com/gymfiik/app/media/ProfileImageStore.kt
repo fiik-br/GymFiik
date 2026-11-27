@@ -97,6 +97,22 @@ class ProfileImageStore(
         }
     }
 
+    /**
+     * Writes the exact bytes of a restored backup into a fresh managed JPEG,
+     * returning its absolute path. Device paths are never reused; on failure
+     * no partial file is left behind.
+     */
+    fun writeRestoredImage(bytes: ByteArray, kind: ProfileImageKind): String {
+        val target = File(imageDirectory, "${kind.name.lowercase()}-${UUID.randomUUID()}.jpg")
+        try {
+            target.writeBytes(bytes)
+            return target.absolutePath
+        } catch (e: Exception) {
+            target.delete()
+            throw e
+        }
+    }
+
     /** Best-effort deletion limited to canonical files in the managed directory. */
     fun delete(path: String) {
         if (path.isBlank()) return

@@ -147,6 +147,7 @@ class AppContainer(
             database = database,
             imageStore = exerciseImageStore,
             settingsRepository = settingsRepository,
+            profileImageStore = profileImageStore,
         )
     }
 

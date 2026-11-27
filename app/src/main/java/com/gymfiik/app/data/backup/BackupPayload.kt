@@ -17,6 +17,13 @@ data class BackupPhoto(
     val base64: String,
 )
 
+data class BackupImage(val base64: String)
+
+data class BackupProfile(
+    val photo: BackupImage? = null,
+    val banner: BackupImage? = null,
+)
+
 /**
  * Everything the backup document carries: all seven tables of the app
  * (domain models) plus the photos referenced by exercises and the
@@ -35,6 +42,7 @@ data class BackupPayload(
     val sets: List<WorkoutSet>,
     val metrics: List<BodyMetricEntry>,
     val photos: List<BackupPhoto>,
+    val profile: BackupProfile? = null,
 )
 
 /**
@@ -141,6 +149,12 @@ private fun BackupPayload.toJson(): JSONObject = JSONObject().apply {
     put("sets", JSONArray(sets.map { it.toJson() }))
     put("metrics", JSONArray(metrics.map { it.toJson() }))
     put("photos", JSONArray(photos.map { it.toJson() }))
+    profile?.let { value ->
+        put("profile", JSONObject().apply {
+            value.photo?.let { put("photo", JSONObject().put("base64", it.base64)) }
+            value.banner?.let { put("banner", JSONObject().put("base64", it.base64)) }
+        })
+    }
 }
 
 private fun Exercise.toJson(): JSONObject = JSONObject().apply {
@@ -238,6 +252,12 @@ private fun fromJson(root: JSONObject): BackupPayload = BackupPayload(
     sets = root.optJSONArray("sets").mapObjects { it.toSet() },
     metrics = root.optJSONArray("metrics").mapObjects { it.toMetric() },
     photos = root.optJSONArray("photos").mapObjects { it.toPhoto() },
+    profile = root.optJSONObject("profile")?.let { profile ->
+        BackupProfile(
+            photo = profile.optJSONObject("photo")?.let { BackupImage(it.getString("base64")) },
+            banner = profile.optJSONObject("banner")?.let { BackupImage(it.getString("base64")) },
+        )
+    },
 )
 
 private inline fun <T> JSONArray?.mapObjects(transform: (JSONObject) -> T): List<T> =

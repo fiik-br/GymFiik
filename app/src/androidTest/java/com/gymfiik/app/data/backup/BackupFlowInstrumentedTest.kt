@@ -10,6 +10,8 @@ import com.gymfiik.app.data.local.entities.WorkoutSessionEntity
 import com.gymfiik.app.data.local.entities.WorkoutTemplateEntity
 import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
 import com.gymfiik.app.media.ExerciseImageStore
+import com.gymfiik.app.media.ProfileImageKind
+import com.gymfiik.app.media.ProfileImageStore
 import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.ui.theme.AccentOptions
 import java.io.File
@@ -25,6 +27,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -45,23 +50,42 @@ class BackupFlowInstrumentedTest {
 
     private lateinit var database: AppDatabase
     private lateinit var imageStore: ExerciseImageStore
+    private lateinit var profileImageStore: ProfileImageStore
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var backupManager: BackupManager
     private val createdPhotos = mutableListOf<String>()
+    private val createdProfileImages = mutableListOf<String>()
 
     @Before
     fun setUp() {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         imageStore = ExerciseImageStore(context)
+        profileImageStore = ProfileImageStore(context)
         settingsRepository = SettingsRepository(context)
-        backupManager = BackupManager(database, imageStore, settingsRepository)
+        runBlocking {
+            settingsRepository.setProfilePhotoPath(null)
+            settingsRepository.setProfileBannerPath(null)
+        }
+        backupManager = BackupManager(
+            database = database,
+            imageStore = imageStore,
+            settingsRepository = settingsRepository,
+            profileImageStore = profileImageStore,
+        )
     }
 
     @After
     fun tearDown() {
         database.close()
         createdPhotos.forEach(imageStore::deleteIfExists)
-        runBlocking { settingsRepository.setAccentArgb(AccentOptions.CYAN.argb) }
+        createdProfileImages.forEach(profileImageStore::delete)
+        runBlocking {
+            settingsRepository.profilePhotoPath.first()?.let(profileImageStore::delete)
+            settingsRepository.profileBannerPath.first()?.let(profileImageStore::delete)
+            settingsRepository.setProfilePhotoPath(null)
+            settingsRepository.setProfileBannerPath(null)
+            settingsRepository.setAccentArgb(AccentOptions.CYAN.argb)
+        }
     }
 
     @Test
@@ -206,6 +230,7 @@ class BackupFlowInstrumentedTest {
             database = database,
             imageStore = imageStore,
             settingsRepository = settingsRepository,
+            profileImageStore = profileImageStore,
             photoReader = { path ->
                 val bytes = imageStore.readStoredImage(path)
                 photoReadStarted.complete(Unit)
@@ -248,6 +273,7 @@ class BackupFlowInstrumentedTest {
             database = database,
             imageStore = imageStore,
             settingsRepository = settingsRepository,
+            profileImageStore = profileImageStore,
             accentWriter = { throw IOException("Falha de DataStore injetada") },
         )
 
@@ -280,6 +306,109 @@ class BackupFlowInstrumentedTest {
         assertThrows(IOException::class.java) {
             runBlocking { backupManager.buildBackupDocument(password.copyOf()) }
         }
+    }
+
+    @Test
+    fun profileImagesAreIncludedInEncryptedBackup() {
+        val photoPath = createProfileImage("photo", SAMPLE_PROFILE_PHOTO)
+        val bannerPath = createProfileImage("banner", SAMPLE_PROFILE_BANNER)
+        runBlocking {
+            settingsRepository.setProfilePhotoPath(photoPath)
+            settingsRepository.setProfileBannerPath(bannerPath)
+        }
+
+        val payload = runBlocking {
+            val document = buildSampleBackup()
+            backupManager.decryptDocument(document, password.copyOf())
+        }
+
+        assertEquals(
+            BackupProfile(
+                photo = BackupImage("cGhvdG8="),
+                banner = BackupImage("YmFubmVy"),
+            ),
+            payload.profile,
+        )
+    }
+
+    @Test
+    fun profileRestoreReplacesCurrentImagesAndRemovesAbsentFields() {
+        val previousPhotoPath = createProfileImage("old-photo", "old photo".toByteArray())
+        val previousBannerPath = createProfileImage("old-banner", "old banner".toByteArray())
+        runBlocking {
+            settingsRepository.setProfilePhotoPath(previousPhotoPath)
+            settingsRepository.setProfileBannerPath(previousBannerPath)
+        }
+        val payload = runBlocking {
+            val document = buildSampleBackup()
+            backupManager.decryptDocument(document, password.copyOf())
+        }.copy(
+            profile = BackupProfile(photo = BackupImage("cGhvdG8="), banner = null),
+        )
+
+        runBlocking { backupManager.restorePayload(payload) }
+
+        val restoredPhotoPath = runBlocking { settingsRepository.profilePhotoPath.first() }
+        val restoredBannerPath = runBlocking { settingsRepository.profileBannerPath.first() }
+        assertNotNull(restoredPhotoPath)
+        assertNotEquals(previousPhotoPath, restoredPhotoPath)
+        assertNull(restoredBannerPath)
+        assertTrue(
+            profileImageStore.read(restoredPhotoPath!!, ProfileImageKind.PHOTO)!!
+                .contentEquals(SAMPLE_PROFILE_PHOTO),
+        )
+        assertFalse(File(previousPhotoPath).exists())
+        assertFalse(File(previousBannerPath).exists())
+        createdProfileImages += restoredPhotoPath
+    }
+
+    @Test
+    fun backupWithoutProfilePreservesCurrentImages() {
+        val payload = runBlocking {
+            val document = buildSampleBackup()
+            backupManager.decryptDocument(document, password.copyOf())
+        }.copy(profile = null)
+        val currentPhotoPath = createProfileImage("current-photo", SAMPLE_PROFILE_PHOTO)
+        val currentBannerPath = createProfileImage("current-banner", SAMPLE_PROFILE_BANNER)
+        runBlocking {
+            settingsRepository.setProfilePhotoPath(currentPhotoPath)
+            settingsRepository.setProfileBannerPath(currentBannerPath)
+        }
+
+        runBlocking { backupManager.restorePayload(payload) }
+
+        assertEquals(currentPhotoPath, runBlocking { settingsRepository.profilePhotoPath.first() })
+        assertEquals(currentBannerPath, runBlocking { settingsRepository.profileBannerPath.first() })
+        assertTrue(
+            profileImageStore.read(currentPhotoPath, ProfileImageKind.PHOTO)!!
+                .contentEquals(SAMPLE_PROFILE_PHOTO),
+        )
+        assertTrue(
+            profileImageStore.read(currentBannerPath, ProfileImageKind.BANNER)!!
+                .contentEquals(SAMPLE_PROFILE_BANNER),
+        )
+    }
+
+    @Test
+    fun exportFailsWhenAReferencedProfileImageCannotBeRead() {
+        val missingPath = File(
+            context.filesDir,
+            "profile_images/missing-profile-${System.nanoTime()}.jpg",
+        ).path
+        runBlocking { settingsRepository.setProfilePhotoPath(missingPath) }
+
+        assertThrows(BackupPhotoUnavailableException::class.java) {
+            runBlocking { backupManager.buildBackupDocument(password.copyOf()) }
+        }
+    }
+
+    private fun createProfileImage(prefix: String, bytes: ByteArray): String {
+        val directory = File(context.filesDir, "profile_images")
+        assertTrue(directory.isDirectory || directory.mkdirs())
+        val file = File(directory, "$prefix-${System.nanoTime()}.jpg")
+        file.writeBytes(bytes)
+        createdProfileImages += file.absolutePath
+        return file.absolutePath
     }
 
     private suspend fun buildSampleBackup(): ByteArray {
@@ -323,6 +452,8 @@ class BackupFlowInstrumentedTest {
     }
 
     private companion object {
+        val SAMPLE_PROFILE_PHOTO = "photo".toByteArray()
+        val SAMPLE_PROFILE_BANNER = "banner".toByteArray()
         val SAMPLE_PHOTO = byteArrayOf(
             0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(),
             0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01,

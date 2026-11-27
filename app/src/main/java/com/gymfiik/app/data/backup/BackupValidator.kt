@@ -87,6 +87,15 @@ fun validateBackupPayload(payload: BackupPayload): BackupPayload {
             throw CorruptBackupException("Conteúdo do backup inválido")
         }
     }
+    payload.profile?.let { profile ->
+        listOfNotNull(profile.photo, profile.banner).forEach { image ->
+            try {
+                Base64.getDecoder().decode(image.base64)
+            } catch (_: IllegalArgumentException) {
+                throw CorruptBackupException("Conteúdo do backup inválido")
+            }
+        }
+    }
 
     return payload
 }
