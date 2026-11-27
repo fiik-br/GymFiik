@@ -1,9 +1,5 @@
 package com.gymfiik.app.ui.screens.tabs
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -14,12 +10,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,12 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.components.VolumeBarChart
@@ -47,6 +37,7 @@ import com.gymfiik.app.ui.components.formatDateTime
 import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
+import com.gymfiik.app.ui.screens.profile.ProfileHeader
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.GymSurfaceGlass
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
@@ -55,15 +46,11 @@ import java.time.ZonedDateTime
 
 @Composable
 fun ProfileTabScreen(
-    onOpenBackup: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsState()
     val accent = LocalAccentColor.current
-    val accentArgb by viewModel.currentAccentArgb.collectAsState(
-        initialValue = com.gymfiik.app.ui.theme.AccentOptions.CYAN.argb,
-    )
-    var showAccentPicker by remember { mutableStateOf(false) }
     var period by remember { mutableStateOf(ChartPeriod.SEMANA) }
     var showChartDetails by remember { mutableStateOf(false) }
     val lastSession = state.lastSession
@@ -79,18 +66,7 @@ fun ProfileTabScreen(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item(key = "header") {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Eu",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = "Meu progresso",
-                    style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+            ProfileHeader(onOpenSettings = onOpenSettings)
         }
         item(key = "ranking") {
             RankingCard(progress = state.ranking)
@@ -147,47 +123,15 @@ fun ProfileTabScreen(
                     detail = metric?.let { formatBodyMetricDate(it.date) } ?: "Sem registros ainda",
                     icon = { MeterIcon() },
                 )
-                MiniBlock(
-                    modifier = Modifier.weight(1f),
-                    label = "Cor do app",
-                    value = com.gymfiik.app.ui.theme.AccentOptions.resolve(accentArgb).label,
-                    detail = "Mudar a cor padrão",
-                    icon = { GearIcon() },
-                    onClick = { showAccentPicker = true },
-                )
             }
-        }
-        item(key = "backup-block") {
-            MiniBlock(
-                modifier = Modifier.fillMaxWidth(),
-                label = "Backup",
-                value = "Levar pra outro aparelho",
-                detail = "Documento criptografado com senha",
-                icon = { ShieldIcon() },
-                onClick = onOpenBackup,
-            )
         }
         item(key = "storage-note") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Fichas ativas: ${state.activeTemplates.size} · seus dados ficam salvos neste aparelho.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                GitHubLink()
-            }
+            Text(
+                "Fichas ativas: ${state.activeTemplates.size} · seus dados ficam salvos neste aparelho.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-    }
-
-    if (showAccentPicker) {
-        AccentPickerSheet(
-            currentArgb = accentArgb,
-            onPick = { argb ->
-                viewModel.setAccent(argb)
-                showAccentPicker = false
-            },
-            onDismiss = { showAccentPicker = false },
-        )
     }
 
     if (showChartDetails) {
@@ -202,40 +146,6 @@ fun ProfileTabScreen(
             periodLabel = period.label.lowercase(),
             onDismiss = { showChartDetails = false },
         )
-    }
-}
-
-@Composable
-private fun GitHubLink() {
-    val context = LocalContext.current
-    val accent = LocalAccentColor.current
-    Row(
-        modifier = Modifier
-            .clickable(onClickLabel = "Abrir GitHub no navegador") { openGitHubProfile(context) }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_github),
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(
-            text = "github.com/fiik-br",
-            style = MaterialTheme.typography.bodyMedium,
-            color = accent,
-        )
-    }
-}
-
-private fun openGitHubProfile(context: Context) {
-    val intent = Intent(Intent.ACTION_VIEW, "https://github.com/fiik-br".toUri())
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, "Nenhum navegador encontrado", Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -280,12 +190,9 @@ private fun MiniBlock(
     detail: String,
     icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
 ) {
     Surface(
-        modifier = modifier.then(
-            if (onClick != null) Modifier.clickable { onClick() } else Modifier
-        ),
+        modifier = modifier,
         shape = RoundedCornerShape(12.dp),
         color = GymSurfaceGlass,
         border = BorderStroke(1.dp, GymSurfaceStroke),
@@ -358,57 +265,6 @@ private fun MeterIcon() {
             end = Offset(w * 0.74f, h * 0.28f),
             strokeWidth = w * 0.06f,
         )
-    }
-}
-
-/** Gear drawing opening the "Cor do app" picker. */
-@Composable
-private fun GearIcon() {
-    val accent = LocalAccentColor.current
-    Canvas(modifier = Modifier.size(22.dp)) {
-        val w = size.width
-        val h = size.height
-        val cx = w / 2f
-        val cy = h / 2f
-        val ringR = w * 0.30f
-        val toothStart = ringR * 1.25f
-        val toothEnd = w * 0.46f
-        drawCircle(color = accent, radius = ringR, center = Offset(cx, cy), style = Stroke(width = w * 0.09f))
-        repeat(8) { i ->
-            val angle = Math.toRadians(i * 45.0)
-            val cos = kotlin.math.cos(angle).toFloat()
-            val sin = kotlin.math.sin(angle).toFloat()
-            drawLine(
-                color = accent,
-                start = Offset(cx + toothStart * cos, cy + toothStart * sin),
-                end = Offset(cx + toothEnd * cos, cy + toothEnd * sin),
-                strokeWidth = w * 0.09f,
-            )
-        }
-    }
-}
-
-/** Shield drawing opening the encrypted backup screen. */
-@Composable
-private fun ShieldIcon() {
-    val accent = LocalAccentColor.current
-    Canvas(modifier = Modifier.size(22.dp)) {
-        val w = size.width
-        val h = size.height
-        val shield = Path().apply {
-            moveTo(w * 0.5f, h * 0.06f)
-            lineTo(w * 0.86f, h * 0.18f)
-            lineTo(w * 0.86f, h * 0.52f)
-            // right side curving to the bottom point
-            cubicTo(w * 0.84f, h * 0.74f, w * 0.68f, h * 0.88f, w * 0.5f, h * 0.96f)
-            cubicTo(w * 0.32f, h * 0.88f, w * 0.16f, h * 0.74f, w * 0.14f, h * 0.52f)
-            lineTo(w * 0.14f, h * 0.18f)
-            close()
-        }
-        drawPath(shield, color = accent, style = Stroke(width = w * 0.09f))
-        // check mark inside
-        drawLine(accent, Offset(w * 0.34f, h * 0.48f), Offset(w * 0.46f, h * 0.62f), strokeWidth = w * 0.09f)
-        drawLine(accent, Offset(w * 0.46f, h * 0.62f), Offset(w * 0.70f, h * 0.34f), strokeWidth = w * 0.09f)
     }
 }
 

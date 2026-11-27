@@ -1,0 +1,227 @@
+package com.gymfiik.app.ui.screens.profile
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.media.ProfileImageKind
+import com.gymfiik.app.ui.components.ExercisePhoto
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProfileHeader(
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ProfileMediaViewModel = viewModel(factory = ProfileMediaViewModel.Factory),
+) {
+    val state by viewModel.state.collectAsState()
+    var imageActions by remember { mutableStateOf<ProfileImageKind?>(null) }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        uri?.let { viewModel.select(it, ProfileImageKind.PHOTO) }
+    }
+    val bannerPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        uri?.let { viewModel.select(it, ProfileImageKind.BANNER) }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(170.dp),
+        ) {
+            ExercisePhoto(
+                photoPath = state.selectedBannerPath,
+                fallbackLabel = "Sem banner",
+                contentDescription = null,
+                shape = RoundedCornerShape(20.dp),
+                maxDecodeDimension = ProfileImageKind.BANNER.maxDimension,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(132.dp)
+                    .clickable(enabled = !state.busy) {
+                        imageActions = ProfileImageKind.BANNER
+                    }
+                    .clearAndSetSemantics {
+                        contentDescription = "Banner do perfil"
+                        stateDescription = if (state.selectedBannerPath == null) {
+                            "Sem banner"
+                        } else {
+                            "Banner selecionado"
+                        }
+                        role = Role.Button
+                        if (!state.busy) {
+                            onClick(label = "Ações do banner") {
+                                imageActions = ProfileImageKind.BANNER
+                                true
+                            }
+                        }
+                    },
+            )
+
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+            ) {
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Abrir configurações")
+                }
+            }
+
+            ExercisePhoto(
+                photoPath = state.selectedPhotoPath,
+                fallbackLabel = "Sem foto",
+                contentDescription = null,
+                shape = CircleShape,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 20.dp)
+                    .size(76.dp)
+                    .border(3.dp, MaterialTheme.colorScheme.background, CircleShape)
+                    .clickable(enabled = !state.busy) {
+                        imageActions = ProfileImageKind.PHOTO
+                    }
+                    .clearAndSetSemantics {
+                        contentDescription = "Foto de perfil"
+                        stateDescription = if (state.selectedPhotoPath == null) {
+                            "Sem foto"
+                        } else {
+                            "Foto selecionada"
+                        }
+                        role = Role.Button
+                        if (!state.busy) {
+                            onClick(label = "Ações da foto de perfil") {
+                                imageActions = ProfileImageKind.PHOTO
+                                true
+                            }
+                        }
+                    },
+            )
+
+            if (state.busy) {
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(32.dp)
+                        .semantics { contentDescription = "Atualizando imagem" },
+                )
+            }
+        }
+
+        state.error?.let { error ->
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+
+    imageActions?.let { kind ->
+        val hasImage = when (kind) {
+            ProfileImageKind.PHOTO -> state.selectedPhotoPath != null
+            ProfileImageKind.BANNER -> state.selectedBannerPath != null
+        }
+        ModalBottomSheet(onDismissRequest = { imageActions = null }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+            ) {
+                Text(
+                    text = when (kind) {
+                        ProfileImageKind.PHOTO -> "Foto de perfil"
+                        ProfileImageKind.BANNER -> "Banner do perfil"
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                TextButton(
+                    onClick = {
+                        imageActions = null
+                        val request = PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        )
+                        when (kind) {
+                            ProfileImageKind.PHOTO -> photoPicker.launch(request)
+                            ProfileImageKind.BANNER -> bannerPicker.launch(request)
+                        }
+                    },
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        when (kind) {
+                            ProfileImageKind.PHOTO -> "Escolher foto"
+                            ProfileImageKind.BANNER -> "Escolher banner"
+                        },
+                    )
+                }
+                if (hasImage) {
+                    TextButton(
+                        onClick = {
+                            imageActions = null
+                            viewModel.remove(kind)
+                        },
+                        enabled = !state.busy,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            when (kind) {
+                                ProfileImageKind.PHOTO -> "Remover foto"
+                                ProfileImageKind.BANNER -> "Remover banner"
+                            },
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

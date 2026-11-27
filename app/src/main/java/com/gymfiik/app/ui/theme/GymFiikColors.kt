@@ -4,8 +4,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /**
- * User-selectable accent presets shown in the "Cor do app" picker (Mini
- * blocos → engrenagem). The chosen one is persisted via SettingsRepository
+ * User-selectable accent presets shown in the "Cor do app" picker in
+ * Configurações. The chosen one is persisted via SettingsRepository
  * and drives buttons, highlights, the volume chart and the aurora
  * background through [LocalAccentColor].
  *

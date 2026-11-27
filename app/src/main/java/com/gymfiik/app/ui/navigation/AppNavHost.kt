@@ -26,6 +26,7 @@ import com.gymfiik.app.ui.screens.exercises.ExerciseFormScreen
 import com.gymfiik.app.ui.screens.exercises.ExercisesScreen
 import com.gymfiik.app.ui.screens.history.WorkoutHistoryScreen
 import com.gymfiik.app.ui.screens.history.WorkoutSessionDetailScreen
+import com.gymfiik.app.ui.screens.profile.SettingsScreen
 import com.gymfiik.app.ui.screens.tabs.TreinosTabScreen
 import com.gymfiik.app.ui.screens.session.WorkoutSessionScreen
 import com.gymfiik.app.ui.screens.tabs.ProfileTabScreen
@@ -48,6 +49,7 @@ private const val ARG_SESSION_ID = "sessionId"
 private const val SESSION_ID_QUERY_PREFIX = "?$ARG_SESSION_ID="
 private const val ROUTE_BODY_METRIC_FORM = "bodyMetricForm"
 private const val ROUTE_BACKUP = "backup"
+private const val ROUTE_SETTINGS = "settings"
 
 @Composable
 fun AppNavHost(openBackupOnStart: Boolean = false) {
@@ -93,7 +95,13 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
                 )
             }
             composable(ROUTE_EU) {
-                ProfileTabScreen(onOpenBackup = { navController.navigate(ROUTE_BACKUP) })
+                ProfileTabScreen(onOpenSettings = { navController.navigate(ROUTE_SETTINGS) })
+            }
+            composable(ROUTE_SETTINGS) {
+                SettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenBackup = { navController.navigate(ROUTE_BACKUP) },
+                )
             }
             composable(ROUTE_EXERCISES) {
                 ExercisesScreen(
