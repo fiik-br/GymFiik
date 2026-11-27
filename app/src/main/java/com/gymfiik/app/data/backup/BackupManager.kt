@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.data.local.mappers.toDomain
 import com.gymfiik.app.data.local.mappers.toEntity
+import com.gymfiik.app.domain.model.normalizeMuscleGroup
 import com.gymfiik.app.media.ExerciseImageStore
 import com.gymfiik.app.media.ProfileImageKind
 import com.gymfiik.app.media.ProfileImageStore
@@ -133,7 +134,10 @@ class BackupManager(
                     photo.originalPath to path
                 }
                 val exercises = payload.exercises.map { exercise ->
-                    exercise.copy(photoUri = exercise.photoUri?.let(newPathByOld::getValue))
+                    exercise.copy(
+                        photoUri = exercise.photoUri?.let(newPathByOld::getValue),
+                        primaryMuscleGroup = exercise.primaryMuscleGroup?.let(::normalizeMuscleGroup),
+                    )
                 }
 
                 val templateDao = database.workoutTemplateDao()

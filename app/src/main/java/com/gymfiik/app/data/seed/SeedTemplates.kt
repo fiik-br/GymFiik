@@ -22,8 +22,9 @@ internal data class SeedTemplate(
 )
 
 /**
- * Fichas que o app cria no primeiro uso: duas por área do corpo (uma
- * mais forte, uma mais leve/máquina) e duas de corpo inteiro. Servem
+ * Fichas que o app cria no primeiro uso: duas por área original (uma
+ * mais forte, uma mais leve/máquina), uma para cada área nova da v5 e
+ * duas de corpo inteiro. Servem
  * como ponto de partida — dá para renomear, ajustar séries, arquivar ou
  * desativar qualquer uma sem perder o histórico de quem já treinou nelas.
  */
@@ -218,6 +219,63 @@ internal val SEED_TEMPLATES: List<SeedTemplate> = listOf(
             SeedTemplateLine("Mountain climber", 3, 20, 30, 45),
             SeedTemplateLine("Bird dog", 3, 10, 12, 45, notes = "10 a 12 repetições de cada lado."),
             SeedTemplateLine("Abdominal na polia", 3, 12, 15, 60),
+        ),
+    ),
+
+    // ------------------------------------------------------- Áreas da v5
+    SeedTemplate(
+        "Lombar A",
+        "Mesa romana e trabalho de quadril para a lombar.",
+        listOf(
+            SeedTemplateLine("Hiperextensão na mesa romana", 3, 10, 12, 60),
+            SeedTemplateLine("Good morning com barra", 3, 8, 10, 90),
+            SeedTemplateLine("Ponte lombar no chão", 3, 12, 15, 45),
+        ),
+    ),
+    SeedTemplate(
+        "Trapézio A",
+        "Encolhimento e remada alta para o trapézio.",
+        listOf(
+            SeedTemplateLine("Encolhimento de ombros com halteres", 4, 10, 12, 60),
+            SeedTemplateLine("Remada alta com barra", 3, 10, 12, 60),
+            SeedTemplateLine("Trapézio na polia baixa", 3, 12, 15, 45),
+        ),
+    ),
+    SeedTemplate(
+        "Antebraço A",
+        "Flexão, extensão e pegada para o antebraço.",
+        listOf(
+            SeedTemplateLine("Flexão de punho com barra", 3, 12, 15, 45),
+            SeedTemplateLine("Extensão de punho com haltere", 3, 12, 15, 45),
+            SeedTemplateLine("Carregamento com kettlebell", 3, 30, 45, 60,
+                notes = "Segundos de pegada por mão."),
+        ),
+    ),
+    SeedTemplate(
+        "Adutores A",
+        "Adução em máquina e polia, com controle na volta.",
+        listOf(
+            SeedTemplateLine("Adutores na máquina sentado", 3, 12, 15, 60),
+            SeedTemplateLine("Adução de quadril na polia", 3, 12, 15, 60),
+            SeedTemplateLine("Adução com elástico", 3, 15, 20, 45),
+        ),
+    ),
+    SeedTemplate(
+        "Abdutores A",
+        "Abertura de quadril em máquina, polia e chão.",
+        listOf(
+            SeedTemplateLine("Abdutores na máquina sentado", 3, 12, 15, 60),
+            SeedTemplateLine("Abdução de quadril na polia", 3, 12, 15, 60),
+            SeedTemplateLine("Abdução de quadril deitado", 3, 15, 20, 45),
+        ),
+    ),
+    SeedTemplate(
+        "Panturrilha A",
+        "Ponta dos pés em máquina, polia e calistenia.",
+        listOf(
+            SeedTemplateLine("Elevação de panturrilha na máquina", 4, 12, 15, 45),
+            SeedTemplateLine("Panturrilha na polia", 3, 15, 20, 45),
+            SeedTemplateLine("Pular na ponta dos pés", 3, 20, 30, 45),
         ),
     ),
 

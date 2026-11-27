@@ -27,7 +27,9 @@ import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
     ],
     // v2: adiciona o seed do catálogo e das fichas (ver CatalogSeed.kt).
     // v3: amplia o seed do catálogo (ver CatalogSeed.kt).
-    version = 4,
+    // v5: renomeia Costas para Dorsais e amplia o catálogo para 14 áreas
+    // (ver DatabaseMigrations.kt).
+    version = 5,
     exportSchema = true
 )
 @TypeConverters(Converters::class)

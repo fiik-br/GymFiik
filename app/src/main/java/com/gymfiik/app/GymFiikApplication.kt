@@ -8,6 +8,7 @@ import com.gymfiik.app.data.backup.BackupShareStore
 import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.data.local.DatabaseEncryption
 import com.gymfiik.app.data.local.MIGRATION_3_4
+import com.gymfiik.app.data.local.MIGRATION_4_5
 import com.gymfiik.app.data.local.DatabaseKeyStore
 import com.gymfiik.app.data.seed.CATALOG_EXPANSION_MIGRATION
 import com.gymfiik.app.data.seed.CATALOG_SEED_MIGRATION
@@ -71,12 +72,18 @@ class AppContainer(
         val database = Room.databaseBuilder(appContext, AppDatabase::class.java, databaseName)
             // Exercícios e fichas iniciais: banco novo nasce com o seed
             // (CatalogSeedCallback), banco existente recebe nas
-            // migrações 1 -> 2 (seed) e 2 -> 3 (ampliação do catálogo).
+            // migrações 1 -> 2 (seed), 2 -> 3 (ampliação), 3 -> 4 (nome
+            // da ficha na sessão) e 4 -> 5 (14 áreas musculares).
             // Todas usam a mesma rotina idempotente. No release,
             // BuildConfig.SEED_WORKOUT_TEMPLATES fica false e só o
             // catálogo é semeado — sem fichas de exemplo.
             .addCallback(CatalogSeedCallback())
-            .addMigrations(CATALOG_SEED_MIGRATION, CATALOG_EXPANSION_MIGRATION, MIGRATION_3_4)
+            .addMigrations(
+                CATALOG_SEED_MIGRATION,
+                CATALOG_EXPANSION_MIGRATION,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+            )
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()
         try {

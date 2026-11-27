@@ -1,5 +1,6 @@
 package com.gymfiik.app.data.seed
 
+import com.gymfiik.app.domain.model.MUSCLE_GROUPS
 import com.gymfiik.app.domain.model.validateExerciseInput
 import com.gymfiik.app.domain.model.validateNotes
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
@@ -23,6 +24,13 @@ class CatalogSeedTest {
      */
     private companion object {
         const val MINIMO_POR_AREA = 12
+        const val MINIMO_AREAS_NOVAS = 6
+
+        /** Áreas adicionadas na v5: o catálogo ganha seis exercícios em cada uma. */
+        val AREAS_NOVAS = setOf(
+            "Lombar", "Trapézio", "Antebraço",
+            "Adutores", "Abdutores", "Panturrilha",
+        )
     }
 
     // ------------------------------------------------------------ exercício
@@ -30,13 +38,7 @@ class CatalogSeedTest {
     @Test
     fun `catalogo tem exercicios de todas as areas do corpo`() {
         val areas = SEED_EXERCISES.map { it.muscleGroup }.distinct()
-        assertEquals(
-            listOf(
-                "Peito", "Costas", "Ombro", "Bíceps",
-                "Tríceps", "Pernas", "Glúteos", "Core",
-            ),
-            areas,
-        )
+        assertEquals(MUSCLE_GROUPS, areas)
     }
 
     @Test
@@ -57,11 +59,17 @@ class CatalogSeedTest {
     fun `toda area tem catalogo suficiente para montar um treino`() {
         val porArea = SEED_EXERCISES.groupBy { it.muscleGroup }
         porArea.forEach { (area, exercicios) ->
+            val minimo = if (area in AREAS_NOVAS) MINIMO_AREAS_NOVAS else MINIMO_POR_AREA
             assertTrue(
-                "\"$area\" tem só ${exercicios.size} exercício(s)",
-                exercicios.size >= MINIMO_POR_AREA,
+                "\"$area\" tem só ${exercicios.size} exercício(s); mínimo $minimo",
+                exercicios.size >= minimo,
             )
         }
+        assertEquals(
+            "todas as 14 áreas precisam de exercícios no catálogo",
+            MUSCLE_GROUPS.size,
+            porArea.size,
+        )
     }
 
     @Test
