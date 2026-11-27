@@ -54,6 +54,18 @@ internal fun normalizeSearchText(text: String): String =
         .replace("\\p{Mn}+".toRegex(), "")
         .lowercase()
 
+/**
+ * Chave de comparação de nomes do catálogo: aparamos bordas, dobramos
+ * acentos, passamos a minúsculas e colapsamos espaços repetidos. Usada
+ * para detectar duplicatas ao criar um exercício personalizado pelo
+ * seletor da ficha — "  SUPINO   Réto " e "supino reto" são o mesmo nome.
+ */
+internal fun normalizedExerciseName(value: String): String =
+    Normalizer.normalize(value.trim(), Normalizer.Form.NFD)
+        .replace("\\p{Mn}+".toRegex(), "")
+        .lowercase()
+        .replace("\\s+".toRegex(), " ")
+
 /** Whether [exercise] passes [filter] (query and facets combine with AND). */
 internal fun matchesExerciseFilter(exercise: Exercise, filter: ExerciseListFilter): Boolean {
     val query = filter.query.trim()

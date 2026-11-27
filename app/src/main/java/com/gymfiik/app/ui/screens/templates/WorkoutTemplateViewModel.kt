@@ -8,8 +8,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.domain.model.Exercise
+import com.gymfiik.app.domain.model.MUSCLE_GROUPS
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
+import com.gymfiik.app.domain.model.validateExerciseInput
 import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
 import com.gymfiik.app.repository.ExerciseRepository
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -206,6 +209,38 @@ class WorkoutTemplateViewModel(
                 },
                 linesError = null,
             )
+        }
+    }
+
+    /**
+     * Cria um exercício personalizado direto do seletor da ficha, sem
+     * inventar instruções nem buscar referências: nome e grupo (limitado
+     * aos grupos aprovados) são validados, duplicatas são comparadas pela
+     * chave [normalizedExerciseName] (caixa/acentos/espaços ignorados) e
+     * o id persistido volta em [onComplete] para entrar na seleção.
+     * Falhas voltam como `Result.failure` com mensagem em português e não
+     * alteram o formulário da ficha.
+     */
+    fun createCustomExercise(
+        name: String,
+        muscleGroup: String,
+        onComplete: (Result<Long>) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val result = runCatching {
+                require(muscleGroup in MUSCLE_GROUPS) { "Escolha um grupo muscular" }
+                require(validateExerciseInput(name, primaryMuscleGroup = muscleGroup).valid) {
+                    "Informe um nome válido"
+                }
+                val duplicate = exerciseRepository.observeActiveExercises().first().any {
+                    normalizedExerciseName(it.name) == normalizedExerciseName(name)
+                }
+                require(!duplicate) { "Esse exercício já está no catálogo" }
+                exerciseRepository.saveExercise(
+                    Exercise(name = name.trim(), primaryMuscleGroup = muscleGroup),
+                )
+            }
+            onComplete(result)
         }
     }
 

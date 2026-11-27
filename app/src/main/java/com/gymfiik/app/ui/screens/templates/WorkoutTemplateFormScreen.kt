@@ -1,6 +1,5 @@
 package com.gymfiik.app.ui.screens.templates
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,11 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -21,12 +16,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPanelDivider
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -36,7 +29,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +44,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.ui.theme.LocalAccentColor
 
 /**
@@ -200,6 +191,7 @@ fun WorkoutTemplateFormScreen(
                 viewModel.addExercises(selected)
                 pickerOpen = false
             },
+            onCreateExercise = viewModel::createCustomExercise,
         )
     }
 }
@@ -349,108 +341,5 @@ private fun TargetTextField(
         enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier,
-    )
-}
-
-/**
- * Catalog picker of the ficha form: multi-select with a simple name
- * filter, so a ficha can be assembled in one pass. Only the active
- * catalog is offered (deactivated exercises stay referenced where
- * they already are, but are not added to new fichas). Confirming
- * adds every checked exercise from the full catalog — picks hidden
- * behind the current filter are never dropped silently.
- */
-@Composable
-private fun ExercisePickerDialog(
-    exercises: List<Exercise>,
-    onDismiss: () -> Unit,
-    onConfirm: (List<Exercise>) -> Unit,
-) {
-    var filter by remember { mutableStateOf("") }
-    var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
-
-    val visible = if (filter.isBlank()) {
-        exercises
-    } else {
-        exercises.filter { it.name.contains(filter.trim(), ignoreCase = true) }
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Adicionar exercícios") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = filter,
-                    onValueChange = { filter = it },
-                    label = { Text("Buscar") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (visible.isEmpty()) {
-                    Text(
-                        text = "Nenhum exercício encontrado",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 360.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        items(visible, key = { it.id }) { exercise ->
-                            val checked = exercise.id in selectedIds
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        selectedIds = if (checked) {
-                                            selectedIds - exercise.id
-                                        } else {
-                                            selectedIds + exercise.id
-                                        }
-                                    }
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Checkbox(checked = checked, onCheckedChange = null)
-                                Column {
-                                    Text(
-                                        text = exercise.name,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                    exercise.primaryMuscleGroup?.let { group ->
-                                        Text(
-                                            text = group,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                // Adds the whole checked selection, including exercises
-                // hidden by the current filter (spec: "nenhuma ação comum
-                // deve falhar em silêncio").
-                onClick = { onConfirm(exercises.filter { it.id in selectedIds }) },
-                enabled = selectedIds.isNotEmpty(),
-            ) {
-                Text("Adicionar")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
-        },
     )
 }
