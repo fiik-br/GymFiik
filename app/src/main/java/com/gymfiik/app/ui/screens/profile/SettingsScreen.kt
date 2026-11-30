@@ -46,7 +46,7 @@ fun SettingsScreen(
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
     val accentArgb by viewModel.currentAccentArgb.collectAsState(
-        initialValue = AccentOptions.CYAN.argb,
+        initialValue = AccentOptions.FORJA.argb,
     )
     var showAccentPicker by remember { mutableStateOf(false) }
 

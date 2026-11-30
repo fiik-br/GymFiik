@@ -11,6 +11,8 @@ fun TreinosTabScreen(
     onOpenTemplates: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenBodyMetrics: () -> Unit,
+    onOpenStopwatch: () -> Unit,
+    onOpenOneRm: () -> Unit,
 ) {
     HomeScreen(
         onStartWorkout = onStartWorkout,
@@ -19,5 +21,7 @@ fun TreinosTabScreen(
         onOpenTemplates = onOpenTemplates,
         onOpenHistory = onOpenHistory,
         onOpenBodyMetrics = onOpenBodyMetrics,
+        onOpenStopwatch = onOpenStopwatch,
+        onOpenOneRm = onOpenOneRm,
     )
 }

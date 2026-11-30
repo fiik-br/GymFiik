@@ -2,6 +2,8 @@ package com.gymfiik.app.ui.screens.home
 
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutTemplate
+import java.time.LocalDate
+import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -111,5 +113,28 @@ class HomeUiHelpersTest {
     @Test
     fun freeWorkoutHasItsOwnTitle() {
         assertEquals("Treino livre", sessionTitle(session(id = 1), emptyMap()))
+    }
+
+    @Test
+    fun streakCountsConsecutiveFinishedDays() {
+        val today = LocalDate.of(2026, 11, 30)
+        fun sessionOn(daysAgo: Long, id: Long) = session(
+            id = id,
+            startedAt = today.minusDays(daysAgo).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+
+        val sessions = listOf(sessionOn(0, 1), sessionOn(1, 2), sessionOn(3, 3))
+        assertEquals(2, trainingStreakDays(sessions, today, ZoneOffset.UTC))
+    }
+
+    @Test
+    fun streakIsAbsentWithoutSessions() {
+        assertNull(trainingStreakDays(emptyList(), LocalDate.of(2026, 11, 30), ZoneOffset.UTC))
+    }
+
+    @Test
+    fun progressUsesCompletedAndTargetSets() {
+        assertEquals(0.5f, templateProgressFraction(completedSets = 3, targetSets = 6), 0f)
+        assertEquals(0f, templateProgressFraction(completedSets = 4, targetSets = 0), 0f)
     }
 }

@@ -20,7 +20,7 @@ class SettingsRepository(private val context: Context) {
     private val profileBannerPathKey = stringPreferencesKey("profile_banner_path")
 
     val accentArgb: Flow<Int> = context.settingsDataStore.data
-        .map { prefs -> prefs[accentKey] ?: AccentOptions.CYAN.argb }
+        .map { prefs -> prefs[accentKey] ?: AccentOptions.FORJA.argb }
 
     val lastSeenReleaseNotesVersion: Flow<Int?> = context.settingsDataStore.data
         .map { prefs -> prefs[lastSeenReleaseNotesKey] }

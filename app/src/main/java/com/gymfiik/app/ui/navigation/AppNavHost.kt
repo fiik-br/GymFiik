@@ -16,8 +16,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.gymfiik.app.data.backup.BackupIntake
 import com.gymfiik.app.ui.components.GymFiikBottomBar
-import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_EU
-import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_METRICAS
+import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_EVOLUCAO
+import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_FICHAS
+import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_PERFIL
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_TREINOS
 import com.gymfiik.app.ui.screens.backup.BackupScreen
 import com.gymfiik.app.ui.screens.body.BodyMetricFormScreen
@@ -29,15 +30,14 @@ import com.gymfiik.app.ui.screens.history.WorkoutSessionDetailScreen
 import com.gymfiik.app.ui.screens.profile.SettingsScreen
 import com.gymfiik.app.ui.screens.tabs.TreinosTabScreen
 import com.gymfiik.app.ui.screens.session.WorkoutSessionScreen
+import com.gymfiik.app.ui.screens.tabs.FichasTabScreen
 import com.gymfiik.app.ui.screens.tabs.ProfileTabScreen
 import com.gymfiik.app.ui.screens.templates.WorkoutTemplateFormScreen
-import com.gymfiik.app.ui.screens.templates.WorkoutTemplatesScreen
 
 private const val ROUTE_EXERCISES = "exercises"
 private const val ROUTE_EXERCISE_FORM = "exerciseForm"
 private const val ARG_EXERCISE_ID = "exerciseId"
 private const val EXERCISE_QUERY_PREFIX = "?$ARG_EXERCISE_ID="
-private const val ROUTE_TEMPLATES = "templates"
 private const val ROUTE_TEMPLATE_FORM = "templateForm"
 private const val ARG_TEMPLATE_ID = "templateId"
 private const val TEMPLATE_QUERY_PREFIX = "?$ARG_TEMPLATE_ID="
@@ -89,12 +89,21 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
                     onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
                     onEditTemplate = { templateId -> navController.navigateToTemplateForm(templateId) },
                     onOpenExercises = { navController.navigate(ROUTE_EXERCISES) },
-                    onOpenTemplates = { navController.navigate(ROUTE_TEMPLATES) },
+                    onOpenTemplates = { navController.navigateToTab(ROUTE_FICHAS) },
                     onOpenHistory = { navController.navigate(ROUTE_HISTORY) },
-                    onOpenBodyMetrics = { navController.navigateToTab(ROUTE_METRICAS) },
+                    onOpenBodyMetrics = { navController.navigateToTab(ROUTE_EVOLUCAO) },
+                    onOpenStopwatch = {},
+                    onOpenOneRm = {},
                 )
             }
-            composable(ROUTE_EU) {
+            composable(ROUTE_FICHAS) {
+                FichasTabScreen(
+                    onAddTemplate = { navController.navigateToTemplateForm(NEW_TEMPLATE_ID) },
+                    onEditTemplate = { templateId -> navController.navigateToTemplateForm(templateId) },
+                    onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
+                )
+            }
+            composable(ROUTE_PERFIL) {
                 ProfileTabScreen(onOpenSettings = { navController.navigate(ROUTE_SETTINGS) })
             }
             composable(ROUTE_SETTINGS) {
@@ -123,14 +132,6 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
                 ExerciseFormScreen(
                     exerciseId = exerciseId,
                     onNavigateBack = { navController.popBackStack() },
-                )
-            }
-            composable(ROUTE_TEMPLATES) {
-                WorkoutTemplatesScreen(
-                    onBack = { navController.popBackStack() },
-                    onAddTemplate = { navController.navigateToTemplateForm(NEW_TEMPLATE_ID) },
-                    onEditTemplate = { templateId -> navController.navigateToTemplateForm(templateId) },
-                    onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
                 )
             }
             composable(
@@ -188,7 +189,7 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
                     onBack = { navController.popBackStack() },
                 )
             }
-            composable(ROUTE_METRICAS) {
+            composable(ROUTE_EVOLUCAO) {
                 BodyMetricsScreen(
                     onBack = {},
                     onAddEntry = { navController.navigate(ROUTE_BODY_METRIC_FORM) },

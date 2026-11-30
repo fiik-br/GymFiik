@@ -11,6 +11,7 @@ import com.gymfiik.app.data.local.mappers.toEntity
 import com.gymfiik.app.domain.model.ExerciseLastSet
 import com.gymfiik.app.domain.model.ExerciseProgressPoint
 import com.gymfiik.app.domain.model.SessionVolumePoint
+import com.gymfiik.app.domain.model.TemplateSetProgress
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
@@ -426,6 +427,13 @@ class WorkoutRepository(
 
     fun observeLatestFinishedSession(): Flow<WorkoutSession?> =
         sessionDao.observeLatestFinishedSession().map { it?.toDomain() }
+
+    fun observeTemplateSetProgress(): Flow<Map<Long, TemplateSetProgress>> =
+        sessionDao.observeTemplateSetProgress().map { rows ->
+            rows.associate {
+                it.templateId to TemplateSetProgress(it.completedSets, it.targetSets)
+            }
+        }
 
     /**
      * Observes every logged set of finished sessions with its session

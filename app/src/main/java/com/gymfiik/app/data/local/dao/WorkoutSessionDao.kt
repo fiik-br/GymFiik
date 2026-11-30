@@ -37,6 +37,12 @@ data class LastSetForExerciseRow(
     val rpe: Double?,
 )
 
+data class TemplateSetProgressRow(
+    val templateId: Long,
+    val completedSets: Int,
+    val targetSets: Int,
+)
+
 @Dao
 interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions ORDER BY startedAt DESC, id DESC")
@@ -68,6 +74,19 @@ interface WorkoutSessionDao {
     /** Latest session still running (`finishedAt` null), or null when none is. */
     @Query("SELECT * FROM workout_sessions WHERE finishedAt IS NULL ORDER BY startedAt DESC, id DESC LIMIT 1")
     suspend fun getLatestUnfinishedSession(): WorkoutSessionEntity?
+
+    @Query(
+        "SELECT t.id AS templateId, " +
+            "COALESCE((SELECT SUM(te.targetSets) FROM workout_template_exercises te " +
+            "WHERE te.templateId = t.id), 0) AS targetSets, " +
+            "COALESCE((SELECT COUNT(*) FROM workout_sets s " +
+            "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
+            "WHERE se.sessionId = (SELECT ws.id FROM workout_sessions ws " +
+            "WHERE ws.templateId = t.id AND ws.finishedAt IS NOT NULL " +
+            "ORDER BY ws.startedAt DESC, ws.id DESC LIMIT 1)), 0) AS completedSets " +
+            "FROM workout_templates t"
+    )
+    fun observeTemplateSetProgress(): Flow<List<TemplateSetProgressRow>>
 
     @Query("SELECT * FROM workout_session_exercises WHERE sessionId = :sessionId ORDER BY orderIndex")
     suspend fun getSessionExercises(sessionId: Long): List<WorkoutSessionExerciseEntity>

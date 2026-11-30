@@ -8,39 +8,31 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.domain.model.TemplateSetProgress
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.repository.BodyMetricsRepository
+import com.gymfiik.app.repository.ExerciseRepository
+import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.WorkoutRepository
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
-/**
- * The most recent session still running, or null when every recorded
- * session is finished. Mirrors the repository's one-workout rule
- * (`getOngoingSession`): the list arrives newest first, so the first
- * unfinished entry is the running workout.
- */
 internal fun ongoingSession(sessions: List<WorkoutSession>): WorkoutSession? =
     sessions.firstOrNull { it.finishedAt == null }
 
-/**
- * The latest session excluding the running one — the "último treino"
- * summary card. Null when the ongoing session is the only record
- * (the start card already carries its information), and equal to the
- * newest session overall when nothing is running.
- */
 internal fun lastSessionSummary(
     sessions: List<WorkoutSession>,
     ongoing: WorkoutSession?,
-): WorkoutSession? = sessions.firstOrNull { it.id != ongoing?.id }
+): WorkoutSession? = sessions.firstOrNull { it.id != ongoing?.id && it.finishedAt != null }
 
-/**
- * Title of a session summary: the ficha name captured when the session
- * started, a legacy lookup/fallback for older rows, or "Treino livre".
- */
 internal fun sessionTitle(
     session: WorkoutSession,
     templatesById: Map<Long, WorkoutTemplate>,
@@ -48,42 +40,64 @@ internal fun sessionTitle(
     ?: session.templateId?.let { templatesById[it]?.name ?: "Ficha #$it" }
     ?: "Treino livre"
 
-/** Summary state rendered by the Home screen (domain models only). */
+internal fun trainingStreakDays(
+    sessions: List<WorkoutSession>,
+    today: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): Int? {
+    val days = sessions
+        .filter { it.finishedAt != null }
+        .map { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }
+        .distinct()
+        .sortedDescending()
+    if (days.isEmpty()) return null
+    var expected = when (days.first()) {
+        today -> today
+        today.minusDays(1) -> today.minusDays(1)
+        else -> return 0
+    }
+    var count = 0
+    for (day in days) {
+        if (day != expected) break
+        count++
+        expected = expected.minusDays(1)
+    }
+    return count
+}
+
+internal fun templateProgressFraction(completedSets: Int, targetSets: Int): Float =
+    if (targetSets <= 0) 0f else (completedSets.toFloat() / targetSets).coerceIn(0f, 1f)
+
 data class HomeUiState(
-    /** False until the first database emission (a spinner fills the gap). */
     val loaded: Boolean = false,
-    /** The workout in progress, when one exists. */
     val ongoing: WorkoutSession? = null,
-    /** The latest session other than [ongoing], when one exists. */
     val lastSession: WorkoutSession? = null,
-    /** Resolved title of [lastSession] ("Treino livre" at minimum), or null with it. */
     val lastSessionTitle: String? = null,
-    /** Fichas available for workouts, ordered by name (archived ones excluded). */
     val activeTemplates: List<WorkoutTemplate> = emptyList(),
-    /** The most recent body metric entry, or null when none was registered. */
     val latestBodyMetric: BodyMetricEntry? = null,
+    val profilePhotoPath: String? = null,
+    val streakDays: Int? = null,
+    val templateProgress: Map<Long, TemplateSetProgress> = emptyMap(),
 )
 
-/**
- * ViewModel of the Home summary: latest/ongoing workout, active
- * fichas and latest body metric, combined from the same repository
- * flows the feature screens observe — so Home always agrees with the
- * lists it links to. The UI only sees domain models; the Home screen
- * has no mutating action, so there is no error surface here
- * (navigation targets own their own error reporting).
- */
 class HomeViewModel(
-    workoutRepository: WorkoutRepository,
+    private val workoutRepository: WorkoutRepository,
     bodyMetricsRepository: BodyMetricsRepository,
+    private val exerciseRepository: ExerciseRepository? = null,
+    settingsRepository: SettingsRepository? = null,
 ) : ViewModel() {
 
-    /** Live home summary; starts unloaded until the first emission. */
+    private val profilePhotoPath: Flow<String?> = settingsRepository?.profilePhotoPath ?: flowOf(null)
+
     val state: StateFlow<HomeUiState> = combine(
-        workoutRepository.observeLatestUnfinishedSession(),
-        workoutRepository.observeLatestFinishedSession(),
+        workoutRepository.observeSessions(),
         workoutRepository.observeAllTemplates(),
         bodyMetricsRepository.observeLatestEntry(),
-    ) { ongoing, lastSession, templates, latestMetric ->
+        workoutRepository.observeTemplateSetProgress(),
+        profilePhotoPath,
+    ) { sessions, templates, latestMetric, progress, photoPath ->
+        val ongoing = ongoingSession(sessions)
+        val lastSession = lastSessionSummary(sessions, ongoing)
         HomeUiState(
             loaded = true,
             ongoing = ongoing,
@@ -93,19 +107,30 @@ class HomeViewModel(
             },
             activeTemplates = templates.filter { it.active },
             latestBodyMetric = latestMetric,
+            profilePhotoPath = photoPath,
+            streakDays = trainingStreakDays(sessions),
+            templateProgress = progress,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
+    suspend fun loadTemplateExerciseNames(templateId: Long): List<String> {
+        val repository = exerciseRepository ?: return emptyList()
+        val lines = workoutRepository.getTemplateExercises(templateId)
+        val exercises = repository.getExercisesByIds(lines.map { it.exerciseId }).associateBy { it.id }
+        return lines.mapNotNull { exercises[it.exerciseId]?.name }
+    }
+
     companion object {
-        /**
-         * Builds the ViewModel from the [GymFiikApplication] container —
-         * the only wiring the app needs instead of a DI framework.
-         */
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
                 val container = (application as GymFiikApplication).container
-                HomeViewModel(container.workoutRepository, container.bodyMetricsRepository)
+                HomeViewModel(
+                    container.workoutRepository,
+                    container.bodyMetricsRepository,
+                    container.exerciseRepository,
+                    container.settingsRepository,
+                )
             }
         }
     }

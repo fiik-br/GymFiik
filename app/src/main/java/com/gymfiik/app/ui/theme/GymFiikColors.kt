@@ -9,10 +9,11 @@ import androidx.compose.ui.graphics.Color
  * and drives buttons, highlights, the volume chart and the aurora
  * background through [LocalAccentColor].
  *
- * Em testes unitários e pontos sem acesso ao DataStore, o padrão é o ciano
- * original da marca.
+ * Em testes unitários e pontos sem acesso ao DataStore, o padrão é o
+ * laranja FORJA.
  */
 enum class AccentOptions(val label: String, val argb: Int) {
+    FORJA("Laranja FORJA", 0xFFEE6735.toInt()),
     CYAN("Ciano", 0xFF48C7FF.toInt()),
     VIOLET("Violeta", 0xFFB18CFF.toInt()),
     GREEN("Verde", 0xFF5DFFBF.toInt()),
@@ -23,14 +24,13 @@ enum class AccentOptions(val label: String, val argb: Int) {
     val color: Color get() = Color(argb)
 
     companion object {
-        /** Preset matching [argb], or [CYAN] when the stored value is unknown. */
+        /** Preset matching [argb], or [FORJA] when the stored value is unknown. */
         fun resolve(argb: Int): AccentOptions =
-            entries.firstOrNull { it.argb == argb } ?: CYAN
+            entries.firstOrNull { it.argb == argb } ?: FORJA
     }
 }
 
 /**
- * Current accent color of the app. Defaults to the original brand cyan so
- * previews and tests render identically to v1.
+ * Current accent color of the app. Defaults to the FORJA orange.
  */
 val LocalAccentColor = compositionLocalOf { GymPrimary }

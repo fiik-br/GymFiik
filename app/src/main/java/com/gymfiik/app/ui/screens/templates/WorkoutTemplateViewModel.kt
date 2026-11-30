@@ -416,6 +416,10 @@ class WorkoutTemplateViewModel(
         workoutRepository.deleteTemplate(templateId)
     }
 
+    fun reorderTemplates(ids: List<Long>) = launchListAction {
+        workoutRepository.reorderTemplates(ids)
+    }
+
     private fun launchListAction(action: suspend () -> Unit) {
         viewModelScope.launch {
             try {

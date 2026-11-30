@@ -268,7 +268,7 @@ class ProfileViewModel(
 
     /** ARGB of the accent chosen in "Cor do app" (default cyan). */
     val currentAccentArgb: StateFlow<Int> = settingsRepository.accentArgb
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccentOptions.CYAN.argb)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccentOptions.FORJA.argb)
 
     /** Persists the picked accent; MainActivity applies it app-wide. */
     fun setAccent(argb: Int) {

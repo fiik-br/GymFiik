@@ -84,7 +84,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             val container = (application as GymFiikApplication).container
             val accentArgb by container.settingsRepository.accentArgb
-                .collectAsState(initialValue = AccentOptions.CYAN.argb)
+                .collectAsState(initialValue = AccentOptions.FORJA.argb)
             val isLocked by appLockViewModel.isLocked.collectAsState()
             val unlocking by appLockViewModel.authenticationInProgress.collectAsState()
 

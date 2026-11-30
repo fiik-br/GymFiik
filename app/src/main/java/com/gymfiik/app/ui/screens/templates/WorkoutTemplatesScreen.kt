@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.templates
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -34,12 +37,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -69,7 +75,7 @@ import com.gymfiik.app.ui.theme.LocalAccentColor
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutTemplatesScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onAddTemplate: () -> Unit,
     onEditTemplate: (Long) -> Unit,
     onStartWorkout: (Long) -> Unit,
@@ -89,7 +95,11 @@ fun WorkoutTemplatesScreen(
         }
     }
 
-    val active = templates.filter { it.active }
+    val orderedActiveState = remember { mutableStateOf<List<WorkoutTemplate>>(emptyList()) }
+    LaunchedEffect(templates) {
+        orderedActiveState.value = templates.filter { it.active }
+    }
+    val active = orderedActiveState.value
     val archived = templates.filter { !it.active }
 
     Scaffold(
@@ -98,8 +108,10 @@ fun WorkoutTemplatesScreen(
             TopAppBar(
                 title = { Text("Fichas") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    onBack?.let { navigateBack ->
+                        IconButton(onClick = navigateBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        }
                     }
                 },
             )
@@ -147,6 +159,16 @@ fun WorkoutTemplatesScreen(
                                     onArchive = { pendingArchive = template },
                                     onDelete = { pendingDelete = template },
                                     onStartWorkout = { onStartWorkout(template.id) },
+                                    onMove = { offset ->
+                                        orderedActiveState.value = moveTemplateBy(
+                                            orderedActiveState.value,
+                                            template.id,
+                                            offset,
+                                        )
+                                    },
+                                    onReorderDone = {
+                                        viewModel.reorderTemplates(orderedActiveState.value.map { it.id })
+                                    },
                                 )
                             }
                         }
@@ -245,9 +267,13 @@ private fun ActiveTemplateRow(
     onArchive: () -> Unit,
     onDelete: () -> Unit,
     onStartWorkout: () -> Unit,
+    onMove: (Int) -> Unit,
+    onReorderDone: () -> Unit,
 ) {
     val accent = LocalAccentColor.current
     var menuOpen by remember { mutableStateOf(false) }
+    var dragDistance by remember { mutableFloatStateOf(0f) }
+    val dragThreshold = with(LocalDensity.current) { 56.dp.toPx() }
 
     GymFiikPanelRow(onClick = onEdit) {
         Row(
@@ -255,6 +281,36 @@ private fun ActiveTemplateRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .pointerInput(template.id) {
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                dragDistance = 0f
+                                onReorderDone()
+                            },
+                            onDragCancel = { dragDistance = 0f },
+                        ) { change, dragAmount ->
+                            change.consume()
+                            dragDistance += dragAmount
+                            if (dragDistance <= -dragThreshold) {
+                                onMove(-1)
+                                dragDistance = 0f
+                            } else if (dragDistance >= dragThreshold) {
+                                onMove(1)
+                                dragDistance = 0f
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.Menu,
+                    contentDescription = "Arrastar para reordenar ${template.name}",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -378,6 +434,18 @@ private fun EmptyTemplatesList(modifier: Modifier = Modifier) {
     }
 }
 
+
+internal fun moveTemplateBy(
+    templates: List<WorkoutTemplate>,
+    templateId: Long,
+    offset: Int,
+): List<WorkoutTemplate> {
+    val from = templates.indexOfFirst { it.id == templateId }
+    if (from < 0) return templates
+    val to = (from + offset).coerceIn(0, templates.lastIndex)
+    if (from == to) return templates
+    return templates.toMutableList().apply { add(to, removeAt(from)) }
+}
 
 /**
  * "Último treino · hoje/ontem/há N dias/semanas/meses" (or the date when

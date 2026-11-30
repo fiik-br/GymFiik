@@ -16,7 +16,7 @@ class GymFiikColorsTest {
     }
 
     @Test
-    fun `resolve falls back to cyan for unknown argb`() {
-        assertEquals(AccentOptions.CYAN, AccentOptions.resolve(0xFF123456.toInt()))
+    fun `resolve falls back to forja for unknown argb`() {
+        assertEquals(AccentOptions.FORJA, AccentOptions.resolve(0xFF123456.toInt()))
     }
 }
