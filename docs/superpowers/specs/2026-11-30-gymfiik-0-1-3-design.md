@@ -1,4 +1,4 @@
-# GymFiik 0.1.3 — organização, exclusões, descanso e privacidade
+# GymFiik 0.1.3 — organização, exclusões, descanso, privacidade e base visual FORJA
 
 Data: 2026-11-30
 Status: desenho aprovado pelo usuário
@@ -11,7 +11,9 @@ Entregar a versão `0.1.3` (`versionCode 4`) com:
 2. exclusão de exercícios personalizados;
 3. botão explícito para excluir séries do treino em andamento;
 4. interface de contagem de séries mais clara, no formato de cartões escolhido pelo usuário;
-5. opções para bloquear captura de tela e bloquear o app ao entrar, ambas desativadas por padrão.
+5. opções para bloquear captura de tela e bloquear o app ao entrar, ambas desativadas por padrão;
+6. nova base visual clara "FORJA", com quatro abas e tipografia própria;
+7. atalhos reais de Cronômetro e Carga 1RM na tela inicial.
 
 O timer de descanso e o botão **Pular** já existem na 0.1.2: a versão mantém a regra atual e melhora apenas a apresentação. O app permanece pessoal, offline e sem `INTERNET`.
 
@@ -23,7 +25,11 @@ O timer de descanso e o botão **Pular** já existem na 0.1.2: a versão mantém
 - Quando a ficha não define descanso, nenhum timer aparece; não haverá valor padrão.
 - A interface de séries usa um cartão por série, com número, reps/carga e botão **Excluir**.
 - As duas opções de privacidade começam desativadas e passam a valer na próxima abertura.
-- A entrega usa um plano com seis pacotes e uma única release 0.1.3.
+- A base visual usa tema claro, destaque `#EE6735` e as fontes Alatsi, Instrument Sans e Red Hat Mono.
+- As três fontes são SIL Open Font License 1.1 e serão empacotadas com seus avisos de licença; o app não dependerá de CDN.
+- A navegação passa a ter quatro abas: Treinos, Fichas, Evolução e Perfil.
+- Cronômetro é livre com presets de 30/60/90/120 s; 1RM usa Epley e é apresentado como estimativa.
+- A entrega usa um plano com oito pacotes e uma única release 0.1.3.
 
 ## 1. Ordem manual das fichas
 
@@ -107,18 +113,58 @@ O timer de descanso e o botão **Pular** já existem na 0.1.2: a versão mantém
 - As preferências são salvas na hora, mas os efeitos valem na próxima abertura do app, conforme decisão do usuário.
 - Desativar as opções restabelece captura de tela e acesso sem biometria no aparelho já desbloqueado; `SECURITY.md` documenta esse risco.
 
-## 5. Versão e notas
+## 5. Base visual FORJA e ferramentas rápidas
+
+### Tema e tipografia
+
+- Tema claro: fundo/superfície `#FAF8FF`, contêineres `#EDEDF9`, texto `#1A1B23`, contornos `#C4C5D7`.
+- Destaque principal laranja `#EE6735`; verde `#15803D` para sucesso e `#BA1A1A` para erro.
+- Raios: 4/8/12/16/24 dp, sem “balões” excessivos.
+- Alatsi para display; Instrument Sans para títulos/corpo; Red Hat Mono para números, badges e contadores.
+- Arquivos de fonte e avisos OFL entram em `app/src/main/assets/fonts/`/recursos de fonte; nenhuma dependência de rede em runtime.
+- Ícones do modelo são substituídos por ícones vetoriais já disponíveis no Compose; não será empacotada fonte de ícones externa.
+
+### Navegação
+
+- Bottom bar com quatro destinos: **Treinos**, **Fichas**, **Evolução**, **Perfil**.
+- O conteúdo de Métricas passa para Evolução; o conteúdo da aba Eu passa para Perfil.
+- A tela de fichas existente vira a aba Fichas, mantendo criação, edição, arquivamento, exclusão e agora reordenação.
+- Rotas antigas podem ser mantidas internamente como aliases, mas os rótulos visíveis seguem o modelo.
+
+### Tela inicial
+
+- Cabeçalho com avatar de perfil real, data atual e saudação curta sem nome fictício; badge de sequência usa dias reais ou fica ausente quando não houver dados.
+- Card “Treino do dia” mostra a ficha ativa ordenada na primeira posição, seus exercícios e ação **Iniciar treino**.
+- “Áreas rápidas” terá quatro cartões funcionais: Cronômetro, Carga 1RM, Histórico e Exercícios.
+- “Última métrica” mostra o registro corporal real; sem registro, aparece estado vazio honesto.
+- “Fichas ativas” mostra até duas fichas com progresso real derivado de séries concluídas e ação **Gerenciar** para a aba Fichas.
+- Nenhum número, nome ou data do HTML é copiado para o app.
+
+### Cronômetro
+
+- Tela/atalho local com iniciar, pausar e zerar.
+- Presets de 30, 60, 90 e 120 segundos preenchem o cronômetro; o tempo corre de forma independente do timer de descanso da ficha.
+-Estado sobrevive a rotação, mas não precisa persistir entre processos.
+
+### Carga 1RM
+
+- Formulário com carga e repetições; validação de valores positivos e limites numéricos já usados no app.
+- Fórmula de Epley: `1RM = carga × (1 + repetições / 30)`.
+- Resultado em kg com aviso de que é uma estimativa, não um recorde medido.
+
+## 6. Versão e notas
 
 `versionCode = 4` e `versionName = "0.1.3"`.
 
-Quatro notas exibidas uma vez após a atualização:
+Cinco notas exibidas uma vez após a atualização:
 
 - “Arraste suas fichas ativas para escolher a ordem.”
 - “Exclua exercícios personalizados e séries registradas por engano.”
 - “Veja cada série em um cartão e acompanhe o descanso com mais clareza.”
+- “Use o cronômetro e calcule sua carga 1RM pela tela inicial.”
 - “Escolha nas configurações se quer bloquear print e entrada no app.”
 
-## 6. Pacotes e verificação
+## 7. Pacotes e verificação
 
 Pacotes planejados, cada um com commit próprio e usuário `fiik-br`:
 
@@ -127,7 +173,9 @@ Pacotes planejados, cada um com commit próprio e usuário `fiik-br`:
 3. exercícios personalizados;
 4. treino, cartões de série e descanso;
 5. configurações de privacidade;
-6. validação final e release.
+6. base visual FORJA, fontes e navegação de quatro abas;
+7. cronômetro e carga 1RM;
+8. validação final e release.
 
 ### Testes unitários
 
@@ -136,7 +184,10 @@ Pacotes planejados, cada um com commit próprio e usuário `fiik-br`:
 - exclusão de exercício livre versus usado;
 - renumeração de séries e recálculo de ranking após remoção;
 - decisão das novidades da 0.1.3;
-- padrão `false` das duas preferências.
+- padrão `false` das duas preferências;
+- cálculo de 1RM por Epley e validação de entradas;
+- transição do cronômetro com presets, pausa e zero;
+- extração de progresso real de ficha para a tela inicial.
 
 ### Testes instrumentados
 
@@ -146,11 +197,13 @@ Pacotes planejados, cada um com commit próprio e usuário `fiik-br`:
 - exclusão de exercício sem uso e desativação com uso;
 - remoção de série em sessão ativa;
 - persistência das preferências;
-- novidades exibidas uma única vez.
+- novidades exibidas uma única vez;
+- troca para quatro abas preservando dados e rotas internas;
+- cronômetro e 1RM na tela inicial.
 
 ### Smoke test
 
-Atualizar da 0.1.2 sem apagar dados, verificar ordem, exclusões, cartões, descanso e configurações. Fazer instalação limpa e confirmar ausência de diálogo e de fichas seed.
+Atualizar da 0.1.2 sem apagar dados, verificar ordem, exclusões, cartões, descanso, configurações, nova navegação, fontes, cronômetro e 1RM. Fazer instalação limpa e confirmar ausência de diálogo e de fichas seed.
 
 ### Entrega
 
@@ -168,4 +221,6 @@ Atualizar da 0.1.2 sem apagar dados, verificar ordem, exclusões, cartões, desc
 - exclusão de séries de treinos concluídos;
 - exclusão física de exercícios usados em histórico;
 - aplicação imediata das opções de privacidade;
-- novas dependências, biblioteca de drag-and-drop ou biblioteca de imagens.
+- novas dependências, biblioteca de drag-and-drop ou biblioteca de imagens;
+- cópia de nomes, datas, pesos e contadores fictícios do HTML;
+- fonte de ícones externa ou carregamento de fontes por rede.
