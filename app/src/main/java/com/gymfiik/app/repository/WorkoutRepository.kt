@@ -607,14 +607,23 @@ class WorkoutRepository(
         }
     }
 
-    /**
-     * Deletes one logged set of the current workout — the "Desfazer"
-     * action of the post-set snackbar. Only valid while the session is
-     * still open (the set numbers of the remaining sets are not
-     * renumbered; they compact on the next load).
-     */
-    suspend fun deleteSet(setId: Long) {
+    /** Deletes a set only while its session is active and compacts the remaining numbers. */
+    suspend fun deleteSet(setId: Long) = database.withTransaction {
+        val set = requireNotNull(sessionDao.getSetById(setId)) { "Série não encontrada" }
+        val exercise = requireNotNull(sessionDao.getSessionExerciseById(set.sessionExerciseId)) {
+            "Exercício da série não encontrado"
+        }
+        val session = requireNotNull(sessionDao.getSessionById(exercise.sessionId)) {
+            "Sessão não encontrada"
+        }
+        require(session.finishedAt == null) { "Séries de treinos concluídos não podem ser excluídas" }
         sessionDao.deleteSetById(setId)
+        sessionDao.getSetsForSessionExercise(exercise.id).forEachIndexed { index, remaining ->
+            val number = index + 1
+            if (remaining.setNumber != number) {
+                sessionDao.updateSet(remaining.copy(setNumber = number))
+            }
+        }
     }
 
     /**

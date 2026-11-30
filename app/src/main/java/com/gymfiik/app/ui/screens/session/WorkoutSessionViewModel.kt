@@ -136,6 +136,12 @@ internal fun draftAfterLoggedSet(draft: SetDraft): SetDraft = draft.copy(notes =
 internal fun loggedSetCount(exercises: List<OngoingExercise>): Int =
     exercises.sumOf { it.sets.size }
 
+internal fun removeSetAndResequence(sets: List<WorkoutSet>, setId: Long): List<WorkoutSet> =
+    sets.filterNot { it.id == setId }.mapIndexed { index, set -> set.copy(setNumber = index + 1) }
+
+internal fun lastWeightForPrefill(sets: List<WorkoutSet>): Double =
+    sets.maxWithOrNull(compareBy<WorkoutSet> { it.setNumber }.thenBy { it.id })?.weightKg ?: 0.0
+
 /** One exercise of the ongoing session with the sets logged so far. */
 data class OngoingExercise(
     val sessionExerciseId: Long,
@@ -530,7 +536,7 @@ class WorkoutSessionViewModel(
                             ongoingState.copy(
                                 exercises = ongoingState.exercises.map { e ->
                                     if (e.sessionExerciseId == candidate.sessionExerciseId) {
-                                        e.copy(sets = e.sets.filterNot { it.id == candidate.setId })
+                                        e.copy(sets = removeSetAndResequence(e.sets, candidate.setId))
                                     } else {
                                         e
                                     }
@@ -543,6 +549,46 @@ class WorkoutSessionViewModel(
                 }
             } catch (e: Exception) {
                 _message.value = "Não foi possível desfazer a série"
+            }
+        }
+    }
+
+    fun deleteSet(setId: Long) {
+        val ongoing = _state.value.ongoing ?: return
+        val target = ongoing.exercises.firstOrNull { exercise -> exercise.sets.any { it.id == setId } }
+            ?: return
+        if (_undoCandidate.value?.setId == setId) _undoCandidate.value = null
+        viewModelScope.launch {
+            try {
+                workoutRepository.deleteSet(setId)
+                _state.update { current ->
+                    val remaining = removeSetAndResequence(target.sets, setId)
+                    val currentDraft = current.drafts[target.sessionExerciseId] ?: SetDraft()
+                    current.copy(
+                        ongoing = current.ongoing?.let { currentOngoing ->
+                            currentOngoing.copy(
+                                exercises = currentOngoing.exercises.map { exercise ->
+                                    if (exercise.sessionExerciseId == target.sessionExerciseId) {
+                                        exercise.copy(sets = remaining)
+                                    } else {
+                                        exercise
+                                    }
+                                },
+                            )
+                        },
+                        drafts = if (remaining.isEmpty()) {
+                            current.drafts
+                        } else {
+                            current.drafts + (
+                                target.sessionExerciseId to currentDraft.copy(
+                                    weightKg = formatDecimalValue(lastWeightForPrefill(remaining)),
+                                )
+                                )
+                        },
+                    )
+                }
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Não foi possível excluir a série"
             }
         }
     }

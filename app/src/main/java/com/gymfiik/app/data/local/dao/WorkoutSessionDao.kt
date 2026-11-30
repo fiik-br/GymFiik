@@ -88,6 +88,12 @@ interface WorkoutSessionDao {
     )
     fun observeTemplateSetProgress(): Flow<List<TemplateSetProgressRow>>
 
+    @Query("SELECT * FROM workout_session_exercises WHERE id = :id")
+    suspend fun getSessionExerciseById(id: Long): WorkoutSessionExerciseEntity?
+
+    @Query("SELECT * FROM workout_sets WHERE id = :setId")
+    suspend fun getSetById(setId: Long): WorkoutSetEntity?
+
     @Query("SELECT * FROM workout_session_exercises WHERE sessionId = :sessionId ORDER BY orderIndex")
     suspend fun getSessionExercises(sessionId: Long): List<WorkoutSessionExerciseEntity>
 
@@ -207,6 +213,9 @@ interface WorkoutSessionDao {
 
     @Insert
     suspend fun insertSet(set: WorkoutSetEntity): Long
+
+    @Update
+    suspend fun updateSet(set: WorkoutSetEntity)
 
     /**
      * Removes one logged set (the "Desfazer" of the set snackbar).

@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.session
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -49,12 +51,14 @@ import androidx.compose.material3.Surface
 import com.gymfiik.app.ui.theme.GymSurfaceGlass
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalMonoFontFamily
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.ui.components.describeWorkoutSet
 import com.gymfiik.app.ui.components.formatDateTime
@@ -83,6 +87,7 @@ fun WorkoutSessionScreen(
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showFinishDialog by remember { mutableStateOf(false) }
+    var pendingSetDeletion by remember { mutableStateOf<WorkoutSet?>(null) }
     // Hoisted so a failed finish never loses the typed session notes.
     var finishNotes by remember { mutableStateOf("") }
 
@@ -173,10 +178,32 @@ fun WorkoutSessionScreen(
                     enabled = !state.logging && !state.finishing,
                     onDraftChange = viewModel::updateDraft,
                     onLogSet = viewModel::logSet,
+                    onDeleteSet = { pendingSetDeletion = it },
                     onFinishRequest = { showFinishDialog = true },
                 )
             }
         }
+    }
+
+    pendingSetDeletion?.let { set ->
+        AlertDialog(
+            onDismissRequest = { pendingSetDeletion = null },
+            title = { Text("Excluir série ${set.setNumber}?") },
+            text = { Text("${describeWorkoutSet(set)}. As próximas séries serão renumeradas.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteSet(set.id)
+                        pendingSetDeletion = null
+                    }
+                ) {
+                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingSetDeletion = null }) { Text("Cancelar") }
+            },
+        )
     }
 
     if (showFinishDialog) {
@@ -233,6 +260,7 @@ private fun RestBar(
                         "Descanso %d:%02d".format(remainingSeconds / 60, remainingSeconds % 60)
                     },
                     style = MaterialTheme.typography.titleSmall,
+                    fontFamily = LocalMonoFontFamily.current,
                     color = if (done) accent else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
@@ -315,6 +343,7 @@ private fun OngoingSessionContent(
     enabled: Boolean,
     onDraftChange: (Long, SetField, String) -> Unit,
     onLogSet: (Long) -> Unit,
+    onDeleteSet: (WorkoutSet) -> Unit,
     onFinishRequest: () -> Unit,
 ) {
     LazyColumn(
@@ -340,6 +369,7 @@ private fun OngoingSessionContent(
                     onDraftChange(exercise.sessionExerciseId, field, value)
                 },
                 onLogSet = { onLogSet(exercise.sessionExerciseId) },
+                onDeleteSet = onDeleteSet,
             )
         }
         item(key = "finish") {
@@ -365,6 +395,7 @@ private fun OngoingExerciseCard(
     enabled: Boolean,
     onDraftChange: (SetField, String) -> Unit,
     onLogSet: () -> Unit,
+    onDeleteSet: (WorkoutSet) -> Unit,
 ) {
     GymFiikGlassCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -382,13 +413,19 @@ private fun OngoingExerciseCard(
                 )
             } else {
                 exercise.sets.forEach { set ->
-                    Text(
-                        text = describeWorkoutSet(set),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    LoggedSetCard(
+                        set = set,
+                        highlighted = set.id == exercise.sets.lastOrNull()?.id,
+                        onDelete = { onDeleteSet(set) },
                     )
                 }
             }
+            Text(
+                text = "Próxima série · ${exercise.sets.size + 1}",
+                style = MaterialTheme.typography.labelMedium,
+                fontFamily = LocalMonoFontFamily.current,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SetTextField(
                     value = draft.reps,
@@ -435,6 +472,35 @@ private fun OngoingExerciseCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Registrar série")
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoggedSetCard(
+    set: WorkoutSet,
+    highlighted: Boolean,
+    onDelete: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, if (highlighted) LocalAccentColor.current else GymSurfaceStroke),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = describeWorkoutSet(set),
+                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = LocalMonoFontFamily.current,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onDelete) {
+                Text("Excluir", color = MaterialTheme.colorScheme.error)
             }
         }
     }
