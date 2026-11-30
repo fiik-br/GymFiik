@@ -34,15 +34,13 @@ class ReleaseNotesTest {
     @Test
     fun currentNotesHaveUserFacingCopy() {
         assertTrue(CURRENT_RELEASE_NOTES.all { it.isNotBlank() && '!' !in it })
-        assertEquals(4, CURRENT_RELEASE_NOTES.size)
+        assertEquals(5, CURRENT_RELEASE_NOTES.size)
     }
 
     @Test
-    fun currentNotesDescribe012() {
-        assertEquals(4, CURRENT_RELEASE_NOTES.size)
-        assertTrue(CURRENT_RELEASE_NOTES.any { "foto de perfil" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "personalizados" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "engrenagem" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.all { it.isNotBlank() && '!' !in it })
+    fun currentNotesDescribe013() {
+        assertEquals(5, CURRENT_RELEASE_NOTES.size)
+        assertTrue(CURRENT_RELEASE_NOTES.any { "cronômetro" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "fichas ativas" in it })
     }
 }

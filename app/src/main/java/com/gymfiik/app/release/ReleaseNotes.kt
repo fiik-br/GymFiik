@@ -3,10 +3,11 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Escolha sua foto de perfil e o banner na aba Eu.",
-    "Use novos grupos musculares e crie exercícios personalizados.",
-    "Veja fotos e dicas de execução ao escolher exercícios.",
-    "Acesse configurações, backup e informações do app pela engrenagem.",
+    "Arraste suas fichas ativas para escolher a ordem.",
+    "Exclua exercícios personalizados e séries registradas por engano.",
+    "Veja cada série em um cartão e acompanhe o descanso com mais clareza.",
+    "Use o cronômetro e calcule sua carga 1RM pela tela inicial.",
+    "Escolha nas configurações se quer bloquear print e entrada no app.",
 )
 
 internal fun releaseNotesDecision(
