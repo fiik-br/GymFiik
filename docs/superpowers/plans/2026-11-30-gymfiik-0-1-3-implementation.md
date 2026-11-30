@@ -203,8 +203,8 @@ Expected: seis arquivos com tamanho maior que zero.
 ```kotlin
 @Test
 fun forjaTokensAreExact() {
-    assertEquals("#EE6735", ForjaColors.Accent.hex)
-    assertEquals("#FAF8FF", ForjaColors.Background.hex)
+    assertEquals("#EE6735", ForjaColors.Accent)
+    assertEquals("#FAF8FF", ForjaColors.Background)
     assertEquals(4, AppDestinations.bottomTabs.size)
 }
 ```
