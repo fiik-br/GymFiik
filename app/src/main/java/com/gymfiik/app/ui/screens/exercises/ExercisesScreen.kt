@@ -57,8 +57,8 @@ import com.gymfiik.app.ui.components.ExercisePhoto
  * Active exercise catalog: lists the exercises (photo thumbnail, name and
  * optional muscle group/equipment) narrowed by a name search and
  * muscle-group/equipment filter chips built from the catalog itself,
- * opens the form to create/edit and performs the soft delete
- * (deactivate) with a confirmation, so history keeps its references.
+ * opens the form to create/edit, deactivates seed exercises and deletes
+ * custom exercises with confirmation and history-safe fallback.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,13 +70,21 @@ fun ExercisesScreen(
 ) {
     val listState by viewModel.listState.collectAsState()
     val listError by viewModel.listError.collectAsState()
+    val lastDeleteOutcome by viewModel.lastDeleteOutcome.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingDeactivation by remember { mutableStateOf<Exercise?>(null) }
+    var pendingDeletion by remember { mutableStateOf<Exercise?>(null) }
 
     LaunchedEffect(listError) {
         listError?.let {
             snackbarHostState.showSnackbar(it)
             viewModel.clearListError()
+        }
+    }
+    LaunchedEffect(lastDeleteOutcome) {
+        lastDeleteOutcome?.let { outcome ->
+            deleteOutcomeMessage(outcome)?.let { snackbarHostState.showSnackbar(it) }
+            viewModel.clearDeleteOutcome()
         }
     }
 
@@ -126,6 +134,7 @@ fun ExercisesScreen(
                                         exercise = exercise,
                                         onClick = { onEditExercise(exercise.id) },
                                         onDeactivate = { pendingDeactivation = exercise },
+                                        onDelete = { pendingDeletion = exercise },
                                     )
                                 }
                             }
@@ -158,6 +167,34 @@ fun ExercisesScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeactivation = null }) {
+                    Text("Cancelar")
+                }
+            },
+        )
+    }
+
+    pendingDeletion?.let { exercise ->
+        AlertDialog(
+            onDismissRequest = { pendingDeletion = null },
+            title = { Text("Excluir exercício personalizado?") },
+            text = {
+                Text(
+                    "\"${exercise.name}\" será excluído se nunca foi usado. " +
+                        "Se já houver treino registrado, ele será desativado e o histórico será preservado."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.delete(exercise.id)
+                        pendingDeletion = null
+                    }
+                ) {
+                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeletion = null }) {
                     Text("Cancelar")
                 }
             },
@@ -317,6 +354,7 @@ private fun ExerciseListItem(
     exercise: Exercise,
     onClick: () -> Unit,
     onDeactivate: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -370,13 +408,23 @@ private fun ExerciseListItem(
                         onClick()
                     },
                 )
-                DropdownMenuItem(
-                    text = { Text("Desativar") },
-                    onClick = {
-                        menuOpen = false
-                        onDeactivate()
-                    },
-                )
+                if (exercise.custom && exercise.active) {
+                    DropdownMenuItem(
+                        text = { Text("Excluir", color = MaterialTheme.colorScheme.error) },
+                        onClick = {
+                            menuOpen = false
+                            onDelete()
+                        },
+                    )
+                } else {
+                    DropdownMenuItem(
+                        text = { Text("Desativar") },
+                        onClick = {
+                            menuOpen = false
+                            onDeactivate()
+                        },
+                    )
+                }
             }
         }
     }

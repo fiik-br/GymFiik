@@ -11,6 +11,7 @@ import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.validateExerciseInput
 import com.gymfiik.app.media.ExerciseImageStore
+import com.gymfiik.app.repository.DeleteOutcome
 import com.gymfiik.app.repository.ExerciseRepository
 import java.io.File
 import java.io.IOException
@@ -65,6 +66,12 @@ internal fun normalizedExerciseName(value: String): String =
         .replace("\\p{Mn}+".toRegex(), "")
         .lowercase()
         .replace("\\s+".toRegex(), " ")
+
+internal fun deleteOutcomeMessage(outcome: DeleteOutcome): String? = when (outcome) {
+    DeleteOutcome.DELETED -> "Exercício personalizado excluído."
+    DeleteOutcome.DEACTIVATED -> "O exercício já foi usado em treinos e foi desativado."
+    DeleteOutcome.NOT_ALLOWED -> null
+}
 
 /** Whether [exercise] passes [filter] (query and facets combine with AND). */
 internal fun matchesExerciseFilter(exercise: Exercise, filter: ExerciseListFilter): Boolean {
@@ -131,7 +138,7 @@ data class ExerciseFormState(
 /**
  * ViewModel of the exercise catalog flow (list, form and photos). The same
  * class backs both destinations, each navigation entry getting its own
- * instance: the list uses [listState] (search/filter + [deactivate]), the
+ * instance: the list uses [listState] (search/filter + [deactivate]/[delete]), the
  * form uses [formState] + the load/save/photo actions. All Room access
  * goes through [ExerciseRepository]; all photo IO through [ExerciseImageStore].
  *
@@ -192,6 +199,9 @@ class ExerciseViewModel(
 
     private val _listError = MutableStateFlow<String?>(null)
     val listError: StateFlow<String?> = _listError.asStateFlow()
+
+    private val _lastDeleteOutcome = MutableStateFlow<DeleteOutcome?>(null)
+    val lastDeleteOutcome: StateFlow<DeleteOutcome?> = _lastDeleteOutcome.asStateFlow()
 
     /** Staging path of an in-flight camera capture, null when none. */
     private var captureStagingPath: String? = null
@@ -345,8 +355,24 @@ class ExerciseViewModel(
         }
     }
 
+    fun delete(exerciseId: Long) {
+        viewModelScope.launch {
+            try {
+                _lastDeleteOutcome.value = repository.deleteCustomExercise(exerciseId)
+            } catch (e: IllegalArgumentException) {
+                _listError.value = e.message ?: "Exercício não encontrado"
+            } catch (e: Exception) {
+                _listError.value = "Erro ao excluir o exercício"
+            }
+        }
+    }
+
     fun clearListError() {
         _listError.value = null
+    }
+
+    fun clearDeleteOutcome() {
+        _lastDeleteOutcome.value = null
     }
 
     private fun attachPhoto(source: Uri, stagingPath: String?) {
