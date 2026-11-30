@@ -8,6 +8,7 @@ import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
 import java.time.LocalDate
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -27,12 +28,15 @@ class BackupPayloadJsonTest {
                 photoUri = "/data/user/0/exercise_images/foto1.jpg",
                 active = true, createdAt = 1_650_000_000_000L,
             ),
-            Exercise(id = 2, name = "Triceps na Testeira", active = false, createdAt = 11L),
+            Exercise(
+                id = 2, name = "Triceps na Testeira", active = false,
+                createdAt = 11L, custom = true,
+            ),
         ),
         templates = listOf(
             WorkoutTemplate(
                 id = 10, name = "Ficha A", notes = "full body",
-                active = true, createdAt = 1L, updatedAt = 2L,
+                active = true, createdAt = 1L, updatedAt = 2L, sortOrder = 7,
             ),
         ),
         templateExercises = listOf(
@@ -80,6 +84,36 @@ class BackupPayloadJsonTest {
         val bytes = payload.toJsonBytes()
         val restored = parseBackupPayload(bytes)
         assertEquals(payload, restored)
+    }
+
+    @Test
+    fun `legacy payload normalizes order and custom flags`() {
+        val legacy = samplePayload().copy(
+            exercises = listOf(
+                samplePayload().exercises[0].copy(name = "Supino reto com barra"),
+                samplePayload().exercises[1],
+            ),
+            templates = listOf(
+                samplePayload().templates.single().copy(name = "Segunda"),
+                WorkoutTemplate(id = 11, name = "Quinta", createdAt = 1L, updatedAt = 1L),
+            ),
+        )
+        val root = JSONObject(legacy.toJsonBytes().decodeToString())
+        val exercises = root.getJSONArray("exercises")
+        val templates = root.getJSONArray("templates")
+        for (index in 0 until exercises.length()) {
+            exercises.getJSONObject(index).remove("custom")
+        }
+        for (index in 0 until templates.length()) {
+            templates.getJSONObject(index).remove("sortOrder")
+        }
+
+        val restored = parseBackupPayload(root.toString().toByteArray())
+
+        assertEquals(false, restored.exercises.single { it.id == 1L }.custom)
+        assertEquals(true, restored.exercises.single { it.id == 2L }.custom)
+        assertEquals(1, restored.templates.single { it.id == 10L }.sortOrder)
+        assertEquals(0, restored.templates.single { it.id == 11L }.sortOrder)
     }
 
     @Test

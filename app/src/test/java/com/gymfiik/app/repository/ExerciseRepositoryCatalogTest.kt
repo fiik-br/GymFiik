@@ -32,6 +32,8 @@ class ExerciseRepositoryCatalogTest {
                     emptyFlow()
                 override suspend fun deleteAll() = Unit
                 override suspend fun update(exercise: ExerciseEntity) = Unit
+                override suspend fun countSessionUsage(exerciseId: Long): Int = 0
+                override suspend fun delete(exercise: ExerciseEntity) = Unit
             },
         )
 

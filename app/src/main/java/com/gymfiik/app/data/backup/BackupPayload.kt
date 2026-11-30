@@ -5,6 +5,7 @@ import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.data.seed.SEED_EXERCISES
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
 import java.time.LocalDate
@@ -68,6 +69,7 @@ fun BackupPayload.toJsonBytes(): ByteArray = toJson().toString().toByteArray(Cha
 private const val SUPPORTED_PAYLOAD_VERSION = 1
 private const val MAX_BACKUP_JSON_DEPTH = 32
 private const val MAX_BACKUP_JSON_CONTAINERS = 100_000
+private val SEED_EXERCISE_NAMES = SEED_EXERCISES.map { it.name }.toSet()
 private val REQUIRED_ARRAYS = listOf(
     "exercises",
     "templates",
@@ -166,6 +168,7 @@ private fun Exercise.toJson(): JSONObject = JSONObject().apply {
     photoUri?.let { put("photoUri", it) }
     put("active", active)
     put("createdAt", createdAt)
+    put("custom", custom)
 }
 
 private fun WorkoutTemplate.toJson(): JSONObject = JSONObject().apply {
@@ -175,6 +178,7 @@ private fun WorkoutTemplate.toJson(): JSONObject = JSONObject().apply {
     put("active", active)
     put("createdAt", createdAt)
     put("updatedAt", updatedAt)
+    put("sortOrder", sortOrder)
 }
 
 private fun WorkoutTemplateExercise.toJson(): JSONObject = JSONObject().apply {
@@ -245,7 +249,7 @@ private fun fromJson(root: JSONObject): BackupPayload = BackupPayload(
     exportedAt = root.optLong("exportedAt", 0L),
     accentArgb = root.optInt("accentArgb", 0xFF48C7FF.toInt()),
     exercises = root.optJSONArray("exercises").mapObjects { it.toExercise() },
-    templates = root.optJSONArray("templates").mapObjects { it.toTemplate() },
+    templates = root.optJSONArray("templates").toTemplates(),
     templateExercises = root.optJSONArray("templateExercises").mapObjects { it.toTemplateExercise() },
     sessions = root.optJSONArray("sessions").mapObjects { it.toSession() },
     sessionExercises = root.optJSONArray("sessionExercises").mapObjects { it.toSessionExercise() },
@@ -275,6 +279,24 @@ private fun JSONObject.int(key: String): Int? =
 private fun JSONObject.lng(key: String): Long? =
     if (has(key) && !isNull(key)) getLong(key) else null
 
+/** Assigns old backups the alphabetical order used before Room v6. */
+private fun JSONArray?.toTemplates(): List<WorkoutTemplate> {
+    val array = this ?: return emptyList()
+    val objects = List(array.length()) { array.getJSONObject(it) }
+    val templates = objects.map { it.toTemplate() }
+    val alphabeticalOrder = templates.indices.sortedWith(
+        compareBy<Int> { templates[it].name }.thenBy { templates[it].id },
+    ).mapIndexed { order, index -> index to order }.toMap()
+    return templates.mapIndexed { index, template ->
+        val json = objects[index]
+        if (json.has("sortOrder") && !json.isNull("sortOrder")) {
+            template
+        } else {
+            template.copy(sortOrder = alphabeticalOrder.getValue(index))
+        }
+    }
+}
+
 private fun JSONObject.toExercise(): Exercise = Exercise(
     id = optLong("id", 0),
     name = getString("name"),
@@ -284,6 +306,11 @@ private fun JSONObject.toExercise(): Exercise = Exercise(
     photoUri = str("photoUri"),
     active = optBoolean("active", true),
     createdAt = optLong("createdAt", 0),
+    custom = if (has("custom") && !isNull("custom")) {
+        getBoolean("custom")
+    } else {
+        getString("name") !in SEED_EXERCISE_NAMES
+    },
 )
 
 private fun JSONObject.toTemplate(): WorkoutTemplate = WorkoutTemplate(
@@ -293,6 +320,7 @@ private fun JSONObject.toTemplate(): WorkoutTemplate = WorkoutTemplate(
     active = optBoolean("active", true),
     createdAt = optLong("createdAt", 0),
     updatedAt = optLong("updatedAt", 0),
+    sortOrder = optInt("sortOrder", 0),
 )
 
 private fun JSONObject.toTemplateExercise(): WorkoutTemplateExercise = WorkoutTemplateExercise(

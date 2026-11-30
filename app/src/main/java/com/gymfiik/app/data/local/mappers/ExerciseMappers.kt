@@ -19,7 +19,8 @@ fun ExerciseEntity.toDomain(): Exercise = Exercise(
     notes = notes,
     photoUri = photoUri,
     active = active,
-    createdAt = createdAt
+    createdAt = createdAt,
+    custom = custom
 )
 
 fun Exercise.toEntity(): ExerciseEntity = ExerciseEntity(
@@ -30,5 +31,6 @@ fun Exercise.toEntity(): ExerciseEntity = ExerciseEntity(
     notes = notes,
     photoUri = photoUri,
     active = active,
-    createdAt = createdAt
+    createdAt = createdAt,
+    custom = custom
 )

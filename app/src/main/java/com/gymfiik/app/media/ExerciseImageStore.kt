@@ -85,6 +85,19 @@ class ExerciseImageStore(
     }
 
     /**
+     * Strict variant used by custom-exercise deletion. Unlike the best-effort
+     * cleanup above, an existing managed file that cannot be deleted aborts
+     * the caller's database transaction instead of leaving a partial result.
+     */
+    @Throws(IOException::class)
+    fun deleteManaged(path: String) {
+        if (path.isBlank()) return
+        val file = File(path)
+        if (!file.isFile || !isInsideManagedStorage(file)) return
+        if (!file.delete()) throw IOException("Não foi possível excluir a foto do exercício")
+    }
+
+    /**
      * Reads the stored copy behind [path] for the encrypted backup, or
      * null when the file is gone (the exercise keeps its record, the
      * backup simply carries no image for it).

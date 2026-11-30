@@ -1,5 +1,6 @@
 package com.gymfiik.app.data.local.entities
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -16,5 +17,9 @@ data class WorkoutTemplateEntity(
     val notes: String?,
     val active: Boolean,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    // v6: manual ordering of the fichas. The default must match the
+    // `ALTER TABLE ... DEFAULT 0` used by MIGRATION_5_6 so Room's migration
+    // validation accepts the upgraded schema.
+    @ColumnInfo(defaultValue = "0") val sortOrder: Int = 0
 )

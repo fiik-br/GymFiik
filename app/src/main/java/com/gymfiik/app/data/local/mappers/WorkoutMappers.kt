@@ -28,7 +28,8 @@ fun WorkoutTemplateEntity.toDomain(): WorkoutTemplate = WorkoutTemplate(
     notes = notes,
     active = active,
     createdAt = createdAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    sortOrder = sortOrder
 )
 
 fun WorkoutTemplate.toEntity(): WorkoutTemplateEntity = WorkoutTemplateEntity(
@@ -37,7 +38,8 @@ fun WorkoutTemplate.toEntity(): WorkoutTemplateEntity = WorkoutTemplateEntity(
     notes = notes,
     active = active,
     createdAt = createdAt,
-    updatedAt = updatedAt
+    updatedAt = updatedAt,
+    sortOrder = sortOrder
 )
 
 fun WorkoutSessionEntity.toDomain(): WorkoutSession = WorkoutSession(

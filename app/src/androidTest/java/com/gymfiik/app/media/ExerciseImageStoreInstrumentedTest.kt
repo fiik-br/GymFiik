@@ -37,6 +37,25 @@ class ExerciseImageStoreInstrumentedTest {
     }
 
     @Test
+    fun strictDeletionRemovesManagedPhotoWithoutTouchingOutsideFiles() {
+        val store = ExerciseImageStore(context)
+        val managed = File(store.writeRestoredImage("foto".toByteArray()))
+        val outside = File(context.filesDir, "image-store-strict-outside-test.txt")
+        outside.writeText("preservar")
+
+        try {
+            store.deleteManaged(managed.path)
+            store.deleteManaged(outside.path)
+
+            assertFalse(managed.exists())
+            assertTrue(outside.isFile)
+        } finally {
+            managed.delete()
+            outside.delete()
+        }
+    }
+
+    @Test
     fun capturePruneDeletesOnlyAbandonedOldStagingFiles() {
         val store = ExerciseImageStore(context)
         val directory = File(context.cacheDir, "exercise_capture").apply { mkdirs() }

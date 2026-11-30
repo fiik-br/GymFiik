@@ -8,5 +8,6 @@ data class Exercise(
     val notes: String? = null,
     val photoUri: String? = null,
     val active: Boolean = true,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val custom: Boolean = false
 )

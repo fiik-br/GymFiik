@@ -6,5 +6,6 @@ data class WorkoutTemplate(
     val notes: String? = null,
     val active: Boolean = true,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    val sortOrder: Int = 0
 )

@@ -9,6 +9,14 @@ import com.gymfiik.app.domain.model.validateExerciseInput
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+enum class DeleteOutcome { DELETED, DEACTIVATED, NOT_ALLOWED }
+
+fun exerciseDeleteOutcome(custom: Boolean, usageCount: Int): DeleteOutcome = when {
+    !custom -> DeleteOutcome.NOT_ALLOWED
+    usageCount > 0 -> DeleteOutcome.DEACTIVATED
+    else -> DeleteOutcome.DELETED
+}
+
 /**
  * Merges an incoming exercise edit into the persisted row: catalog
  * fields (name, muscle group, equipment, notes, photo) come from the
@@ -35,19 +43,21 @@ internal fun mergeExerciseUpdate(
  * Repository for the exercise catalog — the single Room access point
  * used by the exercise ViewModels.
  *
- * History preservation rule (spec + design): exercises are never
- * physically deleted, because templates and recorded sessions
- * reference them (foreign keys block the delete). The only removal
- * flow is the soft delete [deactivateExercise] (sets `active` false),
- * and [setExerciseActive] restores an exercise. Because of that, no
- * hard-delete method is exposed here.
+ * History preservation rule (spec + design): seed exercises are only
+ * deactivated. A custom exercise with no session usage can be physically
+ * deleted with its managed photo; session usage makes [deleteCustomExercise]
+ * deactivate it instead, preserving every historical reference.
+ * [setExerciseActive] restores a deactivated exercise.
  *
  * ViewModels still validate input for immediate UX feedback; this
  * repository re-checks the spec rules as the last line of defense
  * before persisting, throwing [IllegalArgumentException] with a
  * user-presentable Portuguese message.
  */
-class ExerciseRepository(private val dao: ExerciseDao) {
+class ExerciseRepository(
+    private val dao: ExerciseDao,
+    private val deleteManagedPhoto: ((String) -> Unit)? = null,
+) {
 
     /** Observes the catalog available for workouts, ordered by name. */
     fun observeActiveExercises(): Flow<List<Exercise>> =
@@ -104,7 +114,7 @@ class ExerciseRepository(private val dao: ExerciseDao) {
         require(validation.valid) { validation.message ?: "Exercício inválido" }
 
         return if (exercise.id == 0L) {
-            dao.insert(exercise.toEntity())
+            dao.insert(exercise.copy(custom = true).toEntity())
         } else {
             val existing = requireNotNull(dao.getById(exercise.id)) {
                 "Exercício ${exercise.id} não encontrado"
@@ -112,6 +122,30 @@ class ExerciseRepository(private val dao: ExerciseDao) {
             dao.update(mergeExerciseUpdate(existing, exercise))
             exercise.id
         }
+    }
+
+    /**
+     * Deletes a custom exercise when no session uses it, including its
+     * managed photo in the same Room transaction. With session usage it is
+     * deactivated instead. Seed rows return [DeleteOutcome.NOT_ALLOWED].
+     */
+    suspend fun deleteCustomExercise(id: Long): DeleteOutcome {
+        val exercise = requireNotNull(dao.getById(id)) { "Exercício $id não encontrado" }
+        val outcome = exerciseDeleteOutcome(
+            custom = exercise.custom,
+            usageCount = dao.countSessionUsage(id),
+        )
+        when (outcome) {
+            DeleteOutcome.NOT_ALLOWED -> Unit
+            DeleteOutcome.DEACTIVATED -> deactivateExercise(id)
+            DeleteOutcome.DELETED -> {
+                if (exercise.photoUri != null) {
+                    checkNotNull(deleteManagedPhoto) { "Armazenamento de fotos indisponível" }
+                }
+                dao.deleteWithPhoto(exercise) { path -> deleteManagedPhoto?.invoke(path) }
+            }
+        }
+        return outcome
     }
 
     /**

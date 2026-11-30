@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface WorkoutTemplateDao {
-    @Query("SELECT * FROM workout_templates WHERE active = 1 ORDER BY name")
+    @Query("SELECT * FROM workout_templates WHERE active = 1 ORDER BY sortOrder, name")
     fun observeActiveTemplates(): Flow<List<WorkoutTemplateEntity>>
 
     /**
@@ -19,7 +19,7 @@ interface WorkoutTemplateDao {
      * "arquivar/reativar ficha" flow needs to list archived templates
      * before it can reactivate them.
      */
-    @Query("SELECT * FROM workout_templates ORDER BY name")
+    @Query("SELECT * FROM workout_templates ORDER BY sortOrder, name")
     fun observeAllTemplates(): Flow<List<WorkoutTemplateEntity>>
 
     /**
@@ -30,6 +30,15 @@ interface WorkoutTemplateDao {
      */
     @Query("SELECT * FROM workout_templates WHERE id = :id")
     suspend fun getTemplateById(id: Long): WorkoutTemplateEntity?
+
+    @Query("SELECT id FROM workout_templates WHERE active = 1")
+    suspend fun getActiveTemplateIds(): List<Long>
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM workout_templates")
+    suspend fun getMaxSortOrder(): Int
+
+    @Query("UPDATE workout_templates SET sortOrder = :sortOrder WHERE id = :id AND active = 1")
+    suspend fun updateTemplateSortOrder(id: Long, sortOrder: Int)
 
     @Query("SELECT * FROM workout_template_exercises WHERE templateId = :templateId ORDER BY orderIndex")
     suspend fun getTemplateExercises(templateId: Long): List<WorkoutTemplateExerciseEntity>

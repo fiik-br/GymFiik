@@ -1,8 +1,10 @@
 package com.gymfiik.app.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.gymfiik.app.data.local.entities.ExerciseEntity
 import kotlinx.coroutines.flow.Flow
@@ -54,4 +56,17 @@ interface ExerciseDao {
     /** Updates an exercise; also used for soft delete (active = false). */
     @Update
     suspend fun update(exercise: ExerciseEntity)
+
+    @Query("SELECT COUNT(*) FROM workout_session_exercises WHERE exerciseId = :exerciseId")
+    suspend fun countSessionUsage(exerciseId: Long): Int
+
+    @Delete
+    suspend fun delete(exercise: ExerciseEntity)
+
+    /** Row removal and managed-photo cleanup either both succeed or roll back. */
+    @Transaction
+    suspend fun deleteWithPhoto(exercise: ExerciseEntity, deleteManagedPhoto: (String) -> Unit) {
+        delete(exercise)
+        exercise.photoUri?.let(deleteManagedPhoto)
+    }
 }

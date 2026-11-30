@@ -127,7 +127,7 @@ class WorkoutRepository(
     // Templates (fichas)
     // ------------------------------------------------------------------
 
-    /** Observes the fichas available for workouts, ordered by name. */
+    /** Observes active fichas in their manual order, with name as a stable tie-breaker. */
     fun observeActiveTemplates(): Flow<List<WorkoutTemplate>> =
         templateDao.observeActiveTemplates().map { list -> list.map { it.toDomain() } }
 
@@ -142,6 +142,20 @@ class WorkoutRepository(
     /** Returns the ordered exercise lines of a ficha. */
     suspend fun getTemplateExercises(templateId: Long): List<WorkoutTemplateExercise> =
         templateDao.getTemplateExercises(templateId).map { it.toDomain() }
+
+    /**
+     * Persists the manual order of every active ficha atomically. Archived
+     * fichas keep their positions and cannot be included in [ids].
+     */
+    suspend fun reorderTemplates(ids: List<Long>) = database.withTransaction {
+        val activeIds = templateDao.getActiveTemplateIds()
+        require(ids.size == activeIds.size && ids.toSet() == activeIds.toSet()) {
+            "A ordem deve incluir cada ficha ativa exatamente uma vez"
+        }
+        ids.forEachIndexed { index, id ->
+            templateDao.updateTemplateSortOrder(id, index)
+        }
+    }
 
     /**
      * Creates a ficha with its ordered exercise list and returns the
@@ -165,7 +179,12 @@ class WorkoutRepository(
         return database.withTransaction {
             val templateId = templateDao.insertTemplate(
                 template
-                    .copy(id = 0, createdAt = now, updatedAt = now)
+                    .copy(
+                        id = 0,
+                        createdAt = now,
+                        updatedAt = now,
+                        sortOrder = templateDao.getMaxSortOrder() + 1,
+                    )
                     .toEntity()
             )
             insertOrderedExercises(templateId, exercises)

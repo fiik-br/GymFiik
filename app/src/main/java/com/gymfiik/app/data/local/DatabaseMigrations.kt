@@ -2,6 +2,7 @@ package com.gymfiik.app.data.local
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.gymfiik.app.data.seed.SEED_EXERCISES
 import com.gymfiik.app.data.seed.applyCatalogSeed
 
 /**
@@ -30,6 +31,42 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
 val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("UPDATE exercises SET primaryMuscleGroup = 'Dorsais' WHERE primaryMuscleGroup = 'Costas'")
+        applyCatalogSeed(db)
+    }
+}
+
+/**
+ * v5 → v6: `sortOrder` permite arrastar fichas para reordenar, e `custom`
+ * separa os exercícios do usuário do catálogo seed (que nunca são
+ * excluídos fisicamente). Fichas antigas recebem a ordem alfabética que
+ * o app já usava; exercícios com nome do seed ficam marcados como
+ * não personalizados. O seed idempotente entra na mesma transação da
+ * migração, como nas versões anteriores.
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE workout_templates ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE exercises ADD COLUMN custom INTEGER NOT NULL DEFAULT 0")
+        val names = db.query("SELECT id,name FROM workout_templates ORDER BY name").use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1))
+            }
+        }
+        names.forEachIndexed { index, (id, _) ->
+            db.execSQL("UPDATE workout_templates SET sortOrder=? WHERE id=?", arrayOf<Any>(index, id))
+        }
+        val seedNames = SEED_EXERCISES.map { it.name }.toSet()
+        db.query("SELECT id,name FROM exercises").use { cursor ->
+            val rows = buildList {
+                while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getString(1))
+            }
+            rows.forEach { (id, name) ->
+                db.execSQL(
+                    "UPDATE exercises SET custom=? WHERE id=?",
+                    arrayOf<Any>(if (name in seedNames) 0 else 1, id),
+                )
+            }
+        }
         applyCatalogSeed(db)
     }
 }
