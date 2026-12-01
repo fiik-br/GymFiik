@@ -6,19 +6,20 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Brush
-import com.gymfiik.app.ui.theme.GymBackgroundBottom
-import com.gymfiik.app.ui.theme.GymBackgroundTop
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun LavaBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val background = MaterialTheme.colorScheme.background
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(GymBackgroundTop, GymBackgroundBottom))),
+            .background(Brush.verticalGradient(listOf(background, background))),
         content = content,
     )
 }

@@ -37,7 +37,9 @@ import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.screens.tabs.AccentPickerSheet
 import com.gymfiik.app.ui.screens.tabs.ProfileViewModel
+import com.gymfiik.app.ui.screens.tabs.ThemeModeSheet
 import com.gymfiik.app.ui.theme.AccentOptions
+import com.gymfiik.app.ui.theme.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,9 +51,13 @@ fun SettingsScreen(
     val accentArgb by viewModel.currentAccentArgb.collectAsState(
         initialValue = AccentOptions.GRAFITE.argb,
     )
+    val themeMode by viewModel.currentThemeMode.collectAsState(
+        initialValue = ThemeMode.SYSTEM,
+    )
     val blockScreenCapture by viewModel.blockScreenCapture.collectAsState(initialValue = false)
     val blockOnLaunch by viewModel.blockOnLaunch.collectAsState(initialValue = false)
     var showAccentPicker by remember { mutableStateOf(false) }
+    var showThemeModePicker by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -77,6 +83,28 @@ fun SettingsScreen(
         ) {
             GymFiikSectionHeader(title = "Aparência")
             GymFiikPanel {
+                GymFiikPanelRow(onClick = { showThemeModePicker = true }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Tema", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Claro, escuro ou seguir o dispositivo",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(
+                            text = themeMode.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                GymFiikPanelDivider()
                 GymFiikPanelRow(onClick = { showAccentPicker = true }) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -196,6 +224,17 @@ fun SettingsScreen(
                 showAccentPicker = false
             },
             onDismiss = { showAccentPicker = false },
+        )
+    }
+
+    if (showThemeModePicker) {
+        ThemeModeSheet(
+            current = themeMode,
+            onPick = { mode ->
+                viewModel.setThemeMode(mode)
+                showThemeModePicker = false
+            },
+            onDismiss = { showThemeModePicker = false },
         )
     }
 }

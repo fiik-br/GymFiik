@@ -22,6 +22,7 @@ import com.gymfiik.app.ui.screens.home.lastSessionSummary
 import com.gymfiik.app.ui.screens.home.ongoingSession
 import com.gymfiik.app.ui.screens.home.sessionTitle
 import com.gymfiik.app.ui.theme.AccentOptions
+import com.gymfiik.app.ui.theme.ThemeMode
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
@@ -270,6 +271,10 @@ class ProfileViewModel(
     val currentAccentArgb: StateFlow<Int> = settingsRepository.accentArgb
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccentOptions.GRAFITE.argb)
 
+    /** Modo de tema escolhido em "Cor do app". */
+    val currentThemeMode: StateFlow<ThemeMode> = settingsRepository.themeMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
+
     val blockScreenCapture: StateFlow<Boolean> = settingsRepository.blockScreenCapture
         .stateIn(
             viewModelScope,
@@ -287,6 +292,11 @@ class ProfileViewModel(
     /** Persists the picked accent; MainActivity applies it app-wide. */
     fun setAccent(argb: Int) {
         viewModelScope.launch { settingsRepository.setAccentArgb(argb) }
+    }
+
+    /** Persists the chosen theme mode; MainActivity applies it app-wide. */
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
     fun setBlockScreenCapture(enabled: Boolean) {

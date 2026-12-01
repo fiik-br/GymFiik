@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.gymfiik.app.ui.theme.AccentOptions
+import com.gymfiik.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -22,6 +23,7 @@ data class PrivacySettings(
 class SettingsRepository(private val context: Context) {
 
     private val accentKey = intPreferencesKey("accent_argb")
+    private val themeModeKey = intPreferencesKey("theme_mode")
     private val lastSeenReleaseNotesKey = intPreferencesKey("last_seen_release_notes_version")
     private val profilePhotoPathKey = stringPreferencesKey("profile_photo_path")
     private val profileBannerPathKey = stringPreferencesKey("profile_banner_path")
@@ -30,6 +32,9 @@ class SettingsRepository(private val context: Context) {
 
     val accentArgb: Flow<Int> = context.settingsDataStore.data
         .map { prefs -> prefs[accentKey] ?: AccentOptions.GRAFITE.argb }
+
+    val themeMode: Flow<ThemeMode> = context.settingsDataStore.data
+        .map { prefs -> ThemeMode.fromValue(prefs[themeModeKey] ?: ThemeMode.SYSTEM.storageValue) }
 
     val lastSeenReleaseNotesVersion: Flow<Int?> = context.settingsDataStore.data
         .map { prefs -> prefs[lastSeenReleaseNotesKey] }
@@ -57,6 +62,10 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setAccentArgb(argb: Int) {
         context.settingsDataStore.edit { prefs -> prefs[accentKey] = argb }
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.settingsDataStore.edit { prefs -> prefs[themeModeKey] = mode.storageValue }
     }
 
     suspend fun setLastSeenReleaseNotesVersion(version: Int) {

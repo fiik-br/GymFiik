@@ -9,6 +9,7 @@ import android.util.Log
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.biometric.BiometricManager
@@ -37,6 +38,7 @@ import com.gymfiik.app.ui.screens.recovery.DatabaseLoadingScreen
 import com.gymfiik.app.ui.screens.recovery.DatabaseRecoveryScreen
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.GymFiikTheme
+import com.gymfiik.app.ui.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -96,6 +98,13 @@ class MainActivity : FragmentActivity() {
             }
             val accentArgb by container.settingsRepository.accentArgb
                 .collectAsState(initialValue = AccentOptions.GRAFITE.argb)
+            val themeMode by container.settingsRepository.themeMode
+                .collectAsState(initialValue = ThemeMode.SYSTEM)
+            val darkTheme = when (themeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
             val isLocked by appLockViewModel.isLocked.collectAsState()
             val unlocking by appLockViewModel.authenticationInProgress.collectAsState()
 
@@ -122,7 +131,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            GymFiikTheme(accentColor = AccentOptions.resolve(accentArgb).color) {
+            GymFiikTheme(darkTheme = darkTheme, accentColor = AccentOptions.resolve(accentArgb).color) {
                 LavaBackground {
                     when {
                         !privacyReady -> Box(
