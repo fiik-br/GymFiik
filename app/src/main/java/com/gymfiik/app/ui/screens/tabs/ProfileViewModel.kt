@@ -273,7 +273,7 @@ class ProfileViewModel(
 
     /** Modo de tema escolhido em "Cor do app". */
     val currentThemeMode: StateFlow<ThemeMode> = settingsRepository.themeMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.LIGHT)
 
     val blockScreenCapture: StateFlow<Boolean> = settingsRepository.blockScreenCapture
         .stateIn(

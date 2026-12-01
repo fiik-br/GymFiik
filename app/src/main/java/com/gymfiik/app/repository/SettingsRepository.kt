@@ -34,7 +34,7 @@ class SettingsRepository(private val context: Context) {
         .map { prefs -> prefs[accentKey] ?: AccentOptions.GRAFITE.argb }
 
     val themeMode: Flow<ThemeMode> = context.settingsDataStore.data
-        .map { prefs -> ThemeMode.fromValue(prefs[themeModeKey] ?: ThemeMode.SYSTEM.storageValue) }
+        .map { prefs -> ThemeMode.fromValue(prefs[themeModeKey] ?: ThemeMode.LIGHT.storageValue) }
 
     val lastSeenReleaseNotesVersion: Flow<Int?> = context.settingsDataStore.data
         .map { prefs -> prefs[lastSeenReleaseNotesKey] }

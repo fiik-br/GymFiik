@@ -52,7 +52,7 @@ fun SettingsScreen(
         initialValue = AccentOptions.GRAFITE.argb,
     )
     val themeMode by viewModel.currentThemeMode.collectAsState(
-        initialValue = ThemeMode.SYSTEM,
+        initialValue = ThemeMode.LIGHT,
     )
     val blockScreenCapture by viewModel.blockScreenCapture.collectAsState(initialValue = false)
     val blockOnLaunch by viewModel.blockOnLaunch.collectAsState(initialValue = false)

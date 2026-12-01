@@ -99,7 +99,7 @@ class MainActivity : FragmentActivity() {
             val accentArgb by container.settingsRepository.accentArgb
                 .collectAsState(initialValue = AccentOptions.GRAFITE.argb)
             val themeMode by container.settingsRepository.themeMode
-                .collectAsState(initialValue = ThemeMode.SYSTEM)
+                .collectAsState(initialValue = ThemeMode.LIGHT)
             val darkTheme = when (themeMode) {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
