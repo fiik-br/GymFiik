@@ -44,7 +44,8 @@ Cenários considerados:
    stack trace ou detalhe interno.
 
 Fora do escopo: aparelho com root e sistema operacional comprometido.
-Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
+A captura de tela e o bloqueio na abertura são opcionais, desligados por
+padrão, e valem na próxima abertura do app.
 
 ## Controles ativos
 
@@ -59,9 +60,11 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
   recebe a resposta.
 - Câmera e galeria são acessadas por `Intent` do sistema, sem permissão
   própria.
-- A `MainActivity` aplica `FLAG_SECURE` antes de montar a UI. Capturas
-  de tela e gravações viram uma imagem bloqueada, e o snapshot do app no
-  seletor de recentes também deixa de mostrar treinos, medidas ou fotos.
+- A `MainActivity` aplica `FLAG_SECURE` antes de montar a UI somente
+  quando "Bloquear print da tela" estiver ligado. Nesse caso, capturas e
+  gravações viram uma imagem bloqueada e o snapshot do app no seletor de
+  recentes deixa de mostrar treinos, medidas ou fotos. Com a opção
+  desligada (padrão), o sistema pode capturar a tela.
 - A `MainActivity` é o único componente do app com `exported=true`
   (launcher). O `FileProvider` é `exported=false` e usa uma allow-list
   (`file_paths.xml`) com somente `cache/exercise_capture` (staging da
@@ -120,9 +123,11 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
 
 ### Bloqueio do app
 
-- Quando o aparelho tem uma credencial segura cadastrada
+- "Bloquear entrada no app" desligado é o padrão. Quando ligado **e** o
+  aparelho tem uma credencial segura cadastrada
   (`KeyguardManager.isDeviceSecure`), o GymFiik abre bloqueado: o
-  conteúdo só é composto depois da autenticação.
+  conteúdo só é composto depois da autenticação. A preference é lida na
+  abertura, então alternar o switch vale na próxima abertura.
 - O desbloqueio usa `BiometricPrompt` com `BIOMETRIC_STRONG` e permite
   a credencial do dispositivo (PIN, padrão ou senha) como alternativa.
   Em Android 10 e anteriores, o mesmo fluxo é obtido com
@@ -143,9 +148,9 @@ Captura de tela do conteúdo do app é bloqueada com `FLAG_SECURE`.
 - O app se re-bloqueia após **1 minuto** em segundo plano, medido por
   um relógio monotônico (`System.nanoTime`), não pelo relógio do
   sistema — mudar a hora do aparelho não encurta o bloqueio.
-- Sem credencial segura no aparelho não há o que verificar: o app não
-  se bloqueia, e a proteção volta a ser apenas sandbox + FBE (ver
-  riscos residuais).
+- Sem credencial segura no aparelho não há o que verificar: mesmo com a
+  opção ligada o app não se bloqueia, e a proteção volta a ser apenas
+  sandbox + FBE (ver riscos residuais).
 - O bloqueio é uma barreira de **interface**, não de criptografia do
   banco: ele impede o uso casual do app, mas **não protege a chave do
   banco**. A passphrase do SQLCipher é embrulhada por uma chave AES do
@@ -292,6 +297,11 @@ tiver servidor. Eles permanecem no roadmap de segurança:
   permanecer por até 1 hora em `cache/backup_share` após o
   compartilhamento, protegido pelo sandbox e pelo grant temporário do
   `FileProvider`. O arquivo salvo pelo SAF é a cópia durável.
+- **Privacidade desligada por padrão.** Sem "Bloquear print da tela",
+  outro app com permissão de captura ou o próprio usuário pode registrar
+  a tela com treinos, medidas e fotos; sem "Bloquear entrada no app",
+  quem pegar o aparelho desbloqueado abre o app direto. As duas opções
+  são escolhas do usuário e valem na próxima abertura.
 - **Aparelho sem credencial segura.** Sem PIN, padrão ou senha, o
   bloqueio do app não pode ser ativado e o conteúdo volta a depender
   apenas de sandbox + FBE. Um leitor biométrico comprometido no nível
@@ -381,8 +391,8 @@ A migração é verificada com dados no WAL plaintext, temporários de falha
 e arquivamento parcial. A abertura com passphrase incompatível chega ao
 gate e a recuperação preserva a chave quando a falha não é de chave.
 Também há cobertura do consumo atômico de `ACTION_SEND`, do resumo da
-Home com `LIMIT 1`, da leitura de séries em lote e do cálculo de
-`inSampleSize`. Os testes de bloqueio cobrem timeout, rotação e
+Home com `LIMIT 1`, da leitura de séries em lote, do cálculo de
+`inSampleSize` e da persistência das duas preferências de privacidade. Os testes de bloqueio cobrem timeout, rotação e
 cancelamento. Tudo instrumentado roda em `releaseTest`, minificado pelo
 R8; o release de produção passa por `lintRelease`, `lintVitalRelease`, R8
 e `shrinkResources`, com os logs removidos do DEX final.

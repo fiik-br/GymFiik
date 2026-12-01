@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -48,6 +49,8 @@ fun SettingsScreen(
     val accentArgb by viewModel.currentAccentArgb.collectAsState(
         initialValue = AccentOptions.FORJA.argb,
     )
+    val blockScreenCapture by viewModel.blockScreenCapture.collectAsState(initialValue = false)
+    val blockOnLaunch by viewModel.blockOnLaunch.collectAsState(initialValue = false)
     var showAccentPicker by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -92,6 +95,57 @@ fun SettingsScreen(
                             text = AccentOptions.resolve(accentArgb).label,
                             style = MaterialTheme.typography.labelLarge,
                             color = AccentOptions.resolve(accentArgb).color,
+                        )
+                    }
+                }
+            }
+
+            GymFiikSectionHeader(title = "Privacidade")
+            GymFiikPanel {
+                GymFiikPanelRow {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text("Bloquear print da tela", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Impede capturas e o preview de recentes. Vale na próxima abertura.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = blockScreenCapture,
+                            onCheckedChange = viewModel::setBlockScreenCapture,
+                        )
+                    }
+                }
+                GymFiikPanelDivider()
+                GymFiikPanelRow {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text("Bloquear entrada no app", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Pede a credencial do aparelho ao abrir. Vale na próxima abertura.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = blockOnLaunch,
+                            onCheckedChange = viewModel::setBlockOnLaunch,
                         )
                     }
                 }

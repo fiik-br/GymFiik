@@ -266,13 +266,35 @@ class ProfileViewModel(
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
-    /** ARGB of the accent chosen in "Cor do app" (default cyan). */
+    /** ARGB of the accent chosen in "Cor do app". */
     val currentAccentArgb: StateFlow<Int> = settingsRepository.accentArgb
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccentOptions.FORJA.argb)
+
+    val blockScreenCapture: StateFlow<Boolean> = settingsRepository.blockScreenCapture
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            SettingsRepository.DEFAULT_BLOCK_SCREEN_CAPTURE,
+        )
+
+    val blockOnLaunch: StateFlow<Boolean> = settingsRepository.blockOnLaunch
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            SettingsRepository.DEFAULT_BLOCK_ON_LAUNCH,
+        )
 
     /** Persists the picked accent; MainActivity applies it app-wide. */
     fun setAccent(argb: Int) {
         viewModelScope.launch { settingsRepository.setAccentArgb(argb) }
+    }
+
+    fun setBlockScreenCapture(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setBlockScreenCapture(enabled) }
+    }
+
+    fun setBlockOnLaunch(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setBlockOnLaunch(enabled) }
     }
 
     val state: StateFlow<ProfileUiState> = combine(

@@ -9,8 +9,11 @@ import android.util.Log
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
@@ -19,6 +22,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.gymfiik.app.data.backup.BackupIntake
@@ -48,16 +53,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Covers the whole Compose surface (including the lock screen) and
-        // keeps the recents thumbnail from exposing training/health data.
-        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         handleSharedBackup(intent)
-
-        // Without a secure lock screen there is no credential to verify
-        // against, so the app stays usable (and the risk is documented).
-        if (keyguardManager.isDeviceSecure) {
-            appLockViewModel.enableLock()
-        }
 
         biometricPrompt = BiometricPrompt(
             this,
@@ -83,6 +79,21 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             val container = (application as GymFiikApplication).container
+            var privacyReady by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                val privacy = withContext(Dispatchers.IO) {
+                    container.settingsRepository.privacySnapshot()
+                }
+                if (privacy.blockScreenCapture) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+                if (privacy.blockOnLaunch && keyguardManager.isDeviceSecure) {
+                    appLockViewModel.enableLock()
+                }
+                privacyReady = true
+            }
             val accentArgb by container.settingsRepository.accentArgb
                 .collectAsState(initialValue = AccentOptions.FORJA.argb)
             val isLocked by appLockViewModel.isLocked.collectAsState()
@@ -99,8 +110,8 @@ class MainActivity : FragmentActivity() {
             // It runs off the main thread and is retried explicitly, so a
             // broken key reaches the recovery screen instead of killing the
             // app on first access.
-            LaunchedEffect(isLocked, openAttempt) {
-                if (isLocked) return@LaunchedEffect
+            LaunchedEffect(privacyReady, isLocked, openAttempt) {
+                if (!privacyReady || isLocked) return@LaunchedEffect
                 databaseGate = DatabaseGate.Loading
                 databaseGate = withContext(Dispatchers.IO) {
                     runCatching { container.database }
@@ -114,6 +125,13 @@ class MainActivity : FragmentActivity() {
             GymFiikTheme(accentColor = AccentOptions.resolve(accentArgb).color) {
                 LavaBackground {
                     when {
+                        !privacyReady -> Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator()
+                        }
+
                         isLocked -> {
                             LaunchedEffect(Unit) {
                                 if (appLockViewModel.consumeAutoPrompt()) {
