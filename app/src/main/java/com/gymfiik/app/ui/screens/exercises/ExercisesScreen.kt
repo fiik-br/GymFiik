@@ -372,6 +372,7 @@ private fun ExerciseListItem(
             fallbackLabel = exercise.name.firstOrNull()?.toString() ?: "?",
             contentDescription = "Foto do exercício ${exercise.name}",
             maxDecodeDimension = 192,
+            muscleGroup = exercise.primaryMuscleGroup,
             modifier = Modifier.size(48.dp),
         )
         Column(

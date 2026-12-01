@@ -337,6 +337,7 @@ private fun PickerExerciseRow(
             fallbackLabel = exercise.name.firstOrNull()?.uppercase().orEmpty().ifEmpty { "?" },
             contentDescription = "Foto de ${exercise.name}",
             maxDecodeDimension = 128,
+            muscleGroup = exercise.primaryMuscleGroup,
             modifier = Modifier.size(40.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -382,6 +383,7 @@ private fun ExerciseDetailsDialog(
                     fallbackLabel = "Sem foto",
                     contentDescription = "Foto de ${exercise.name}",
                     shape = RoundedCornerShape(12.dp),
+                    muscleGroup = exercise.primaryMuscleGroup,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(160.dp),

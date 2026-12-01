@@ -11,6 +11,7 @@ internal val CURRENT_RELEASE_NOTES = listOf(
     "Navegação inferior com ícones e rótulos.",
     "Cor do app agora recolore o tema todo; padrão cinza grafite.",
     "Modo escuro: claro, escuro ou seguir o dispositivo (padrão).",
+    "Exercícios padrão ganham ícone animado colorido por grupo muscular.",
 )
 
 internal fun releaseNotesDecision(
