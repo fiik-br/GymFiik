@@ -56,7 +56,7 @@ internal fun contentColorFor(background: Color): Color =
 internal fun accentColorScheme(base: ColorScheme, accent: Color, dark: Boolean): ColorScheme {
     val isDarkAccent = relativeLuminance(accent) < 0.35
     return if (dark) {
-        val primary = if (isDarkAccent) mixColors(accent, Color.White, 0.45f) else accent
+        val primary = if (isDarkAccent) mixColors(accent, Color.White, 0.6f) else accent
         val primaryContainer = if (isDarkAccent) {
             mixColors(accent, Color.White, 0.14f)
         } else {

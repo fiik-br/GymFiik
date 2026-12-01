@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.home
 
+import com.gymfiik.app.domain.model.SessionVolumePoint
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import java.time.LocalDate
@@ -136,5 +137,94 @@ class HomeUiHelpersTest {
     fun progressUsesCompletedAndTargetSets() {
         assertEquals(0.5f, templateProgressFraction(completedSets = 3, targetSets = 6), 0f)
         assertEquals(0f, templateProgressFraction(completedSets = 4, targetSets = 0), 0f)
+    }
+
+    // previousSessionSummary ----------------------------------------------
+
+    @Test
+    fun previousSessionSummarySkipsRunningAndLast() {
+        val running = session(id = 3, startedAt = 30, finishedAt = null)
+        val last = session(id = 2, startedAt = 20)
+        val previous = session(id = 1, startedAt = 10)
+        val sessions = listOf(running, last, previous)
+        assertEquals(previous, previousSessionSummary(sessions, ongoing = running, last = last))
+    }
+
+    @Test
+    fun previousSessionSummaryIsNullWithoutPrevious() {
+        val last = session(id = 2, startedAt = 20)
+        assertNull(previousSessionSummary(listOf(last), ongoing = null, last = last))
+    }
+
+    // sessionVolumeKg / sessionSetCount ----------------------------------
+
+    @Test
+    fun sessionVolumeKgSumsWeightTimesReps() {
+        val points = listOf(
+            SessionVolumePoint(sessionId = 1, startedAt = 10, exerciseName = "A", weightKg = 10.0, reps = 10),
+            SessionVolumePoint(sessionId = 1, startedAt = 10, exerciseName = "A", weightKg = 12.0, reps = 8),
+            SessionVolumePoint(sessionId = 2, startedAt = 20, exerciseName = "B", weightKg = 5.0, reps = 5),
+        )
+        assertEquals(196.0, sessionVolumeKg(points, 1), 0.001)
+        assertEquals(0.0, sessionVolumeKg(points, 99), 0.001)
+    }
+
+    @Test
+    fun sessionSetCountCountsLoggedSets() {
+        val points = listOf(
+            SessionVolumePoint(sessionId = 1, startedAt = 10, exerciseName = "A", weightKg = 10.0, reps = 10),
+            SessionVolumePoint(sessionId = 1, startedAt = 10, exerciseName = "A", weightKg = 12.0, reps = 8),
+        )
+        assertEquals(2, sessionSetCount(points, 1))
+        assertEquals(0, sessionSetCount(points, 2))
+    }
+
+    // volumeVariationPercent ----------------------------------------------
+
+    @Test
+    fun volumeVariationPercentComputesDelta() {
+        assertEquals(6.4, volumeVariationPercent(106.4, 100.0)!!, 0.01)
+        assertEquals(-50.0, volumeVariationPercent(50.0, 100.0)!!, 0.01)
+    }
+
+    @Test
+    fun volumeVariationPercentReturnsNullWithoutBase() {
+        assertNull(volumeVariationPercent(100.0, 0.0))
+    }
+
+    // sessionsInMonth -----------------------------------------------------
+
+    @Test
+    fun sessionsInMonthCountsFinishedSessions() {
+        val today = LocalDate.of(2026, 11, 30)
+        fun sessionOn(daysAgo: Long, id: Long, finished: Boolean = true) = session(
+            id = id,
+            startedAt = today.minusDays(daysAgo).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            finishedAt = if (finished) today.minusDays(daysAgo).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() + 3_600_000L else null,
+        )
+        val sessions = listOf(
+            sessionOn(0, 1),
+            sessionOn(1, 2),
+            sessionOn(40, 3), // previous month
+            sessionOn(0, 4, finished = false), // ongoing
+        )
+        assertEquals(2, sessionsInMonth(sessions, java.time.YearMonth.of(2026, 11), ZoneOffset.UTC))
+    }
+
+    // formatVolumeKg -----------------------------------------------------
+
+    @Test
+    fun formatVolumeKgUsesPtBrGrouping() {
+        assertEquals("14.280 kg", formatVolumeKg(14280.0))
+        assertEquals("1.234,5 kg", formatVolumeKg(1234.5))
+    }
+
+    // formatTemplateTarget -----------------------------------------------
+
+    @Test
+    fun formatTemplateTargetFormatsRanges() {
+        assertEquals("4 × 10", formatTemplateTarget(sets = 4, repsMin = 10, repsMax = 10))
+        assertEquals("4 × 8–12", formatTemplateTarget(sets = 4, repsMin = 8, repsMax = 12))
+        assertEquals("— × —", formatTemplateTarget(sets = null, repsMin = null, repsMax = null))
     }
 }
