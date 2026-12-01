@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Outlined (Apache-2.0), vendorizado para uso offline. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="Q8.55,21,5.988,18.713Q3.425,16.425,3.05,13L5.1,13Q5.45,15.6,7.413,17.3Q9.375,19,12,19Q14.925,19,16.963,16.963Q19,14.925,19,12Q19,9.075,16.963,7.038Q14.925,5,12,5Q10.275,5,8.775,5.8Q7.275,6.6,6.25,8L9,8L9,10L3,10L3,4L5,4L5,6.35Q6.275,4.75,8.113,3.875Q9.95,3,12,3Q13.875,3,15.513,3.713Q17.15,4.425,18.363,5.638Q19.575,6.85,20.288,8.488Q21,10.125,21,12Q21,13.875,20.288,15.513Q19.575,17.15,18.363,18.363Q17.15,19.575,15.513,20.288Q13.875,21,12,21L11,12.4L11,7L13,7L13,11.6L16.2,14.8L14.8,16.2" />
+</vector>
