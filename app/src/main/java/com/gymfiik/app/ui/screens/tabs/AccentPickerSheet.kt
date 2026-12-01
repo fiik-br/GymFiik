@@ -24,9 +24,8 @@ import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.GymSurfaceStroke
 
 /**
- * "Cor do app" picker: the six accent presets. Picking one persists
- * immediately and recolors buttons, highlights, the chart and the aurora
- * background on the spot.
+ * "Cor do app" picker: the accent presets. Picking one persists
+ * immediately and recolors buttons, highlights, cards and charts on the spot.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,7 +48,7 @@ fun AccentPickerSheet(
                 modifier = Modifier.padding(bottom = 8.dp),
             )
             Text(
-                "Escolha a cor que destaca o seu app. Ela é aplicada em botões, gráficos e no fundo.",
+                "Escolha a cor que destaca o seu app. Ela é aplicada em botões, cards e gráficos.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),

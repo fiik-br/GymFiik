@@ -268,7 +268,7 @@ class ProfileViewModel(
 
     /** ARGB of the accent chosen in "Cor do app". */
     val currentAccentArgb: StateFlow<Int> = settingsRepository.accentArgb
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccentOptions.FORJA.argb)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccentOptions.GRAFITE.argb)
 
     val blockScreenCapture: StateFlow<Boolean> = settingsRepository.blockScreenCapture
         .stateIn(

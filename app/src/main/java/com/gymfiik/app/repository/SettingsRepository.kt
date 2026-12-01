@@ -29,7 +29,7 @@ class SettingsRepository(private val context: Context) {
     private val blockOnLaunchKey = booleanPreferencesKey("block_on_launch")
 
     val accentArgb: Flow<Int> = context.settingsDataStore.data
-        .map { prefs -> prefs[accentKey] ?: AccentOptions.FORJA.argb }
+        .map { prefs -> prefs[accentKey] ?: AccentOptions.GRAFITE.argb }
 
     val lastSeenReleaseNotesVersion: Flow<Int?> = context.settingsDataStore.data
         .map { prefs -> prefs[lastSeenReleaseNotesKey] }

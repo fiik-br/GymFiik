@@ -6,13 +6,14 @@ import androidx.compose.ui.graphics.Color
 /**
  * User-selectable accent presets shown in the "Cor do app" picker in
  * Configurações. The chosen one is persisted via SettingsRepository
- * and drives buttons, highlights, the volume chart and the aurora
- * background through [LocalAccentColor].
+ * and drives the buttons, highlights, cards and charts through
+ * [LocalAccentColor] and the derived [androidx.compose.material3.ColorScheme].
  *
  * Em testes unitários e pontos sem acesso ao DataStore, o padrão é o
- * laranja FORJA.
+ * grafite (cinza quase preto).
  */
 enum class AccentOptions(val label: String, val argb: Int) {
+    GRAFITE("Cinza Grafite", 0xFF1A1B23.toInt()),
     FORJA("Laranja FORJA", 0xFFEE6735.toInt()),
     CYAN("Ciano", 0xFF48C7FF.toInt()),
     VIOLET("Violeta", 0xFFB18CFF.toInt()),
@@ -24,13 +25,13 @@ enum class AccentOptions(val label: String, val argb: Int) {
     val color: Color get() = Color(argb)
 
     companion object {
-        /** Preset matching [argb], or [FORJA] when the stored value is unknown. */
+        /** Preset matching [argb], or [GRAFITE] when the stored value is unknown. */
         fun resolve(argb: Int): AccentOptions =
-            entries.firstOrNull { it.argb == argb } ?: FORJA
+            entries.firstOrNull { it.argb == argb } ?: GRAFITE
     }
 }
 
 /**
- * Current accent color of the app. Defaults to the FORJA orange.
+ * Current accent color of the app. Defaults to the graphite accent.
  */
-val LocalAccentColor = compositionLocalOf { GymPrimary }
+val LocalAccentColor = compositionLocalOf { GymAccentDefault }

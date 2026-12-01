@@ -95,7 +95,7 @@ class MainActivity : FragmentActivity() {
                 privacyReady = true
             }
             val accentArgb by container.settingsRepository.accentArgb
-                .collectAsState(initialValue = AccentOptions.FORJA.argb)
+                .collectAsState(initialValue = AccentOptions.GRAFITE.argb)
             val isLocked by appLockViewModel.isLocked.collectAsState()
             val unlocking by appLockViewModel.authenticationInProgress.collectAsState()
 

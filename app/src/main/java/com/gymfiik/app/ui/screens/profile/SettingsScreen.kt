@@ -47,7 +47,7 @@ fun SettingsScreen(
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
     val accentArgb by viewModel.currentAccentArgb.collectAsState(
-        initialValue = AccentOptions.FORJA.argb,
+        initialValue = AccentOptions.GRAFITE.argb,
     )
     val blockScreenCapture by viewModel.blockScreenCapture.collectAsState(initialValue = false)
     val blockOnLaunch by viewModel.blockOnLaunch.collectAsState(initialValue = false)
