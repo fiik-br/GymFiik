@@ -3,6 +3,7 @@ package com.gymfiik.app.data.local
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.gymfiik.app.data.seed.SEED_EXERCISES
+import com.gymfiik.app.data.seed.SEED_EXERCISE_PHOTOS
 import com.gymfiik.app.data.seed.applyCatalogSeed
 
 /**
@@ -68,5 +69,22 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
             }
         }
         applyCatalogSeed(db)
+    }
+}
+
+/**
+ * Migração 6 -> 7: preenche `photoUri` dos exercícios padrão com as fotos
+ * de demonstração empacotadas (assets/exercises), quando ainda estiver
+ * nulo. Exercícios do usuário (custom) e os que já têm foto ficam
+ * intocados.
+ */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        SEED_EXERCISE_PHOTOS.forEach { (name, photoUri) ->
+            db.execSQL(
+                "UPDATE exercises SET photoUri = ? WHERE name = ? AND photoUri IS NULL",
+                arrayOf<Any?>(photoUri, name),
+            )
+        }
     }
 }

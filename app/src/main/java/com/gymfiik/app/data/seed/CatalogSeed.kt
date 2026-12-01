@@ -106,11 +106,12 @@ internal fun applyCatalogSeed(
     SEED_EXERCISES.forEach { exercise ->
         val key = exerciseKey(exercise.name)
         if (!exerciseIdByName.containsKey(key)) {
+            val photoUri = SEED_EXERCISE_PHOTOS[exercise.name]
             exerciseIdByName[key] = db.insertAndGetId(
                 "INSERT INTO exercises " +
                     "(name, primaryMuscleGroup, equipment, notes, photoUri, active, createdAt) " +
-                    "VALUES (?, ?, ?, ?, NULL, 1, ?)",
-                arrayOf<Any?>(exercise.name, exercise.muscleGroup, exercise.equipment, exercise.notes, now),
+                    "VALUES (?, ?, ?, ?, ?, 1, ?)",
+                arrayOf<Any?>(exercise.name, exercise.muscleGroup, exercise.equipment, exercise.notes, photoUri, now),
             )
         }
     }
