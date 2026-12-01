@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -58,10 +57,9 @@ fun ExercisePhoto(
     contentDescription: String? = null,
     muscleGroup: String? = null,
 ) {
-    val context = LocalContext.current
-    val bitmap by produceState<Bitmap?>(initialValue = null, photoPath, maxDecodeDimension, context) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, photoPath, maxDecodeDimension) {
         value = photoPath?.let { path ->
-            withContext(Dispatchers.IO) { decodePhoto(path, maxDecodeDimension, context) }
+            withContext(Dispatchers.IO) { decodeSampledBitmap(path, maxDecodeDimension) }
         }
     }
 
@@ -120,23 +118,6 @@ private fun AnimatedMuscleIcon(muscleGroup: String, contentDescription: String?)
 /** Cor estável por grupo muscular — mesma cor para o mesmo grupo. */
 
 /** Decodes [path] (file or `asset:`) downsampled so its largest side stays within [maxDimension]. */
-private fun decodePhoto(path: String, maxDimension: Int, context: android.content.Context): Bitmap? {
-    return if (path.startsWith("asset:")) {
-        val assetPath = path.removePrefix("asset:")
-        val input = runCatching { context.assets.open(assetPath) }.getOrNull() ?: return null
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        input.use { BitmapFactory.decodeStream(it, null, bounds) }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        val sampleSize = calculateSampleSize(maxOf(bounds.outWidth, bounds.outHeight), maxDimension)
-        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        runCatching {
-            context.assets.open(assetPath).use { BitmapFactory.decodeStream(it, null, options) }
-        }.getOrNull()
-    } else {
-        decodeSampledBitmap(path, maxDimension)
-    }
-}
-
 /** Decodes [path] downsampled so its largest side stays within [maxDimension]. */
 private fun decodeSampledBitmap(path: String, maxDimension: Int): Bitmap? {
     if (!File(path).isFile) return null

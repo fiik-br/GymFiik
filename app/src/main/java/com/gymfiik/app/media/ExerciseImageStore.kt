@@ -104,14 +104,6 @@ class ExerciseImageStore(
      */
     fun readStoredImage(path: String): ByteArray? {
         if (path.isBlank()) return null
-        if (path.startsWith("asset:")) {
-            val assetPath = path.removePrefix("asset:")
-            return try {
-                context.assets.open(assetPath).use { it.readBytes() }
-            } catch (e: IOException) {
-                null
-            }
-        }
         val file = File(path)
         if (!file.isFile || !isInside(file, File(context.filesDir, IMAGE_DIR_NAME))) return null
         return try {
