@@ -10,6 +10,7 @@ internal val CURRENT_RELEASE_NOTES = listOf(
     "Fichas ativas com badge, contagem e barra de progresso.",
     "Navegação inferior com ícones e rótulos.",
     "Cor do app agora recolore o tema todo; padrão cinza grafite.",
+    "Modo escuro: claro, escuro ou seguir o dispositivo (padrão).",
 )
 
 internal fun releaseNotesDecision(
