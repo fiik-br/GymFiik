@@ -33,6 +33,8 @@ import com.gymfiik.app.ui.screens.session.WorkoutSessionScreen
 import com.gymfiik.app.ui.screens.tabs.FichasTabScreen
 import com.gymfiik.app.ui.screens.tabs.ProfileTabScreen
 import com.gymfiik.app.ui.screens.templates.WorkoutTemplateFormScreen
+import com.gymfiik.app.ui.screens.tools.OneRmScreen
+import com.gymfiik.app.ui.screens.tools.StopwatchScreen
 
 private const val ROUTE_EXERCISES = "exercises"
 private const val ROUTE_EXERCISE_FORM = "exerciseForm"
@@ -50,6 +52,8 @@ private const val SESSION_ID_QUERY_PREFIX = "?$ARG_SESSION_ID="
 private const val ROUTE_BODY_METRIC_FORM = "bodyMetricForm"
 private const val ROUTE_BACKUP = "backup"
 private const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_STOPWATCH = "stopwatch"
+private const val ROUTE_ONE_RM = "oneRm"
 
 @Composable
 fun AppNavHost(openBackupOnStart: Boolean = false) {
@@ -92,8 +96,8 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
                     onOpenTemplates = { navController.navigateToTab(ROUTE_FICHAS) },
                     onOpenHistory = { navController.navigate(ROUTE_HISTORY) },
                     onOpenBodyMetrics = { navController.navigateToTab(ROUTE_EVOLUCAO) },
-                    onOpenStopwatch = {},
-                    onOpenOneRm = {},
+                    onOpenStopwatch = { navController.navigate(ROUTE_STOPWATCH) },
+                    onOpenOneRm = { navController.navigate(ROUTE_ONE_RM) },
                 )
             }
             composable(ROUTE_FICHAS) {
@@ -199,6 +203,12 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
                 BodyMetricFormScreen(
                     onNavigateBack = { navController.popBackStack() },
                 )
+            }
+            composable(ROUTE_STOPWATCH) {
+                StopwatchScreen(onBack = { navController.popBackStack() })
+            }
+            composable(ROUTE_ONE_RM) {
+                OneRmScreen(onBack = { navController.popBackStack() })
             }
             composable(ROUTE_BACKUP) {
                 BackupScreen(
