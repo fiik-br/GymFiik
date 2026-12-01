@@ -1,20 +1,27 @@
 package com.gymfiik.app.ui.screens.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,33 +31,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.gymfiik.app.domain.model.TemplateSetProgress
-import com.gymfiik.app.domain.model.WorkoutSession
-import com.gymfiik.app.domain.model.WorkoutTemplate
-import com.gymfiik.app.ui.components.EmptyStateUi
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.ExercisePhoto
-import com.gymfiik.app.ui.components.GymFiikEmptyState
-import com.gymfiik.app.ui.components.GymFiikPanel
-import com.gymfiik.app.ui.components.GymFiikPanelRow
-import com.gymfiik.app.ui.components.GymFiikPrimaryButton
-import com.gymfiik.app.ui.components.GymFiikSectionHeader
-import com.gymfiik.app.ui.components.formatDateTime
-import com.gymfiik.app.ui.screens.body.describeBodyMetricEntry
-import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
+import com.gymfiik.app.ui.theme.GymOnTertiaryContainer
+import com.gymfiik.app.ui.theme.GymTertiaryContainer
+import com.gymfiik.app.ui.theme.gymFiikMonoLarge
+import com.gymfiik.app.ui.theme.gymFiikMonoMedium
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 private const val TEMPLATE_CHOOSER = 0L
-private const val HOME_TEMPLATE_LIMIT = 2
+internal const val HOME_TEMPLATE_LIMIT = 2
 
 @Composable
 fun HomeScreen(
@@ -77,242 +79,300 @@ fun HomeScreen(
         return
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        item(key = "header") {
-            HomeHeader(photoPath = state.profilePhotoPath, streakDays = state.streakDays)
-        }
-        item(key = "hero") {
-            HeroWorkoutCard(
-                template = state.activeTemplates.firstOrNull(),
-                ongoing = state.ongoing,
-                lastSession = state.lastSession,
-                lastSessionTitle = state.lastSessionTitle,
-                loadExerciseNames = viewModel::loadTemplateExerciseNames,
-                onStartWorkout = onStartWorkout,
-                onOpenTemplates = onOpenTemplates,
-                onOpenHistory = onOpenHistory,
-            )
-        }
-        item(key = "shortcuts-header") {
-            GymFiikSectionHeader(title = "Áreas rápidas")
-        }
-        item(key = "shortcuts") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickActionCard("Cronômetro", "Livre e presets", onOpenStopwatch, Modifier.weight(1f))
-                    QuickActionCard("Carga 1RM", "Estimativa local", onOpenOneRm, Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    QuickActionCard("Histórico", "Sessões registradas", onOpenHistory, Modifier.weight(1f))
-                    QuickActionCard("Exercícios", "Catálogo com fotos", onOpenExercises, Modifier.weight(1f))
-                }
+    Column(modifier = Modifier.fillMaxSize()) {
+        HomeTopBar(photoPath = state.profilePhotoPath, streakDays = state.streakDays)
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            item(key = "hero") {
+                HeroSection(
+                    state = state,
+                    viewModel = viewModel,
+                    onStartWorkout = onStartWorkout,
+                    onEditTemplate = onEditTemplate,
+                    onOpenTemplates = onOpenTemplates,
+                )
+            }
+            item(key = "quick") {
+                QuickAreasSection(
+                    sessionsThisMonth = state.sessionsThisMonth,
+                    onOpenStopwatch = onOpenStopwatch,
+                    onOpenOneRm = onOpenOneRm,
+                    onOpenHistory = onOpenHistory,
+                    onOpenExercises = onOpenExercises,
+                )
+            }
+            item(key = "metrics") {
+                LatestMetricSection(
+                    state = state,
+                    onOpenBodyMetrics = onOpenBodyMetrics,
+                )
+            }
+            item(key = "templates") {
+                ActiveTemplatesSection(
+                    state = state,
+                    onOpenTemplates = onOpenTemplates,
+                    onEditTemplate = onEditTemplate,
+                )
             }
         }
-        item(key = "templates-header") {
-            GymFiikSectionHeader(title = "Fichas ativas", action = "Gerenciar", onAction = onOpenTemplates)
-        }
-        item(key = "templates-list") {
-            val templates = state.activeTemplates.take(HOME_TEMPLATE_LIMIT)
-            if (templates.isEmpty()) {
-                GymFiikEmptyState(
-                    state = EmptyStateUi(
-                        title = "Nenhuma ficha ativa",
-                        description = "Monte sua primeira ficha para começar um treino estruturado.",
-                        actionLabel = "Criar ficha",
-                    ),
-                    onAction = onOpenTemplates,
+    }
+}
+
+@Composable
+private fun HomeTopBar(photoPath: String?, streakDays: Int?) {
+    val locale = Locale.forLanguageTag("pt-BR")
+    val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d 'de' MMM", locale))
+        .replaceFirstChar { it.titlecase(locale) }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(0.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ExercisePhoto(
+                photoPath = photoPath,
+                fallbackLabel = "GF",
+                contentDescription = "Foto de perfil",
+                shape = CircleShape,
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = date,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    templates.forEach { template ->
-                        TemplateProgressCard(
-                            template = template,
-                            progress = state.templateProgress[template.id],
-                            onOpen = { onEditTemplate(template.id) },
+                Text(
+                    text = "Olá, atleta",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            if (streakDays != null && streakDays > 0) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = GymTertiaryContainer,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ms_local_fire_department_filled),
+                            contentDescription = null,
+                            tint = GymOnTertiaryContainer,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = "${streakDays}d",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = LocalMonoFontFamily.current,
+                            color = GymOnTertiaryContainer,
                         )
                     }
                 }
             }
         }
-        item(key = "body-metrics") {
-            LatestBodyMetricPanel(state, onOpenBodyMetrics)
-        }
     }
 }
 
 @Composable
-private fun HomeHeader(photoPath: String?, streakDays: Int?) {
-    val locale = Locale.forLanguageTag("pt-BR")
-    val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", locale))
-        .replaceFirstChar { it.titlecase(locale) }
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        ExercisePhoto(
-            photoPath = photoPath,
-            fallbackLabel = "GF",
-            contentDescription = "Foto de perfil",
-            shape = CircleShape,
-            modifier = Modifier.size(48.dp),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text("Olá", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("Treinos", style = MaterialTheme.typography.headlineMedium)
-            Text(date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (streakDays != null && streakDays > 0) {
-            Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                Text(
-                    text = if (streakDays == 1) "1 dia" else "$streakDays dias",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontFamily = LocalMonoFontFamily.current,
-                    color = LocalAccentColor.current,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeroWorkoutCard(
-    template: WorkoutTemplate?,
-    ongoing: WorkoutSession?,
-    lastSession: WorkoutSession?,
-    lastSessionTitle: String?,
-    loadExerciseNames: suspend (Long) -> List<String>,
+private fun HeroSection(
+    state: HomeUiState,
+    viewModel: HomeViewModel,
     onStartWorkout: (Long) -> Unit,
+    onEditTemplate: (Long) -> Unit,
     onOpenTemplates: () -> Unit,
-    onOpenHistory: () -> Unit,
 ) {
-    val exerciseNames by produceState(emptyList<String>(), template?.id) {
-        value = template?.let { loadExerciseNames(it.id) }.orEmpty()
+    val template = state.activeTemplates.firstOrNull()
+    val ongoing = state.ongoing
+    val previewState = produceState(emptyList<TemplateExercisePreview>(), template?.id) {
+        value = template?.let { viewModel.loadTemplatePreview(it.id) }.orEmpty()
     }
-    GymFiikPanel {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+    val preview = previewState.value.take(3)
+    val badgeText = if (ongoing != null) "Em andamento" else "Ficha ativa"
+    val title = when {
+        ongoing != null -> "Continue sua sessão"
+        template != null -> template.name
+        else -> "Comece sua primeira sessão"
+    }
+    val meta = when {
+        ongoing != null -> null
+        template != null -> "${previewState.value.size} exercícios"
+        else -> null
+    }
+    val buttonText = when {
+        ongoing != null -> "Continuar treino"
+        template != null -> "Iniciar treino"
+        else -> "Criar ficha"
+    }
+    val buttonAction: () -> Unit = when {
+        ongoing != null -> { { onStartWorkout(template?.id ?: TEMPLATE_CHOOSER) } }
+        template != null -> { { onStartWorkout(template.id) } }
+        else -> { { onOpenTemplates() } }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = if (ongoing == null) "TREINO DO DIA" else "TREINO EM ANDAMENTO",
-                style = MaterialTheme.typography.labelMedium,
-                fontFamily = LocalMonoFontFamily.current,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = when {
-                    ongoing != null -> "Continue sua sessão"
-                    template != null -> template.name
-                    else -> "Comece sua primeira sessão"
-                },
+                text = "Treino do dia",
                 style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            Text(
-                text = when {
-                    ongoing != null -> "Iniciado em ${formatDateTime(ongoing.startedAt)}"
-                    exerciseNames.isNotEmpty() -> exerciseNames.joinToString(" · ")
-                    template != null -> "Ficha pronta para iniciar."
-                    else -> "Crie uma ficha com seus exercícios para registrar séries e cargas."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (ongoing == null && template == null) {
-                GymFiikPrimaryButton(text = "Criar ficha", onClick = onOpenTemplates)
-            } else {
-                GymFiikPrimaryButton(
-                    text = if (ongoing == null) "Iniciar treino" else "Continuar treino",
-                    onClick = { onStartWorkout(template?.id ?: TEMPLATE_CHOOSER) },
+            if (state.activeTemplates.isNotEmpty()) {
+                Text(
+                    text = "Ficha 1 de ${state.activeTemplates.size}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontFamily = LocalMonoFontFamily.current,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (lastSession != null) {
-                TextButton(onClick = onOpenHistory) {
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary,
+                    ) {
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                    if (meta != null) {
+                        Text(
+                            text = meta,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = LocalMonoFontFamily.current,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
+                        )
+                    }
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (ongoing != null && template == null) {
                     Text(
-                        text = "Último: ${lastSessionTitle ?: "Treino"}" +
-                            (sessionDurationLabel(lastSession.startedAt, lastSession.finishedAt)?.let { " · $it" } ?: ""),
-                        color = LocalAccentColor.current,
+                        text = "Sessão livre em andamento.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
+                    )
+                } else if (preview.isNotEmpty()) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    Column(
+                        modifier = Modifier.padding(top = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        preview.forEach { item ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = item.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = item.target,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontFamily = LocalMonoFontFamily.current,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
+                                )
+                            }
+                        }
+                    }
+                } else if (template != null) {
+                    Text(
+                        text = "Ficha pronta para iniciar.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
+                    )
+                } else {
+                    Text(
+                        text = "Crie uma ficha com seus exercícios para registrar séries e cargas.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
                     )
                 }
-            }
-        }
-    }
-}
 
-@Composable
-private fun QuickActionCard(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, GymSurfaceStroke),
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun TemplateProgressCard(
-    template: WorkoutTemplate,
-    progress: TemplateSetProgress?,
-    onOpen: () -> Unit,
-) {
-    val completed = progress?.completedSets ?: 0
-    val target = progress?.targetSets ?: 0
-    GymFiikPanel {
-        GymFiikPanelRow(onClick = onOpen) {
-            Text(template.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                text = if (target > 0) "$completed de $target séries concluídas" else "$completed séries registradas",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
-            )
-            LinearProgressIndicator(
-                progress = { templateProgressFraction(completed, target) },
-                modifier = Modifier.fillMaxWidth(),
-                color = LocalAccentColor.current,
-                trackColor = GymSurfaceStroke.copy(alpha = 0.4f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun LatestBodyMetricPanel(state: HomeUiState, onOpenBodyMetrics: () -> Unit) {
-    GymFiikPanel {
-        GymFiikPanelRow(onClick = onOpenBodyMetrics) {
-            Text("Última métrica", style = MaterialTheme.typography.titleMedium)
-            val metric = state.latestBodyMetric
-            if (metric == null) {
-                Text(
-                    "Nenhuma métrica corporal registrada.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            } else {
-                Text(
-                    text = formatBodyMetricDate(metric.date),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                describeBodyMetricEntry(metric).takeIf { it.isNotBlank() }?.let { summary ->
-                    Text(summary, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Button(
+                        onClick = buttonAction,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = MaterialTheme.colorScheme.primary,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ms_play_arrow_filled),
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(text = buttonText, style = MaterialTheme.typography.labelLarge)
+                    }
+                    if (template != null && ongoing == null) {
+                        TextButton(onClick = { onEditTemplate(template.id) }) {
+                            Text(
+                                text = "Ver lista",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    }
                 }
             }
         }

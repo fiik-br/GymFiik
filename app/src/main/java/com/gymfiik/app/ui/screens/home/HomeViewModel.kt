@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.domain.model.SessionVolumePoint
 import com.gymfiik.app.domain.model.TemplateSetProgress
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutTemplate
@@ -15,9 +16,12 @@ import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.WorkoutRepository
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
+import java.util.Locale
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,6 +36,14 @@ internal fun lastSessionSummary(
     sessions: List<WorkoutSession>,
     ongoing: WorkoutSession?,
 ): WorkoutSession? = sessions.firstOrNull { it.id != ongoing?.id && it.finishedAt != null }
+
+internal fun previousSessionSummary(
+    sessions: List<WorkoutSession>,
+    ongoing: WorkoutSession?,
+    last: WorkoutSession?,
+): WorkoutSession? = sessions.firstOrNull {
+    it.id != ongoing?.id && it.id != last?.id && it.finishedAt != null
+}
 
 internal fun sessionTitle(
     session: WorkoutSession,
@@ -68,16 +80,78 @@ internal fun trainingStreakDays(
 internal fun templateProgressFraction(completedSets: Int, targetSets: Int): Float =
     if (targetSets <= 0) 0f else (completedSets.toFloat() / targetSets).coerceIn(0f, 1f)
 
+/**
+ * Volume (kg) registrado em uma sessão: soma de peso × reps das séries
+ * logged. Base do card "Última métrica".
+ */
+internal fun sessionVolumeKg(points: List<SessionVolumePoint>, sessionId: Long): Double =
+    points.filter { it.sessionId == sessionId }.sumOf { it.weightKg * it.reps }
+
+/** Quantidade de séries registradas em uma sessão. */
+internal fun sessionSetCount(points: List<SessionVolumePoint>, sessionId: Long): Int =
+    points.count { it.sessionId == sessionId }
+
+/**
+ * Variação percentual do volume entre a sessão atual e a anterior.
+ * `null` quando não há sessão anterior (ou volume zero) para comparar.
+ */
+internal fun volumeVariationPercent(current: Double, previous: Double): Double? =
+    if (previous <= 0.0) null else ((current - previous) / previous) * 100.0
+
+/** Sessões concluídas dentro do mês informado. */
+internal fun sessionsInMonth(
+    sessions: List<WorkoutSession>,
+    month: YearMonth,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Int = sessions.count { session ->
+    if (session.finishedAt == null) return@count false
+    val date = Instant.ofEpochMilli(session.startedAt).atZone(zone).toLocalDate()
+    YearMonth.from(date) == month
+}
+
+/** Volume no padrão pt-BR: `14.280 kg` ou `1.234,5 kg`. */
+internal fun formatVolumeKg(value: Double): String {
+    val format = NumberFormat.getNumberInstance(Locale("pt", "BR")).apply {
+        maximumFractionDigits = 1
+        minimumFractionDigits = 0
+    }
+    return "${format.format(value)} kg"
+}
+
+/**
+ * Alvo de uma linha da ficha no formato curto do design: `4 × 10`,
+ * `4 × 8–12` ou apenas `4 × —` quando não há reps definidos.
+ */
+internal fun formatTemplateTarget(sets: Int?, repsMin: Int?, repsMax: Int?): String {
+    val setCount = sets?.toString() ?: "—"
+    val reps = when {
+        repsMin != null && repsMax != null && repsMin != repsMax -> "$repsMin–$repsMax"
+        repsMin != null -> repsMin.toString()
+        repsMax != null -> repsMax.toString()
+        else -> "—"
+    }
+    return "$setCount × $reps"
+}
+
+/** Uma linha da ficha exibida na prévia do hero "Treino do dia". */
+data class TemplateExercisePreview(
+    val name: String,
+    val target: String,
+)
+
 data class HomeUiState(
     val loaded: Boolean = false,
     val ongoing: WorkoutSession? = null,
     val lastSession: WorkoutSession? = null,
+    val previousSession: WorkoutSession? = null,
     val lastSessionTitle: String? = null,
     val activeTemplates: List<WorkoutTemplate> = emptyList(),
     val latestBodyMetric: BodyMetricEntry? = null,
     val profilePhotoPath: String? = null,
     val streakDays: Int? = null,
     val templateProgress: Map<Long, TemplateSetProgress> = emptyMap(),
+    val volumePoints: List<SessionVolumePoint> = emptyList(),
+    val sessionsThisMonth: Int = 0,
 )
 
 class HomeViewModel(
@@ -89,7 +163,7 @@ class HomeViewModel(
 
     private val profilePhotoPath: Flow<String?> = settingsRepository?.profilePhotoPath ?: flowOf(null)
 
-    val state: StateFlow<HomeUiState> = combine(
+    private val baseState: Flow<HomeUiState> = combine(
         workoutRepository.observeSessions(),
         workoutRepository.observeAllTemplates(),
         bodyMetricsRepository.observeLatestEntry(),
@@ -98,10 +172,12 @@ class HomeViewModel(
     ) { sessions, templates, latestMetric, progress, photoPath ->
         val ongoing = ongoingSession(sessions)
         val lastSession = lastSessionSummary(sessions, ongoing)
+        val previousSession = previousSessionSummary(sessions, ongoing, lastSession)
         HomeUiState(
             loaded = true,
             ongoing = ongoing,
             lastSession = lastSession,
+            previousSession = previousSession,
             lastSessionTitle = lastSession?.let {
                 sessionTitle(it, templates.associateBy { template -> template.id })
             },
@@ -110,14 +186,36 @@ class HomeViewModel(
             profilePhotoPath = photoPath,
             streakDays = trainingStreakDays(sessions),
             templateProgress = progress,
+            sessionsThisMonth = sessionsInMonth(sessions, YearMonth.now()),
         )
+    }
+
+    val state: StateFlow<HomeUiState> = combine(
+        baseState,
+        workoutRepository.observeSessionVolume(),
+    ) { base, volumePoints ->
+        base.copy(volumePoints = volumePoints)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
-    suspend fun loadTemplateExerciseNames(templateId: Long): List<String> {
+    /**
+     * Exercises of a ficha with their targets — the preview shown inside
+     * the "Treino do dia" card.
+     */
+    suspend fun loadTemplatePreview(templateId: Long): List<TemplateExercisePreview> {
         val repository = exerciseRepository ?: return emptyList()
         val lines = workoutRepository.getTemplateExercises(templateId)
         val exercises = repository.getExercisesByIds(lines.map { it.exerciseId }).associateBy { it.id }
-        return lines.mapNotNull { exercises[it.exerciseId]?.name }
+        return lines.mapNotNull { line ->
+            val exercise = exercises[line.exerciseId] ?: return@mapNotNull null
+            TemplateExercisePreview(
+                name = exercise.name,
+                target = formatTemplateTarget(
+                    sets = line.targetSets,
+                    repsMin = line.targetRepsMin,
+                    repsMax = line.targetRepsMax,
+                ),
+            )
+        }
     }
 
     companion object {
