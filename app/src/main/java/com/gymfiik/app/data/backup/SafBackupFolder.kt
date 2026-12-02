@@ -18,8 +18,14 @@ class SafBackupFolder(
 ) : BackupFolder {
 
     override suspend fun write(fileName: String, bytes: ByteArray) = withContext(Dispatchers.IO) {
+        // `createDocument` exige um DOCUMENT uri como pasta-pai, não um tree uri:
+        // a raiz da árvore é o próprio documento-pai.
+        val parent = DocumentsContract.buildDocumentUriUsingTree(
+            treeUri,
+            DocumentsContract.getTreeDocumentId(treeUri),
+        )
         val document = findDocument(fileName)
-            ?: DocumentsContract.createDocument(resolver, treeUri, MIME_TYPE, fileName)
+            ?: DocumentsContract.createDocument(resolver, parent, MIME_TYPE, fileName)
             ?: throw IOException("Não foi possível criar o arquivo na pasta escolhida")
         val output = resolver.openOutputStream(document, "wt")
             ?: throw IOException("Não foi possível abrir o arquivo na pasta escolhida")
@@ -29,6 +35,7 @@ class SafBackupFolder(
     override suspend fun listNames(): List<String> = withContext(Dispatchers.IO) {
         val names = mutableListOf<String>()
         query(null, null) { cursor ->
+            if (cursor.isDirectoryRow()) return@query
             val index = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
             if (index >= 0 && !cursor.isNull(index)) names += cursor.getString(index)
         }
@@ -36,6 +43,11 @@ class SafBackupFolder(
     }
 
     override suspend fun delete(fileName: String) = withContext(Dispatchers.IO) {
+        // Nunca apagamos arquivo que não seja um backup nosso com nome
+        // exato: a regra vale no próprio limite SAF, não só na retenção.
+        if (!AutoBackupFiles.isBackupFile(fileName) || AutoBackupFiles.dateOf(fileName) == null) {
+            return@withContext
+        }
         val document = findDocument(fileName) ?: return@withContext
         if (!DocumentsContract.deleteDocument(resolver, document)) {
             throw IOException("Não foi possível apagar $fileName")
@@ -57,7 +69,7 @@ class SafBackupFolder(
                 null
             }
             val idIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
-            if (name == fileName && idIndex >= 0 && !cursor.isNull(idIndex)) {
+            if (name == fileName && !cursor.isDirectoryRow() && idIndex >= 0 && !cursor.isNull(idIndex)) {
                 found = DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(idIndex))
             }
         }
@@ -73,18 +85,26 @@ class SafBackupFolder(
             treeUri,
             DocumentsContract.getTreeDocumentId(treeUri),
         )
-        resolver.query(
+        (resolver.query(
             children,
             arrayOf(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
             ),
             selection,
             args,
             null,
-        )?.use { cursor ->
-            while (cursor.moveToNext()) onRow(cursor)
-        }
+        ) ?: throw IOException("O provedor da pasta não respondeu"))
+            .use { cursor ->
+                while (cursor.moveToNext()) onRow(cursor)
+            }
+    }
+
+    private fun android.database.Cursor.isDirectoryRow(): Boolean {
+        val index = getColumnIndex(DocumentsContract.Document.COLUMN_MIME_TYPE)
+        return index >= 0 && !isNull(index) &&
+            DocumentsContract.Document.MIME_TYPE_DIR == getString(index)
     }
 
     private companion object {

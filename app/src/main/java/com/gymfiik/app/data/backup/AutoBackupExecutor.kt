@@ -24,19 +24,20 @@ class AutoBackupExecutor(
     suspend fun execute(): AutoBackupRun {
         val config = settings.snapshot()
         val uri = config.folderUri
-        val password = passwordProvider()
-        if (!config.enabled || uri.isNullOrBlank() || password == null) {
-            password?.fill('\u0000')
-            return AutoBackupRun(clock(), "", AutoBackupOutcome.SKIPPED)
-        }
-
+        var password: CharArray? = null
         return try {
-            val folder = folderFactory(uri)
-            val fileName = AutoBackupFiles.fileName(today())
-            folder.write(fileName, buildDocument(password))
-            val obsolete = AutoBackupFiles.obsoleteNames(folder.listNames())
-            for (name in obsolete) folder.delete(name)
-            AutoBackupRun(clock(), fileName, AutoBackupOutcome.SUCCESS)
+            password = passwordProvider()
+            val secret = password
+            if (!config.enabled || uri.isNullOrBlank() || secret == null) {
+                AutoBackupRun(clock(), "", AutoBackupOutcome.SKIPPED)
+            } else {
+                val folder = folderFactory(uri)
+                val fileName = AutoBackupFiles.fileName(today())
+                folder.write(fileName, buildDocument(secret))
+                val obsolete = AutoBackupFiles.obsoleteNames(folder.listNames())
+                for (name in obsolete) folder.delete(name)
+                AutoBackupRun(clock(), fileName, AutoBackupOutcome.SUCCESS)
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: SecurityException) {
@@ -47,7 +48,7 @@ class AutoBackupExecutor(
         } catch (e: Exception) {
             AutoBackupRun(clock(), "", AutoBackupOutcome.FAILED, detail(e))
         } finally {
-            password.fill('\u0000')
+            password?.fill('\u0000')
         }
     }
 

@@ -32,9 +32,11 @@ class BackupPasswordVault(
     override fun hasPassword(): Boolean =
         preferences.getString(WRAPPED_PASSWORD_KEY, null) != null
 
-    /** Apaga asenha guardada. Não apaga os backups já gravados no Drive. */
+    /** Apaga a senha guardada. Não apaga os backups já gravados no Drive. */
     override fun clear() {
-        preferences.edit().remove(WRAPPED_PASSWORD_KEY).commit()
+        check(preferences.edit().remove(WRAPPED_PASSWORD_KEY).commit()) {
+            "Não foi possível remover a senha do backup automático."
+        }
     }
 
     override fun setPassword(password: CharArray) {
@@ -47,7 +49,8 @@ class BackupPasswordVault(
 
     /** Lança [InvalidBackupEnvelopeException] se o cofre foi alterado. */
     override fun readPassword(): CharArray? {
-        val stored = preferences.getString(WRAPPED_PASSWORD_KEY, null) ?: return null
+        val stored = runCatching { preferences.getString(WRAPPED_PASSWORD_KEY, null) }
+            .getOrNull() ?: return null
         val envelope = runCatching {
             Base64.decode(stored, Base64.NO_WRAP)
         }.getOrElse { throw InvalidBackupEnvelopeException() }

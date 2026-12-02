@@ -22,13 +22,16 @@ object AutoBackupFiles {
         name.startsWith(PREFIX) && name.endsWith(EXTENSION)
 
     /** Data codificada no nome, ou null se o nome não for um backup nosso. */
-    fun dateOf(name: String): LocalDate? = runCatching {
-        LocalDate.parse(name.removePrefix(PREFIX).removeSuffix(EXTENSION))
-    }.getOrNull()
+    fun dateOf(name: String): LocalDate? {
+        if (!isBackupFile(name)) return null
+        return runCatching {
+            LocalDate.parse(name.removePrefix(PREFIX).removeSuffix(EXTENSION))
+        }.getOrNull()
+    }
 
     /** Nomes mais antigos que devem ser apagados, mantendo os [keep] novos. */
     fun obsoleteNames(names: List<String>, keep: Int = MAX_FILES): List<String> {
-        val dated = names.mapNotNull { name -> dateOf(name)?.let { name to it } }
+        val dated = names.filter(::isBackupFile).mapNotNull { name -> dateOf(name)?.let { name to it } }
         return dated.sortedByDescending { it.second }.drop(keep).map { it.first }.sorted()
     }
 

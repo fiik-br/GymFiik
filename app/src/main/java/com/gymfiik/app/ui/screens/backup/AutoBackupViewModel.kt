@@ -167,9 +167,14 @@ class AutoBackupViewModel(
 
     fun clearPassword() {
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                passwords.clear()
-                settings.setEnabled(false)
+            try {
+                withContext(Dispatchers.IO) {
+                    passwords.clear()
+                    settings.setEnabled(false)
+                }
+            } catch (e: Exception) {
+                notice.value = "Não foi possível remover a senha." to true
+                return@launch
             }
             scheduler.cancel()
             hasPassword.value = false

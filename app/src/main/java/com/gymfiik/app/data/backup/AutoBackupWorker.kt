@@ -21,31 +21,52 @@ class AutoBackupWorker(
             ?: return Result.failure()
         val settings = container.autoBackupPreferences
 
-        val password = try {
-            container.backupPasswordVault.readPassword()
-        } catch (e: Exception) {
-            settings.recordRun(AutoBackupRun(System.currentTimeMillis(), "", AutoBackupOutcome.FAILED))
-            return Result.failure()
-        }
+        // Nada a fazer (sem configuração completa): nem sequer ler o cofre.
+        if (!settings.snapshot().enabled) return Result.success()
 
-        val executor = AutoBackupExecutor(
-            settings = settings,
-            passwordProvider = { password },
-            folderFactory = { uri ->
-                SafBackupFolder(Uri.parse(uri), applicationContext.contentResolver)
-            },
-            buildDocument = container.backupManager::buildBackupDocument,
-        )
-        val run = executor.execute()
-        if (run.outcome != AutoBackupOutcome.SKIPPED) settings.recordRun(run)
+        var password: CharArray? = null
+        return try {
+            password = try {
+                container.backupPasswordVault.readPassword()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                settings.recordRun(
+                    AutoBackupRun(
+                        System.currentTimeMillis(),
+                        "",
+                        AutoBackupOutcome.FAILED,
+                        e.javaClass.simpleName,
+                    ),
+                )
+                return Result.failure()
+            }
+            val secret = password
+            if (secret == null) {
+                return Result.success()
+            }
 
-        return when (run.outcome) {
-            AutoBackupOutcome.SUCCESS,
-            AutoBackupOutcome.SKIPPED,
-            -> Result.success()
-            AutoBackupOutcome.PERMISSION_LOST -> Result.failure()
-            AutoBackupOutcome.FAILED ->
-                if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+            val executor = AutoBackupExecutor(
+                settings = settings,
+                passwordProvider = { secret },
+                folderFactory = { uri ->
+                    SafBackupFolder(Uri.parse(uri), applicationContext.contentResolver)
+                },
+                buildDocument = container.backupManager::buildBackupDocument,
+            )
+            val run = executor.execute()
+            if (run.outcome != AutoBackupOutcome.SKIPPED) settings.recordRun(run)
+
+            when (run.outcome) {
+                AutoBackupOutcome.SUCCESS,
+                AutoBackupOutcome.SKIPPED,
+                -> Result.success()
+                AutoBackupOutcome.PERMISSION_LOST -> Result.failure()
+                AutoBackupOutcome.FAILED ->
+                    if (runAttemptCount < MAX_ATTEMPTS) Result.retry() else Result.failure()
+            }
+        } finally {
+            password?.fill('\u0000')
         }
     }
 
