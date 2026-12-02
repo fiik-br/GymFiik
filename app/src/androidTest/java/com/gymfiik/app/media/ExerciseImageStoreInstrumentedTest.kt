@@ -59,17 +59,21 @@ class ExerciseImageStoreInstrumentedTest {
     fun capturePruneDeletesOnlyAbandonedOldStagingFiles() {
         val store = ExerciseImageStore(context)
         val directory = File(context.cacheDir, "exercise_capture").apply { mkdirs() }
+        // Timestamps em segundos cheios: alguns sistemas de arquivos do
+        // Android arredondam mtime e um valor em milissegundos seria lido
+        // como "muito antigo", apagando também o arquivo recente.
+        val now = 1_000_000L
         val stale = File(directory, "stale.jpg").apply {
             writeText("stale")
-            setLastModified(800L)
+            setLastModified(now - 10_000L)
         }
         val fresh = File(directory, "fresh.jpg").apply {
             writeText("fresh")
-            setLastModified(950L)
+            setLastModified(now - 1_000L)
         }
 
         try {
-            store.pruneCaptureStaging(maxAgeMillis = 100L, now = { 1_000L })
+            store.pruneCaptureStaging(maxAgeMillis = 5_000L, now = { now })
 
             assertFalse(stale.exists())
             assertTrue(fresh.isFile)
