@@ -3,15 +3,10 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Tela Treinos redesenhada: foto, data, saudação e selo de sequência no topo.",
-    "Card \"Treino do dia\" com prévia dos exercícios e botão para iniciar.",
-    "Áreas rápidas com Cronômetro, Carga 1RM, Histórico e Exercícios.",
-    "Card \"Última métrica\" com volume, variação e peso/duração/séries.",
-    "Fichas ativas com badge, contagem e barra de progresso.",
-    "Navegação inferior com ícones e rótulos.",
-    "Cor do app agora recolore o tema todo; padrão cinza grafite.",
-    "Modo escuro: claro, escuro ou seguir o dispositivo (padrão).",
-    "Exercícios padrão ganham ícone animado colorido por grupo muscular.",
+    "Backup automático no Drive: escolha a pasta e o app salva sozinho (todo dia, 3 dias ou semanal).",
+    "Arquivos datados na pasta; o app mantém os 7 backups mais recentes.",
+    "A senha do backup automático fica cifrada no cofre de chaves do aparelho.",
+    "Sem INTERNET: quem sincroniza a pasta com o Drive é o próprio sistema.",
 )
 
 internal fun releaseNotesDecision(
