@@ -36,6 +36,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +65,7 @@ import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.ui.components.describeWorkoutSet
 import com.gymfiik.app.ui.components.formatDateTime
+import com.gymfiik.app.ui.components.formatElapsedDuration
 
 /**
  * Workout session screen: with no workout running it lists the active
@@ -138,6 +142,25 @@ fun WorkoutSessionScreen(
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                },
+                actions = {
+                    val startedAt = state.ongoing?.startedAt
+                    if (startedAt != null) {
+                        val elapsed = rememberElapsedMillis(startedAt)
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.padding(end = 8.dp),
+                        ) {
+                            Text(
+                                text = formatElapsedDuration(elapsed),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontFamily = LocalMonoFontFamily.current,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
                     }
                 },
             )
@@ -581,4 +604,18 @@ private fun FinishWorkoutDialog(
             }
         },
     )
+}
+
+@Composable
+private fun rememberElapsedMillis(startedAt: Long): Long {
+    val elapsed by produceState(
+        initialValue = (System.currentTimeMillis() - startedAt).coerceAtLeast(0L),
+        key1 = startedAt,
+    ) {
+        while (isActive) {
+            value = (System.currentTimeMillis() - startedAt).coerceAtLeast(0L)
+            delay(1_000L)
+        }
+    }
+    return elapsed
 }
