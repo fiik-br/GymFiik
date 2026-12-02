@@ -46,6 +46,7 @@ import com.gymfiik.app.ui.theme.ThemeMode
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenAutoBackup: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
     val accentArgb by viewModel.currentAccentArgb.collectAsState(
@@ -186,6 +187,17 @@ fun SettingsScreen(
                         Text("Backup e restauração", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "Leve seus dados para outro aparelho com um arquivo criptografado.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                GymFiikPanelDivider()
+                GymFiikPanelRow(onClick = onOpenAutoBackup) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Backup automático (Drive)", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Escolha uma pasta e o app salva seus dados sozinho, sem internet.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

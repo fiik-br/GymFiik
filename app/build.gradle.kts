@@ -22,8 +22,8 @@ android {
         applicationId = "com.gymfiik.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 7
+        versionName = "0.1.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Debug e testes ganham as fichas de exemplo; o release comeca
         // limpo, apenas com o catalogo de exercicios. O valor e trocado
@@ -149,6 +149,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
     implementation("androidx.room:room-runtime:2.8.0")
     implementation("androidx.datastore:datastore-preferences:1.1.7")
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("androidx.room:room-ktx:2.8.0")
     implementation("androidx.sqlite:sqlite:2.7.0")
     implementation("net.zetetic:sqlcipher-android:4.19.1")

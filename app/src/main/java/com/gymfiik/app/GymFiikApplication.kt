@@ -3,8 +3,12 @@ package com.gymfiik.app
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
+import com.gymfiik.app.data.backup.AutoBackupPreferences
+import com.gymfiik.app.data.backup.AutoBackupScheduler
 import com.gymfiik.app.data.backup.BackupManager
+import com.gymfiik.app.data.backup.BackupPasswordVault
 import com.gymfiik.app.data.backup.BackupShareStore
+import com.gymfiik.app.data.backup.WorkManagerAutoBackupScheduler
 import com.gymfiik.app.data.local.AppDatabase
 import com.gymfiik.app.data.local.DatabaseEncryption
 import com.gymfiik.app.data.local.MIGRATION_3_4
@@ -161,6 +165,21 @@ class AppContainer(
             settingsRepository = settingsRepository,
             profileImageStore = profileImageStore,
         )
+    }
+
+    /** Configuração e histórico do backup automático no Drive. */
+    val autoBackupPreferences: AutoBackupPreferences by lazy {
+        AutoBackupPreferences(appContext)
+    }
+
+    /** Senha do backup automático, cifrada com chave do Android Keystore. */
+    val backupPasswordVault: BackupPasswordVault by lazy {
+        BackupPasswordVault(appContext)
+    }
+
+    /** Agendamento periódico/pontual via WorkManager. */
+    val autoBackupScheduler: AutoBackupScheduler by lazy {
+        WorkManagerAutoBackupScheduler(appContext)
     }
 
     private companion object {

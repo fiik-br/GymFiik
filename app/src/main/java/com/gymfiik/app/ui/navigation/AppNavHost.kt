@@ -20,6 +20,7 @@ import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_EVOLUCAO
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_FICHAS
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_PERFIL
 import com.gymfiik.app.ui.navigation.AppDestinations.ROUTE_TREINOS
+import com.gymfiik.app.ui.screens.backup.AutoBackupScreen
 import com.gymfiik.app.ui.screens.backup.BackupScreen
 import com.gymfiik.app.ui.screens.body.BodyMetricFormScreen
 import com.gymfiik.app.ui.screens.body.BodyMetricsScreen
@@ -51,6 +52,7 @@ private const val ARG_SESSION_ID = "sessionId"
 private const val SESSION_ID_QUERY_PREFIX = "?$ARG_SESSION_ID="
 private const val ROUTE_BODY_METRIC_FORM = "bodyMetricForm"
 private const val ROUTE_BACKUP = "backup"
+private const val ROUTE_AUTO_BACKUP = "backupAuto"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_STOPWATCH = "stopwatch"
 private const val ROUTE_ONE_RM = "oneRm"
@@ -114,6 +116,7 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onOpenBackup = { navController.navigate(ROUTE_BACKUP) },
+                    onOpenAutoBackup = { navController.navigate(ROUTE_AUTO_BACKUP) },
                 )
             }
             composable(ROUTE_EXERCISES) {
@@ -212,6 +215,11 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
             }
             composable(ROUTE_BACKUP) {
                 BackupScreen(
+                    onBack = { navController.popBackStack() },
+                )
+            }
+            composable(ROUTE_AUTO_BACKUP) {
+                AutoBackupScreen(
                     onBack = { navController.popBackStack() },
                 )
             }

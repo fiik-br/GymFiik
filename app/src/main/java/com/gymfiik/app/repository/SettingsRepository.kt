@@ -5,14 +5,11 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-
-private val Context.settingsDataStore by preferencesDataStore(name = "gymfiik_settings")
 
 data class PrivacySettings(
     val blockScreenCapture: Boolean,
@@ -30,28 +27,28 @@ class SettingsRepository(private val context: Context) {
     private val blockScreenCaptureKey = booleanPreferencesKey("block_screen_capture")
     private val blockOnLaunchKey = booleanPreferencesKey("block_on_launch")
 
-    val accentArgb: Flow<Int> = context.settingsDataStore.data
+    val accentArgb: Flow<Int> = context.appSettingsDataStore.data
         .map { prefs -> prefs[accentKey] ?: AccentOptions.GRAFITE.argb }
 
-    val themeMode: Flow<ThemeMode> = context.settingsDataStore.data
+    val themeMode: Flow<ThemeMode> = context.appSettingsDataStore.data
         .map { prefs -> ThemeMode.fromValue(prefs[themeModeKey] ?: ThemeMode.LIGHT.storageValue) }
 
-    val lastSeenReleaseNotesVersion: Flow<Int?> = context.settingsDataStore.data
+    val lastSeenReleaseNotesVersion: Flow<Int?> = context.appSettingsDataStore.data
         .map { prefs -> prefs[lastSeenReleaseNotesKey] }
 
-    val profilePhotoPath: Flow<String?> = context.settingsDataStore.data
+    val profilePhotoPath: Flow<String?> = context.appSettingsDataStore.data
         .map { prefs -> prefs[profilePhotoPathKey] }
 
-    val profileBannerPath: Flow<String?> = context.settingsDataStore.data
+    val profileBannerPath: Flow<String?> = context.appSettingsDataStore.data
         .map { prefs -> prefs[profileBannerPathKey] }
 
-    val blockScreenCapture: Flow<Boolean> = context.settingsDataStore.data
+    val blockScreenCapture: Flow<Boolean> = context.appSettingsDataStore.data
         .map { prefs -> prefs[blockScreenCaptureKey] ?: DEFAULT_BLOCK_SCREEN_CAPTURE }
 
-    val blockOnLaunch: Flow<Boolean> = context.settingsDataStore.data
+    val blockOnLaunch: Flow<Boolean> = context.appSettingsDataStore.data
         .map { prefs -> prefs[blockOnLaunchKey] ?: DEFAULT_BLOCK_ON_LAUNCH }
 
-    suspend fun privacySnapshot(): PrivacySettings = context.settingsDataStore.data
+    suspend fun privacySnapshot(): PrivacySettings = context.appSettingsDataStore.data
         .map { prefs ->
             PrivacySettings(
                 blockScreenCapture = prefs[blockScreenCaptureKey] ?: DEFAULT_BLOCK_SCREEN_CAPTURE,
@@ -61,35 +58,35 @@ class SettingsRepository(private val context: Context) {
         .first()
 
     suspend fun setAccentArgb(argb: Int) {
-        context.settingsDataStore.edit { prefs -> prefs[accentKey] = argb }
+        context.appSettingsDataStore.edit { prefs -> prefs[accentKey] = argb }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
-        context.settingsDataStore.edit { prefs -> prefs[themeModeKey] = mode.storageValue }
+        context.appSettingsDataStore.edit { prefs -> prefs[themeModeKey] = mode.storageValue }
     }
 
     suspend fun setLastSeenReleaseNotesVersion(version: Int) {
-        context.settingsDataStore.edit { prefs -> prefs[lastSeenReleaseNotesKey] = version }
+        context.appSettingsDataStore.edit { prefs -> prefs[lastSeenReleaseNotesKey] = version }
     }
 
     suspend fun setProfilePhotoPath(path: String?) {
-        context.settingsDataStore.edit { prefs ->
+        context.appSettingsDataStore.edit { prefs ->
             if (path == null) prefs.remove(profilePhotoPathKey) else prefs[profilePhotoPathKey] = path
         }
     }
 
     suspend fun setProfileBannerPath(path: String?) {
-        context.settingsDataStore.edit { prefs ->
+        context.appSettingsDataStore.edit { prefs ->
             if (path == null) prefs.remove(profileBannerPathKey) else prefs[profileBannerPathKey] = path
         }
     }
 
     suspend fun setBlockScreenCapture(enabled: Boolean) {
-        context.settingsDataStore.edit { prefs -> prefs[blockScreenCaptureKey] = enabled }
+        context.appSettingsDataStore.edit { prefs -> prefs[blockScreenCaptureKey] = enabled }
     }
 
     suspend fun setBlockOnLaunch(enabled: Boolean) {
-        context.settingsDataStore.edit { prefs -> prefs[blockOnLaunchKey] = enabled }
+        context.appSettingsDataStore.edit { prefs -> prefs[blockOnLaunchKey] = enabled }
     }
 
     companion object {
