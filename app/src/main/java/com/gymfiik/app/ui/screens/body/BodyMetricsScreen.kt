@@ -1,5 +1,7 @@
 package com.gymfiik.app.ui.screens.body
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -89,7 +92,21 @@ fun BodyMetricsScreen(
             }
         }
         item(key = "body-map") {
-            Box(modifier = Modifier.padding(bottom = 18.dp)) { BodyMapPanel(latest, sex) }
+            val context = LocalContext.current
+            val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+                uri?.let { target ->
+                    runCatching {
+                        context.contentResolver.openOutputStream(target, "wt")?.use { out ->
+                            out.write(bodyMetricsCsv(entries).toByteArray())
+                        }
+                    }
+                }
+            }
+            Box(modifier = Modifier.padding(bottom = 18.dp)) { BodyMapPanel(latest, sex, entries.getOrNull(1), measuredProgress(latest)) }
+            androidx.compose.material3.TextButton(
+                onClick = { csvLauncher.launch("metricas.csv") },
+                modifier = Modifier.padding(start = 8.dp),
+            ) { Text("Exportar CSV") }
         }
         item(key = "new-entry") {
             Box(modifier = Modifier.padding(bottom = 18.dp)) {
@@ -221,7 +238,7 @@ private fun formatBodyMetricDelta(value: Double, unit: String): String {
  * as the two headline numbers.
  */
 @Composable
-private fun BodyMapPanel(latest: BodyMetricEntry?, sex: com.gymfiik.app.domain.model.Sex) {
+private fun BodyMapPanel(latest: BodyMetricEntry?, sex: com.gymfiik.app.domain.model.Sex, previous: BodyMetricEntry?, progress: Float) {
     GymFiikPanel {
         Column(modifier = Modifier.padding(top = 14.dp)) {
             Text(
@@ -230,7 +247,7 @@ private fun BodyMapPanel(latest: BodyMetricEntry?, sex: com.gymfiik.app.domain.m
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
-            BodyMapFigure(entry = latest, sex = sex)
+            BodyMapFigure(entry = latest, sex = sex, previous = previous, progress = progress)
         }
         GymFiikPanelDivider()
         Row(modifier = Modifier.fillMaxWidth()) {
@@ -306,4 +323,34 @@ private fun BodyMetricListRow(entry: BodyMetricEntry) {
             }
         }
     }
+}
+
+
+/** Fração das 7 partes medidas (0..1). */
+private fun measuredProgress(entry: BodyMetricEntry?): Float {
+    if (entry == null) return 0f
+    val measured = listOfNotNull(
+        entry.chestCm, entry.waistCm, entry.hipCm,
+        entry.leftArmCm, entry.rightArmCm, entry.leftThighCm, entry.rightThighCm,
+    ).size
+    return measured / 7f
+}
+
+
+/** Exportação offline das métricas em CSV (texto, sem dependências). */
+fun bodyMetricsCsv(entries: List<BodyMetricEntry>): String {
+    val header = listOf(
+        "data", "peso_kg", "gordura_%", "peito_cm", "cintura_cm", "quadril_cm",
+        "braco_esq_cm", "braco_dir_cm", "coxa_esq_cm", "coxa_dir_cm", "observacoes",
+    )
+    fun cell(value: String): String = "\"" + value.replace("\"", "\"\"") + "\""
+    fun num(v: Double?): String = v?.let { formatDecimalValue(it) } ?: ""
+    val rows = entries.map { e ->
+        listOf(
+            e.date.toString(), num(e.weightKg), num(e.bodyFatPercent), num(e.chestCm), num(e.waistCm),
+            num(e.hipCm), num(e.leftArmCm), num(e.rightArmCm), num(e.leftThighCm), num(e.rightThighCm),
+            e.notes ?: "",
+        ).joinToString(",") { cell(it) }
+    }
+    return (listOf(header.joinToString(",")) + rows).joinToString("\n")
 }

@@ -123,10 +123,11 @@ fun OnboardingScreen(
     val step = steps[stepIndex]
     val isLast = stepIndex == steps.lastIndex
     val infinite = rememberInfiniteTransition(label = "onb")
+    val reduceMotion = com.gymfiik.app.ui.components.rememberReduceMotion()
     val pulse by infinite.animateFloat(
         initialValue = 1f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(tween(1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        targetValue = if (reduceMotion) 1f else 1.06f,
+        animationSpec = infiniteRepeatable(tween(if (reduceMotion) 1 else 1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "pulse",
     )
     val animatedAccent by animateColorAsState(accent, label = "accent")

@@ -493,7 +493,10 @@ private fun SessionDetailContent(
                 ?: "Em andamento",
             style = MaterialTheme.typography.bodyMedium,
         )
-        sessionDurationLabel(session.startedAt, session.finishedAt)?.let {
+        session.finishedAt?.let { finished ->
+            val precise = com.gymfiik.app.ui.components.formatElapsedDuration((finished - session.startedAt).coerceAtLeast(0L))
+            Text(text = "Duração: $precise", style = MaterialTheme.typography.bodyMedium)
+        } ?: sessionDurationLabel(session.startedAt, session.finishedAt)?.let {
             Text(text = "Duração: $it", style = MaterialTheme.typography.bodyMedium)
         }
         session.notes?.takeIf { it.isNotBlank() }?.let {

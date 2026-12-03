@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.domain.model.BodyMetricEntry
 import com.gymfiik.app.ui.theme.GymOnSurface
@@ -25,6 +27,7 @@ import com.gymfiik.app.ui.theme.LocalAccentColor
 private data class Callout(
     val label: String,
     val valueCm: Double?,
+    val previousCm: Double?,
     val anchor: Offset,
     val textTop: Offset,
     val alignLeft: Boolean,
@@ -147,13 +150,30 @@ fun BodyMapFigure(
     entry: BodyMetricEntry?,
     modifier: Modifier = Modifier,
     sex: com.gymfiik.app.domain.model.Sex = com.gymfiik.app.domain.model.Sex.UNSPECIFIED,
+    previous: BodyMetricEntry? = null,
+    /** Anel de evolução (0..1), ex.: quantas das 7 partes já têm medida. */
+    progress: Float? = null,
 ) {
     val accent = LocalAccentColor.current
     val isFemale = sex == com.gymfiik.app.domain.model.Sex.MULHER
+    val summary = buildString {
+        append(if (isFemale) "Figura corporal mulher" else "Figura corporal homem")
+        entry?.let { append("; medidas de hoje") } ?: append("; sem medidas")
+        append("; 7 partes medidas: ")
+        append(
+            listOfNotNull(
+                entry?.chestCm, entry?.waistCm, entry?.hipCm,
+                entry?.leftArmCm, entry?.rightArmCm, entry?.leftThighCm, entry?.rightThighCm,
+            ).count(),
+        )
+    }
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(340.dp),
+            .height(340.dp)
+            .clearAndSetSemantics {
+                contentDescription = summary
+            },
     ) {
         val w = size.width
         val h = size.height
@@ -238,14 +258,15 @@ fun BodyMapFigure(
         val leftTextX = cx - 30f * u
         val rightTextX = cx + 20f * u
 
+        val prev = previous
         val callouts = listOf(
-            Callout("Peito", entry?.chestCm, Offset(cx + 6.5f * u, 29.5f * u), Offset(rightTextX, 10f * u), alignLeft = true),
-            Callout("Braço D", entry?.rightArmCm, Offset(cx + 16.6f * u, 28.5f * u), Offset(rightTextX, 26f * u), alignLeft = true),
-            Callout("Quadril", entry?.hipCm, Offset(cx + 11.2f * u, 52f * u), Offset(rightTextX, 50f * u), alignLeft = true),
-            Callout("Coxa D", entry?.rightThighCm, Offset(cx + 6.8f * u, 60f * u), Offset(rightTextX, 66f * u), alignLeft = true),
-            Callout("Braço E", entry?.leftArmCm, Offset(cx - 16.6f * u, 28.5f * u), Offset(leftTextX, 26f * u), alignLeft = false),
-            Callout("Cintura", entry?.waistCm, Offset(cx - 8.5f * u, 45f * u), Offset(leftTextX, 40f * u), alignLeft = false),
-            Callout("Coxa E", entry?.leftThighCm, Offset(cx - 6.8f * u, 60f * u), Offset(leftTextX, 66f * u), alignLeft = false),
+            Callout("Peito", entry?.chestCm, prev?.chestCm, Offset(cx + 6.5f * u, 29.5f * u), Offset(rightTextX, 10f * u), alignLeft = true),
+            Callout("Braço D", entry?.rightArmCm, prev?.rightArmCm, Offset(cx + 16.6f * u, 28.5f * u), Offset(rightTextX, 26f * u), alignLeft = true),
+            Callout("Quadril", entry?.hipCm, prev?.hipCm, Offset(cx + 11.2f * u, 52f * u), Offset(rightTextX, 50f * u), alignLeft = true),
+            Callout("Coxa D", entry?.rightThighCm, prev?.rightThighCm, Offset(cx + 6.8f * u, 60f * u), Offset(rightTextX, 66f * u), alignLeft = true),
+            Callout("Braço E", entry?.leftArmCm, prev?.leftArmCm, Offset(cx - 16.6f * u, 28.5f * u), Offset(leftTextX, 26f * u), alignLeft = false),
+            Callout("Cintura", entry?.waistCm, prev?.waistCm, Offset(cx - 8.5f * u, 45f * u), Offset(leftTextX, 40f * u), alignLeft = false),
+            Callout("Coxa E", entry?.leftThighCm, prev?.leftThighCm, Offset(cx - 6.8f * u, 60f * u), Offset(leftTextX, 66f * u), alignLeft = false),
         )
 
         val namePaint = Paint().apply {
@@ -262,7 +283,18 @@ fun BodyMapFigure(
 
         callouts.forEach { callout ->
             val labelTop = callout.textTop
-            val valueText = callout.valueCm?.let { "${formatDecimalValue(it)} cm" } ?: "—"
+            val measured = callout.valueCm != null
+            val valueText = callout.valueCm?.let { current ->
+                val base = "${formatDecimalValue(current)} cm"
+                callout.previousCm?.let { before ->
+                    val delta = current - before
+                    when {
+                        kotlin.math.abs(delta) < 0.05 -> base
+                        delta > 0 -> "$base ↑ +${formatDecimalValue(delta)}"
+                        else -> "$base ↓ ${formatDecimalValue(delta)}"
+                    }
+                } ?: base
+            } ?: "—"
             val labelLineY = labelTop.y + 3.6f * u
 
             val lineStartX = if (callout.alignLeft) {
@@ -278,7 +310,13 @@ fun BodyMapFigure(
                 strokeWidth = 1.2f * u,
                 cap = StrokeCap.Round,
             )
-            drawCircle(color = accent, radius = 0.9f * u, center = callout.anchor)
+            // Partes já medidas: halo + ponto maior; sem medida: ponto discreto.
+            if (measured) {
+                drawCircle(color = accent.copy(alpha = 0.20f), radius = 2.4f * u, center = callout.anchor)
+                drawCircle(color = accent, radius = 1.25f * u, center = callout.anchor)
+            } else {
+                drawCircle(color = GymOnSurfaceMuted.copy(alpha = 0.5f), radius = 0.9f * u, center = callout.anchor)
+            }
 
             val native = drawContext.canvas.nativeCanvas
             if (callout.alignLeft) {
@@ -292,6 +330,21 @@ fun BodyMapFigure(
                 native.drawText(callout.label, textX, labelTop.y, namePaint)
                 native.drawText(valueText, textX, labelTop.y + 4.4f * u, valuePaint)
             }
+        }
+        // Anel de evolução (quantas das 7 partes já têm medida).
+        progress?.let { p ->
+            val ringRadius = u * 3.2f
+            val center = Offset(cx, 96.5f * u)
+            drawCircle(color = GymSurfaceStroke, radius = ringRadius, center = center, style = Stroke(width = u * 0.8f))
+            drawArc(
+                color = accent,
+                startAngle = -90f,
+                sweepAngle = 360f * p.coerceIn(0f, 1f),
+                useCenter = false,
+                topLeft = Offset(center.x - ringRadius, center.y - ringRadius),
+                size = androidx.compose.ui.geometry.Size(ringRadius * 2f, ringRadius * 2f),
+                style = Stroke(width = u * 0.8f, cap = StrokeCap.Round),
+            )
         }
     }
 }

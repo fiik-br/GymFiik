@@ -202,6 +202,7 @@ fun WorkoutSessionScreen(
                     onDraftChange = viewModel::updateDraft,
                     onLogSet = viewModel::logSet,
                     onDeleteSet = { pendingSetDeletion = it },
+                    onRepeatLastSet = viewModel::repeatLastSet,
                     onFinishRequest = { showFinishDialog = true },
                 )
             }
@@ -367,6 +368,7 @@ private fun OngoingSessionContent(
     onDraftChange: (Long, SetField, String) -> Unit,
     onLogSet: (Long) -> Unit,
     onDeleteSet: (WorkoutSet) -> Unit,
+    onRepeatLastSet: (Long) -> Unit,
     onFinishRequest: () -> Unit,
 ) {
     LazyColumn(
@@ -393,6 +395,7 @@ private fun OngoingSessionContent(
                 },
                 onLogSet = { onLogSet(exercise.sessionExerciseId) },
                 onDeleteSet = onDeleteSet,
+                onRepeatLastSet = { onRepeatLastSet(exercise.sessionExerciseId) },
             )
         }
         item(key = "finish") {
@@ -419,6 +422,7 @@ private fun OngoingExerciseCard(
     onDraftChange: (SetField, String) -> Unit,
     onLogSet: () -> Unit,
     onDeleteSet: (WorkoutSet) -> Unit,
+    onRepeatLastSet: () -> Unit,
 ) {
     GymFiikGlassCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -488,6 +492,13 @@ private fun OngoingExerciseCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
+            }
+            if (exercise.sets.isNotEmpty()) {
+                androidx.compose.material3.TextButton(
+                    onClick = onRepeatLastSet,
+                    enabled = enabled,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Repetir última série") }
             }
             Button(
                 onClick = onLogSet,
@@ -566,6 +577,7 @@ private fun SetTextField(
 private fun FinishWorkoutDialog(
     notes: String,
     loggedSetCount: Int,
+    elapsedMillis: Long? = null,
     onNotesChange: (String) -> Unit,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
@@ -584,6 +596,13 @@ private fun FinishWorkoutDialog(
                     )
                 } else {
                     Text("As séries registradas ficam salvas no histórico.")
+                }
+                elapsedMillis?.let { ms ->
+                    Text(
+                        text = "Tempo total: ${com.gymfiik.app.ui.components.formatElapsedDuration(ms.coerceAtLeast(0L))}",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                 }
                 OutlinedTextField(
                     value = notes,

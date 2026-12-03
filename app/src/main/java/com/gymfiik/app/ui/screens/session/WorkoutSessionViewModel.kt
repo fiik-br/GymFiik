@@ -328,6 +328,25 @@ class WorkoutSessionViewModel(
      * pre-filled for the next set and the note is cleared (see
      * [draftAfterLoggedSet]).
      */
+    /** Repetir série: preenche o rascunho com a última série registrada deste exercício. */
+    fun repeatLastSet(sessionExerciseId: Long) {
+        val ongoing = _state.value.ongoing ?: return
+        val last = ongoing.exercises.firstOrNull { it.sessionExerciseId == sessionExerciseId }
+            ?.sets?.maxByOrNull { it.setNumber } ?: return
+        _state.update { current ->
+            current.copy(
+                drafts = current.drafts + (
+                    sessionExerciseId to SetDraft(
+                        reps = last.reps.toString(),
+                        weightKg = formatDecimalValue(last.weightKg),
+                        rpe = last.rpe?.toString() ?: "",
+                        notes = last.notes ?: "",
+                    )
+                ),
+            )
+        }
+    }
+
     fun logSet(sessionExerciseId: Long) {
         val state = _state.value
         val ongoing = state.ongoing ?: return
