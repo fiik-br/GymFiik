@@ -132,10 +132,15 @@ fun OnboardingScreen(
     val animatedAccent by animateColorAsState(accent, label = "accent")
 
     fun finish() {
-        scope.launch {
-            repository.setDisplayName(name.trim())
-            repository.setAge(ageText.trim().toIntOrNull())
-            repository.setSex(sex)
+        val finalName = name.trim()
+        val finalAge = ageText.trim().toIntOrNull()
+        val finalSex = sex
+        // `NonCancellable`: ao concluir, o `OnboardingGate` remove esta tela
+        // e cancela o `scope`; o salvamento não pode ser perdido no meio.
+        scope.launch(kotlinx.coroutines.NonCancellable) {
+            repository.setDisplayName(finalName)
+            repository.setAge(finalAge)
+            repository.setSex(finalSex)
             repository.setOnboardingCompletedVersion(BuildConfig.VERSION_CODE)
         }
     }
