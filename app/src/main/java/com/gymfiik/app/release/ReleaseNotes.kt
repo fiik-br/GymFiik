@@ -3,10 +3,11 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Backup automático no Drive: escolha a pasta e o app salva sozinho (todo dia, 3 dias ou semanal).",
-    "Arquivos datados na pasta; o app mantém os 7 backups mais recentes.",
-    "A senha do backup automático fica cifrada no cofre de chaves do aparelho.",
-    "Sem INTERNET: quem sincroniza a pasta com o Drive é o próprio sistema.",
+    "Configuração inicial animada na 1ª instalação e na atualização: nome, idade, sexo, foto, banner, tema e cor.",
+    "Nome, idade e sexo agora ficam salvos; editáveis em Configurações → Perfil ou no Perfil.",
+    "Seu nome aparece na saudação da tela Treinos.",
+    "Figura das métricas (Evolução) com versão homem e mulher, conforme sua escolha, e design renovado.",
+    "Tudo pode ser pulado e alterado depois.",
 )
 
 internal fun releaseNotesDecision(

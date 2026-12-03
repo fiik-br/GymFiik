@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.gymfiik.app.domain.model.Sex
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +28,11 @@ class SettingsRepository(private val context: Context) {
     private val blockScreenCaptureKey = booleanPreferencesKey("block_screen_capture")
     private val blockOnLaunchKey = booleanPreferencesKey("block_on_launch")
 
+    private val displayNameKey = stringPreferencesKey("profile_display_name")
+    private val profileAgeKey = intPreferencesKey("profile_age")
+    private val profileSexKey = stringPreferencesKey("profile_sex")
+    private val onboardingCompletedVersionKey = intPreferencesKey("onboarding_completed_version")
+
     val accentArgb: Flow<Int> = context.appSettingsDataStore.data
         .map { prefs -> prefs[accentKey] ?: AccentOptions.GRAFITE.argb }
 
@@ -47,6 +53,22 @@ class SettingsRepository(private val context: Context) {
 
     val blockOnLaunch: Flow<Boolean> = context.appSettingsDataStore.data
         .map { prefs -> prefs[blockOnLaunchKey] ?: DEFAULT_BLOCK_ON_LAUNCH }
+
+    /** Nome de exibição escolhido pelo usuário (vazio = não informado). */
+    val displayName: Flow<String> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[displayNameKey] ?: "" }
+
+    /** Idade em anos; null = não informada. */
+    val age: Flow<Int?> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[profileAgeKey] }
+
+    /** Sexo escolhido; `UNSPECIFIED` quando não informado. */
+    val sex: Flow<Sex> = context.appSettingsDataStore.data
+        .map { prefs -> Sex.fromStorage(prefs[profileSexKey]) }
+
+    /** Última versão (versionCode) que concluiu a configuração inicial. */
+    val onboardingCompletedVersion: Flow<Int> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[onboardingCompletedVersionKey] ?: 0 }
 
     suspend fun privacySnapshot(): PrivacySettings = context.appSettingsDataStore.data
         .map { prefs ->
@@ -87,6 +109,24 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setBlockOnLaunch(enabled: Boolean) {
         context.appSettingsDataStore.edit { prefs -> prefs[blockOnLaunchKey] = enabled }
+    }
+
+    suspend fun setDisplayName(name: String) {
+        context.appSettingsDataStore.edit { prefs -> prefs[displayNameKey] = name }
+    }
+
+    suspend fun setAge(age: Int?) {
+        context.appSettingsDataStore.edit { prefs ->
+            if (age == null || age <= 0) prefs.remove(profileAgeKey) else prefs[profileAgeKey] = age
+        }
+    }
+
+    suspend fun setSex(sex: Sex) {
+        context.appSettingsDataStore.edit { prefs -> prefs[profileSexKey] = sex.name }
+    }
+
+    suspend fun setOnboardingCompletedVersion(version: Int) {
+        context.appSettingsDataStore.edit { prefs -> prefs[onboardingCompletedVersionKey] = version }
     }
 
     companion object {

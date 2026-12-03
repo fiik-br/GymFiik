@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -16,7 +17,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,6 +42,8 @@ import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.screens.tabs.AccentPickerSheet
 import com.gymfiik.app.ui.screens.tabs.ProfileViewModel
 import com.gymfiik.app.ui.screens.tabs.ThemeModeSheet
+import com.gymfiik.app.domain.model.Sex
+import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.ThemeMode
 
@@ -57,6 +63,10 @@ fun SettingsScreen(
     )
     val blockScreenCapture by viewModel.blockScreenCapture.collectAsState(initialValue = false)
     val blockOnLaunch by viewModel.blockOnLaunch.collectAsState(initialValue = false)
+    val displayName by viewModel.displayName.collectAsState(initialValue = "")
+    val age by viewModel.age.collectAsState(initialValue = null)
+    val sex by viewModel.sex.collectAsState(initialValue = Sex.UNSPECIFIED)
+    var showProfileDialog by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
     var showThemeModePicker by remember { mutableStateOf(false) }
 
@@ -124,6 +134,24 @@ fun SettingsScreen(
                             text = AccentOptions.resolve(accentArgb).label,
                             style = MaterialTheme.typography.labelLarge,
                             color = AccentOptions.resolve(accentArgb).color,
+                        )
+                    }
+                }
+            }
+
+            GymFiikSectionHeader(title = "Perfil")
+            GymFiikPanel {
+                GymFiikPanelRow(onClick = { showProfileDialog = true }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Nome, idade e sexo", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            buildList {
+                                if (displayName.isNotBlank()) add(displayName)
+                                age?.let { add("$it anos") }
+                                add(sex.label)
+                            }.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -239,6 +267,21 @@ fun SettingsScreen(
         )
     }
 
+    if (showProfileDialog) {
+        ProfileInfoDialog(
+            initialName = displayName,
+            initialAge = age,
+            initialSex = sex,
+            onDismiss = { showProfileDialog = false },
+            onSave = { name, ageValue, sexValue ->
+                viewModel.setDisplayName(name)
+                viewModel.setAge(ageValue)
+                viewModel.setSex(sexValue)
+                showProfileDialog = false
+            },
+        )
+    }
+
     if (showThemeModePicker) {
         ThemeModeSheet(
             current = themeMode,
@@ -249,4 +292,39 @@ fun SettingsScreen(
             onDismiss = { showThemeModePicker = false },
         )
     }
+}
+
+@Composable
+private fun ProfileInfoDialog(
+    initialName: String,
+    initialAge: Int?,
+    initialSex: Sex,
+    onDismiss: () -> Unit,
+    onSave: (String, Int?, Sex) -> Unit,
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var ageText by remember { mutableStateOf(initialAge?.toString() ?: "") }
+    var sex by remember { mutableStateOf(initialSex) }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Perfil") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nome") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = ageText, onValueChange = { ageText = it.filter(Char::isDigit).take(3) }, label = { Text("Idade") },
+                    singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Sex.entries.forEach { option ->
+                        val selected = option == sex
+                        androidx.compose.material3.FilterChip(selected = selected, onClick = { sex = option }, label = { Text(option.label) })
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(name.trim(), ageText.trim().toIntOrNull(), sex) }) { Text("Salvar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
 }

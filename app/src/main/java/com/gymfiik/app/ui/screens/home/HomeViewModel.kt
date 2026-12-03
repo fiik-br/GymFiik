@@ -148,6 +148,7 @@ data class HomeUiState(
     val activeTemplates: List<WorkoutTemplate> = emptyList(),
     val latestBodyMetric: BodyMetricEntry? = null,
     val profilePhotoPath: String? = null,
+    val displayName: String = "",
     val streakDays: Int? = null,
     val templateProgress: Map<Long, TemplateSetProgress> = emptyMap(),
     val volumePoints: List<SessionVolumePoint> = emptyList(),
@@ -162,6 +163,7 @@ class HomeViewModel(
 ) : ViewModel() {
 
     private val profilePhotoPath: Flow<String?> = settingsRepository?.profilePhotoPath ?: flowOf(null)
+    private val displayName: Flow<String> = settingsRepository?.displayName ?: flowOf("")
 
     private val baseState: Flow<HomeUiState> = combine(
         workoutRepository.observeSessions(),
@@ -188,7 +190,7 @@ class HomeViewModel(
             templateProgress = progress,
             sessionsThisMonth = sessionsInMonth(sessions, YearMonth.now()),
         )
-    }
+    }.combine(displayName) { state, name -> state.copy(displayName = name) }
 
     val state: StateFlow<HomeUiState> = combine(
         baseState,

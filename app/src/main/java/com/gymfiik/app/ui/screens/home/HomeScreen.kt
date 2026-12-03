@@ -80,7 +80,7 @@ fun HomeScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        HomeTopBar(photoPath = state.profilePhotoPath, streakDays = state.streakDays)
+        HomeTopBar(photoPath = state.profilePhotoPath, streakDays = state.streakDays, displayName = state.displayName)
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
@@ -122,7 +122,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeTopBar(photoPath: String?, streakDays: Int?) {
+private fun HomeTopBar(photoPath: String?, streakDays: Int?, displayName: String) {
     val locale = Locale.forLanguageTag("pt-BR")
     val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d 'de' MMM", locale))
         .replaceFirstChar { it.titlecase(locale) }
@@ -155,7 +155,7 @@ private fun HomeTopBar(photoPath: String?, streakDays: Int?) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "Olá, atleta",
+                    text = if (displayName.isBlank()) "Olá, atleta" else "Olá, $displayName",
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )

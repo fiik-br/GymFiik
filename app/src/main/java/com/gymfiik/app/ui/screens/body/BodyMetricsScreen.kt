@@ -68,6 +68,7 @@ fun BodyMetricsScreen(
     viewModel: BodyMetricsViewModel = viewModel(factory = BodyMetricsViewModel.Factory),
 ) {
     val entries by viewModel.entries.collectAsState()
+    val sex by viewModel.sex.collectAsState()
     val latest = entries.firstOrNull()
     val availableKinds = availableBodyMetricKinds(entries)
     var selectedKind by remember { mutableStateOf<BodyMetricKind?>(null) }
@@ -88,7 +89,7 @@ fun BodyMetricsScreen(
             }
         }
         item(key = "body-map") {
-            Box(modifier = Modifier.padding(bottom = 18.dp)) { BodyMapPanel(latest) }
+            Box(modifier = Modifier.padding(bottom = 18.dp)) { BodyMapPanel(latest, sex) }
         }
         item(key = "new-entry") {
             Box(modifier = Modifier.padding(bottom = 18.dp)) {
@@ -220,7 +221,7 @@ private fun formatBodyMetricDelta(value: Double, unit: String): String {
  * as the two headline numbers.
  */
 @Composable
-private fun BodyMapPanel(latest: BodyMetricEntry?) {
+private fun BodyMapPanel(latest: BodyMetricEntry?, sex: com.gymfiik.app.domain.model.Sex) {
     GymFiikPanel {
         Column(modifier = Modifier.padding(top = 14.dp)) {
             Text(
@@ -229,7 +230,7 @@ private fun BodyMapPanel(latest: BodyMetricEntry?) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
-            BodyMapFigure(entry = latest)
+            BodyMapFigure(entry = latest, sex = sex)
         }
         GymFiikPanelDivider()
         Row(modifier = Modifier.fillMaxWidth()) {

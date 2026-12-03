@@ -31,6 +31,7 @@ import com.gymfiik.app.data.backup.BackupIntake
 import com.gymfiik.app.data.local.DatabaseKeyException
 import com.gymfiik.app.security.AppLockViewModel
 import com.gymfiik.app.release.ReleaseNotesGate
+import com.gymfiik.app.ui.onboarding.OnboardingGate
 import com.gymfiik.app.ui.components.LavaBackground
 import com.gymfiik.app.ui.navigation.AppNavHost
 import com.gymfiik.app.ui.screens.lock.AppLockScreen
@@ -195,13 +196,17 @@ class MainActivity : FragmentActivity() {
                             )
                         }
 
-                        else -> ReleaseNotesGate(
+                        else -> OnboardingGate(
                             repository = container.settingsRepository,
-                            isUpgrade = remember { isAppUpgrade() },
                         ) {
-                            AppNavHost(
-                                openBackupOnStart = openBackupOnStart || BackupIntake.hasPending(),
-                            )
+                            ReleaseNotesGate(
+                                repository = container.settingsRepository,
+                                isUpgrade = remember { isAppUpgrade() },
+                            ) {
+                                AppNavHost(
+                                    openBackupOnStart = openBackupOnStart || BackupIntake.hasPending(),
+                                )
+                            }
                         }
                     }
                 }

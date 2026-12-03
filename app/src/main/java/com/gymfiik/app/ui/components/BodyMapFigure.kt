@@ -36,7 +36,19 @@ private data class Callout(
  * with [side] = +1 for the right half and -1 for the mirrored left half;
  * together they form the full figure.
  */
-private fun bodyHalfPath(cx: Float, u: Float, side: Float): Path = Path().apply {
+/** Proporções da silhueta: homens vs. mulheres. */
+private data class BodyShape(
+    val shoulder: Float,
+    val waist: Float,
+    val hip: Float,
+    val leg: Float,
+    val breast: Boolean,
+)
+
+private val MALE_SHAPE = BodyShape(shoulder = 1.10f, waist = 1.02f, hip = 0.98f, leg = 1.02f, breast = false)
+private val FEMALE_SHAPE = BodyShape(shoulder = 0.92f, waist = 0.86f, hip = 1.16f, leg = 0.96f, breast = true)
+
+private fun bodyHalfPath(cx: Float, u: Float, side: Float, s: BodyShape = MALE_SHAPE): Path = Path().apply {
     fun c(cp1X: Float, cp1Y: Float, cp2X: Float, cp2Y: Float, endX: Float, endY: Float) =
         cubicTo(
             cx + side * cp1X * u, cp1Y * u,
@@ -44,28 +56,28 @@ private fun bodyHalfPath(cx: Float, u: Float, side: Float): Path = Path().apply 
             cx + side * endX * u, endY * u,
         )
 
-    moveTo(cx + side * 2.6f * u, 15.2f * u)
+    moveTo(cx + side * 2.6f * u * s.shoulder, 15.2f * u)
     // Trapezius slope out to the shoulder.
-    c(5.5f, 15.8f, 10.5f, 18.2f, 13.5f, 21.5f)
+    c(5.5f * s.shoulder, 15.8f, 10.5f * s.shoulder, 18.2f, 13.5f * s.shoulder, 21.5f)
     // Deltoid/upper arm outer edge down to the elbow.
-    c(15.8f, 24.0f, 17.2f, 29.0f, 18.0f, 33.5f)
+    c(15.8f * s.shoulder, 24.0f, 17.2f * s.shoulder, 29.0f, 18.0f * s.shoulder, 33.5f)
     // Forearm (hand resting on the hip).
-    c(18.6f, 37.5f, 15.5f, 44.0f, 11.8f, 46.8f)
+    c(18.6f, 37.5f, 15.5f * s.hip, 44.0f, 11.8f * s.hip, 46.8f)
     // Hand around to the inner wrist.
     c(11.2f, 48.6f, 10.2f, 48.2f, 9.6f, 47.6f)
     // Forearm inner edge back up to the inner elbow.
     c(10.8f, 43.0f, 12.4f, 40.0f, 12.8f, 36.2f)
     // Inner upper arm up to the armpit.
-    c(13.2f, 32.0f, 11.4f, 27.5f, 8.8f, 25.5f)
-    // Torso side: lat/chest bulge, taper to the waist, flare to the hip.
-    c(10.6f, 27.0f, 11.8f, 31.5f, 11.6f, 34.5f)
-    c(11.2f, 38.5f, 9.3f, 40.5f, 8.3f, 43.0f)
-    c(7.4f, 45.5f, 9.6f, 47.8f, 10.8f, 49.5f)
+    c(13.2f * s.shoulder, 32.0f, 11.4f * s.shoulder, 27.5f, 8.8f * s.shoulder, 25.5f)
+    // Torso side: chest bulge, taper to the waist, flare to the hip.
+    c(10.6f * s.shoulder, 27.0f, 11.8f * s.waist, 31.5f, 11.6f * s.waist, 34.5f)
+    c(11.2f * s.waist, 38.5f, 9.3f * s.waist, 40.5f, 8.3f * s.hip, 43.0f)
+    c(7.4f * s.hip, 45.5f, 9.6f * s.hip, 47.8f, 10.8f * s.hip, 49.5f)
     // Outer thigh down to the knee.
-    c(10.4f, 53.5f, 8.6f, 60.5f, 6.8f, 66.5f)
+    c(10.4f * s.hip * s.leg, 53.5f, 8.6f * s.leg, 60.5f, 6.8f * s.leg, 66.5f)
     // Calf belly in to the ankle.
-    c(7.2f, 69.5f, 6.9f, 71.5f, 6.4f, 73.5f)
-    c(5.6f, 78.5f, 4.0f, 81.5f, 3.3f, 84.5f)
+    c(7.2f * s.leg, 69.5f, 6.9f * s.leg, 71.5f, 6.4f * s.leg, 73.5f)
+    c(5.6f * s.leg, 78.5f, 4.0f * s.leg, 81.5f, 3.3f * s.leg, 84.5f)
     // Foot wedge (toe points slightly outward).
     c(4.6f, 86.8f, 5.8f, 87.6f, 6.9f, 88.8f)
     lineTo(cx + side * 2.6f * u, 89.5f * u)
@@ -85,8 +97,10 @@ private fun bodyHalfPath(cx: Float, u: Float, side: Float): Path = Path().apply 
 fun BodyMapFigure(
     entry: BodyMetricEntry?,
     modifier: Modifier = Modifier,
+    sex: com.gymfiik.app.domain.model.Sex = com.gymfiik.app.domain.model.Sex.UNSPECIFIED,
 ) {
     val accent = LocalAccentColor.current
+    val shape = if (sex == com.gymfiik.app.domain.model.Sex.MULHER) FEMALE_SHAPE else MALE_SHAPE
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -128,10 +142,13 @@ fun BodyMapFigure(
         // --------------------------------------------------------------
         // Body: one half silhouette drawn twice (right + mirrored left).
         // --------------------------------------------------------------
-        val rightHalf = bodyHalfPath(cx, u, side = 1f)
-        val leftHalf = bodyHalfPath(cx, u, side = -1f)
-        drawPath(rightHalf, color = GymSurface)
-        drawPath(leftHalf, color = GymSurface)
+        val rightHalf = bodyHalfPath(cx, u, side = 1f, s = shape)
+        val leftHalf = bodyHalfPath(cx, u, side = -1f, s = shape)
+        // Preenchimento sutil + contorno limpo + halo de destaque.
+        drawPath(rightHalf, color = GymSurface.copy(alpha = 0.98f))
+        drawPath(leftHalf, color = GymSurface.copy(alpha = 0.98f))
+        drawPath(rightHalf, color = accent.copy(alpha = 0.05f))
+        drawPath(leftHalf, color = accent.copy(alpha = 0.05f))
         drawPath(rightHalf, color = outline, style = outlineStroke)
         drawPath(leftHalf, color = outline, style = outlineStroke)
 
@@ -140,6 +157,17 @@ fun BodyMapFigure(
         // --------------------------------------------------------------
         val detail = GymOnSurfaceMuted.copy(alpha = 0.45f)
         val detailStroke = Stroke(width = u * 0.6f, cap = StrokeCap.Round)
+        // Ombros mais marcados no homem; quadril mais largo na mulher.
+        if (shape.breast) {
+            val breast = Path().apply {
+                moveTo(cx - 8.2f * u, 33.2f * u)
+                cubicTo(cx - 6.2f * u, 36.6f * u, cx - 1.6f * u, 36.6f * u, cx - 0.6f * u, 33.6f * u)
+                moveTo(cx + 8.2f * u, 33.2f * u)
+                cubicTo(cx + 6.2f * u, 36.6f * u, cx + 1.6f * u, 36.6f * u, cx + 0.6f * u, 33.6f * u)
+            }
+            drawPath(breast, color = detail, style = detailStroke)
+        }
+
         // Pec underline with a sternum dip.
         val pecs = Path().apply {
             moveTo(cx - 9.2f * u, 31.5f * u)

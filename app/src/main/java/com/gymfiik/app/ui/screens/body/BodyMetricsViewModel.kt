@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.domain.model.Sex
+import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.validateBodyMetricEntry
 import com.gymfiik.app.ui.components.formatDecimalValue
@@ -179,7 +181,12 @@ data class BodyMetricFormState(
  */
 class BodyMetricsViewModel(
     private val repository: BodyMetricsRepository,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
+
+    /** Sexo escolhido; define a figura das métricas. */
+    val sex: StateFlow<Sex> = settingsRepository.sex
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Sex.UNSPECIFIED)
 
     /** Every registered entry, most recent first; empty list until the first emission. */
     val entries: StateFlow<List<BodyMetricEntry>> = repository.observeEntries()
@@ -244,7 +251,7 @@ class BodyMetricsViewModel(
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
                 val container = (application as GymFiikApplication).container
-                BodyMetricsViewModel(container.bodyMetricsRepository)
+                BodyMetricsViewModel(container.bodyMetricsRepository, container.settingsRepository)
             }
         }
     }

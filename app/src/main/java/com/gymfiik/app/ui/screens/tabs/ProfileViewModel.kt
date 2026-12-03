@@ -8,6 +8,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.domain.model.Sex
 import com.gymfiik.app.domain.model.RankingProgress
 import com.gymfiik.app.domain.model.SessionVolumePoint
 import com.gymfiik.app.domain.model.rankingProgress
@@ -297,6 +298,30 @@ class ProfileViewModel(
     /** Persists the chosen theme mode; MainActivity applies it app-wide. */
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
+    }
+
+    /** Nome de exibição escolhido pelo usuário. */
+    val displayName: StateFlow<String> = settingsRepository.displayName
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+
+    /** Idade em anos; null = não informada. */
+    val age: StateFlow<Int?> = settingsRepository.age
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Sexo escolhido; `UNSPECIFIED` = não informado. */
+    val sex: StateFlow<Sex> = settingsRepository.sex
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Sex.UNSPECIFIED)
+
+    fun setDisplayName(name: String) {
+        viewModelScope.launch { settingsRepository.setDisplayName(name) }
+    }
+
+    fun setAge(age: Int?) {
+        viewModelScope.launch { settingsRepository.setAge(age) }
+    }
+
+    fun setSex(sex: Sex) {
+        viewModelScope.launch { settingsRepository.setSex(sex) }
     }
 
     fun setBlockScreenCapture(enabled: Boolean) {
