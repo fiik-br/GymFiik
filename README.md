@@ -202,6 +202,18 @@ Para o modelo de ameaça completo e os controles atuais, veja
 
 Requisitos: Android 8.0 (API 26) ou superior.
 
+### Compatibilidade
+
+- **Android:** do 8.0 (API 26) até as versões mais recentes — o app é
+  compilado e tem como alvo a API 37.
+- **Arquiteturas (32 e 64 bits):** o APK de release é **universal** e
+  traz bibliotecas nativas (incl. SQLCipher) para `armeabi-v7a` (ARM
+  32 bits), `arm64-v8a` (ARM 64 bits — aparelhos atuais), `x86` e
+  `x86_64` (emuladores). Um único APK instala em qualquer um deles.
+- **Páginas de 16 KB:** as bibliotecas nativas são empacotadas sem
+  compressão e alinhadas a 16 KB, como exigem aparelhos recentes com
+  páginas de memória de 16 KB.
+
 ### Primeira abertura
 
 A configuração inicial coleta nome, idade, sexo, foto, banner, tema e
