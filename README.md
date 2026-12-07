@@ -409,10 +409,10 @@ padrão `<tipo>: <descrição>` (`feat`, `fix`, `chore`, `docs`, `test`).
 
 ## Licença
 
-Ainda não há um arquivo de licença no repositório; todos os direitos
-são reservados ao autor até uma declaração em contrário. Materiais de
-terceiros vendorizados (ícones, fontes) seguem suas licenças próprias,
-documentadas em `app/src/main/assets/licenses/` quando aplicável.
+Este projeto está licenciado sob a **Licença MIT** — veja o arquivo
+[LICENSE](LICENSE). Materiais de terceiros vendorizados (ícones, fontes)
+seguem suas licenças próprias, documentadas em
+`app/src/main/assets/licenses/` quando aplicável.
 
 ---
 
