@@ -182,6 +182,15 @@ class AppContainer(
         WorkManagerAutoBackupScheduler(appContext)
     }
 
+    /** Verificação de novas versões nas releases do GitHub. */
+    val updateManager: com.gymfiik.app.data.update.UpdateManager by lazy {
+        com.gymfiik.app.data.update.UpdateManager(
+            store = settingsRepository,
+            checker = com.gymfiik.app.data.update.GitHubUpdateChecker(),
+            scope = applicationScope,
+        )
+    }
+
     private companion object {
         const val DATABASE_NAME = "gymfiik.db"
     }
