@@ -203,9 +203,11 @@ class MainActivity : FragmentActivity() {
                                 repository = container.settingsRepository,
                                 isUpgrade = remember { isAppUpgrade() },
                             ) {
-                                AppNavHost(
-                                    openBackupOnStart = openBackupOnStart || BackupIntake.hasPending(),
-                                )
+                                com.gymfiik.app.ui.update.UpdateGate {
+                                    AppNavHost(
+                                        openBackupOnStart = openBackupOnStart || BackupIntake.hasPending(),
+                                    )
+                                }
                             }
                         }
                     }
