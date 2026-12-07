@@ -1,6 +1,10 @@
 package com.gymfiik.app.ui.screens.profile
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -39,6 +45,9 @@ import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPanelDivider
 import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
+import com.gymfiik.app.ui.components.formatDateTime
+import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.update.UpdateViewModel
 import com.gymfiik.app.ui.screens.tabs.AccentPickerSheet
 import com.gymfiik.app.ui.screens.tabs.ProfileViewModel
 import com.gymfiik.app.ui.screens.tabs.ThemeModeSheet
@@ -54,6 +63,7 @@ fun SettingsScreen(
     onOpenBackup: () -> Unit,
     onOpenAutoBackup: () -> Unit,
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
+    updateViewModel: UpdateViewModel = viewModel(key = "update-settings", factory = UpdateViewModel.Factory),
 ) {
     val accentArgb by viewModel.currentAccentArgb.collectAsState(
         initialValue = AccentOptions.GRAFITE.argb,
@@ -66,6 +76,11 @@ fun SettingsScreen(
     val displayName by viewModel.displayName.collectAsState(initialValue = "")
     val age by viewModel.age.collectAsState(initialValue = null)
     val sex by viewModel.sex.collectAsState(initialValue = Sex.UNSPECIFIED)
+    val updateChecksEnabled by updateViewModel.checksEnabled.collectAsState(initialValue = true)
+    val availableUpdate by updateViewModel.availableUpdate.collectAsState(initialValue = null)
+    val lastUpdateCheckAt by updateViewModel.lastCheckAt.collectAsState(initialValue = 0L)
+    val updateMessage by updateViewModel.manualMessage.collectAsState(initialValue = null)
+    val accentColor = LocalAccentColor.current
     var showProfileDialog by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
     var showThemeModePicker by remember { mutableStateOf(false) }
@@ -233,6 +248,64 @@ fun SettingsScreen(
                 }
             }
 
+            GymFiikSectionHeader(title = "Atualizações")
+            GymFiikPanel {
+                GymFiikPanelRow {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text("Verificar atualizações", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Avisa dentro do app quando houver versão nova nas releases.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = updateChecksEnabled,
+                            onCheckedChange = updateViewModel::setEnabled,
+                        )
+                    }
+                }
+                GymFiikPanelDivider()
+                GymFiikPanelRow(
+                    onClick = if (updateChecksEnabled) updateViewModel::checkNowManually else null,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Verificar agora", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            when {
+                                !updateChecksEnabled -> "Ative a verificação para checar manualmente."
+                                lastUpdateCheckAt > 0L -> "Última verificação: ${formatDateTime(lastUpdateCheckAt)}"
+                                else -> "Nunca verificado neste aparelho."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                updateMessage?.let { message ->
+                    GymFiikPanelDivider()
+                    GymFiikPanelRow {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = updateViewModel::consumeManualMessage) { Text("OK") }
+                        }
+                    }
+                }
+            }
+
             GymFiikSectionHeader(title = "Sobre o GymFiik")
             GymFiikPanel {
                 GymFiikPanelRow {
@@ -241,11 +314,35 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text("Versão", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = BuildConfig.VERSION_NAME,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = BuildConfig.VERSION_NAME,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            availableUpdate?.let { newer ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(accentColor),
+                                    )
+                                    Icon(
+                                        Icons.Filled.Warning,
+                                        contentDescription = "Nova versão disponível",
+                                        tint = accentColor,
+                                        modifier = Modifier.size(14.dp).padding(start = 2.dp),
+                                    )
+                                    Text(
+                                        text = "Nova versão ${newer.versionName} disponível",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = accentColor,
+                                        modifier = Modifier.padding(start = 2.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 GymFiikPanelDivider()
