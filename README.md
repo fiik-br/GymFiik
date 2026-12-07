@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.8 (`versionCode 9`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.9 (`versionCode 10`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 ## Índice
@@ -345,6 +345,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.6 | Backup automático no Drive (SAF + WorkManager, sem tocar a rede) |
 | 0.1.7 | Onboarding animado, perfil com nome/idade/sexo, figura homem/mulher nas métricas, cronômetro do treino, métricas comparadas e exportação CSV |
 | 0.1.8 | Verificação de atualizações nas releases: mini-aviso com novidades, download+instalador pelo app, pode desativar em Configurações |
+| 0.1.9 | Compatibilidade: API 37, ABIs travadas (32/64 bits, APK universal) e libs nativas alinhadas a 16 KB |
 
 ## Limitações conhecidas
 

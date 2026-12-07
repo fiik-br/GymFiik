@@ -38,10 +38,10 @@ class ReleaseNotesTest {
     }
 
     @Test
-    fun currentNotesDescribe018() {
+    fun currentNotesDescribe019() {
         assertEquals(4, CURRENT_RELEASE_NOTES.size)
-        assertTrue(CURRENT_RELEASE_NOTES.any { "Verificação de atualizações" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "Atualizar baixa o APK" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "Configurações" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "API 37" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "32 e 64 bits" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "16 KB" in it })
     }
 }
