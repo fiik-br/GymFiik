@@ -3,11 +3,10 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Configuração inicial animada na 1ª instalação e na atualização: nome, idade, sexo, foto, banner, tema e cor.",
-    "Nome, idade e sexo agora ficam salvos; editáveis em Configurações → Perfil ou no Perfil.",
-    "Seu nome aparece na saudação da tela Treinos.",
-    "Figura das métricas (Evolução) com versão homem e mulher, conforme sua escolha, e design renovado.",
-    "Tudo pode ser pulado e alterado depois.",
+    "Verificação de atualizações nas releases: aviso dentro do app quando houver versão nova.",
+    "O aviso mostra as novidades da release, pode ser dispensado por versão e desativado em Configurações.",
+    "Atualizar baixa o APK da release com conferência de pacote, versão e assinatura, e abre o instalador.",
+    "INTERNET agora só é usada para verificar/baixar atualizações; treinos e métricas continuam no aparelho.",
 )
 
 internal fun releaseNotesDecision(

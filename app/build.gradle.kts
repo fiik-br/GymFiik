@@ -22,8 +22,8 @@ android {
         applicationId = "com.gymfiik.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.1.7"
+        versionCode = 9
+        versionName = "0.1.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Debug e testes ganham as fichas de exemplo; o release comeca
         // limpo, apenas com o catalogo de exercicios. O valor e trocado

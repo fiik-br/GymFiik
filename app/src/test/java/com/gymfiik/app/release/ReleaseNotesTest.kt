@@ -34,14 +34,14 @@ class ReleaseNotesTest {
     @Test
     fun currentNotesHaveUserFacingCopy() {
         assertTrue(CURRENT_RELEASE_NOTES.all { it.isNotBlank() && '!' !in it })
-        assertEquals(5, CURRENT_RELEASE_NOTES.size)
+        assertEquals(4, CURRENT_RELEASE_NOTES.size)
     }
 
     @Test
-    fun currentNotesDescribe017() {
-        assertEquals(5, CURRENT_RELEASE_NOTES.size)
-        assertTrue(CURRENT_RELEASE_NOTES.any { "Configuração inicial" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "Nome, idade e sexo" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "homem e mulher" in it })
+    fun currentNotesDescribe018() {
+        assertEquals(4, CURRENT_RELEASE_NOTES.size)
+        assertTrue(CURRENT_RELEASE_NOTES.any { "Verificação de atualizações" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "Atualizar baixa o APK" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "Configurações" in it })
     }
 }
