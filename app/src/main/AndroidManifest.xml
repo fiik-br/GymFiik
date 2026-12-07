@@ -2,6 +2,9 @@
 
     <!-- Só para verificar/baixar atualizações das releases do GitHub. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Abrir o instalador do sistema para uma atualização baixada;
+         o Android sempre pede confirmação antes de instalar. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <uses-feature
         android:name="android.hardware.camera"
