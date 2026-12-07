@@ -264,19 +264,6 @@ forma honesta, sem gravar backup quebrado.
 - JDK usado pelo wrapper do projeto e Android SDK com a plataforma
   correspondente ao `compileSdk` (atualmente 36); aponte
   `ANDROID_HOME` para o SDK ou crie `local.properties` com `sdk.dir`.
-- Para gerar o APK de release **assinado**, crie um `keystore.properties`
-  na raiz (já está no `.gitignore` — nunca commite segredos):
-
-  ```properties
-  storeFile=caminho/do/seu/keystore.jks
-  storePassword=sua-senha
-  keyAlias=sua-chave
-  keyPassword=sua-senha-da-chave
-  ```
-
-  Sem esse arquivo, o build de release gera um APK não assinado, que
-  não pode ser instalado como atualização do app publicado.
-
 ### Comandos
 
 ```bash
