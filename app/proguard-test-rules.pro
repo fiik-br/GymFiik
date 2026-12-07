@@ -35,6 +35,7 @@
 # o R8 os inlina. O release de produção não usa estas regras.
 -keep class com.gymfiik.app.AppContainer { *; }
 -keep class com.gymfiik.app.data.backup.** { *; }
+-keep class com.gymfiik.app.data.update.** { *; }
 -keep class com.gymfiik.app.domain.model.** { *; }
 -keep class com.gymfiik.app.data.local.AppDatabase { *; }
 -keep class com.gymfiik.app.data.local.DatabaseMigrationsKt { *; }
