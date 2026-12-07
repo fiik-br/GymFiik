@@ -16,12 +16,18 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.gymfiik.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.gymfiik.app"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
+        // APK universal travado: 32 e 64 bits de ARM (aparelhos reais) e
+        // x86/x86_64 (emuladores). Sem isto, uma dependência futura pode
+        // derrubar uma ABI em silêncio e o app quebra nesses aparelhos.
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
         versionCode = 9
         versionName = "0.1.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -96,6 +102,14 @@ android {
     lint {
         // Erros de lint quebram o build; avisos continuam no relatório.
         abortOnError = true
+    }
+
+    packaging {
+        jniLibs {
+            // Libs nativas armazenadas (não comprimidas) e alinhadas a
+            // 16 KB: requisito de aparelhos com páginas de 16 KB.
+            useLegacyPackaging = false
+        }
     }
 
     compileOptions {
