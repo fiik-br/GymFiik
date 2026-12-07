@@ -240,7 +240,7 @@ fun SettingsScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Backup automático (Drive)", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Escolha uma pasta e o app salva seus dados sozinho, sem internet.",
+                            "Escolha uma pasta e o app salva seus dados sozinho na frequência escolhida.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

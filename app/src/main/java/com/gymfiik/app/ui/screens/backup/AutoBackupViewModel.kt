@@ -55,7 +55,8 @@ private fun outcomeLabel(outcome: AutoBackupOutcome): String = when (outcome) {
 /**
  * Estado da tela de backup automático. A senha nunca aparece na UI depois de
  * digitada: só o fato de existir no cofre. A pasta é uma URI persistente do
- * SAF — o app não guarda credenciais do Google e não pede INTERNET.
+ * SAF — o app não guarda credenciais do Google. (INTERNET só é usada na
+ * verificação de atualizações das releases.)
  */
 class AutoBackupViewModel(
     private val application: Application,

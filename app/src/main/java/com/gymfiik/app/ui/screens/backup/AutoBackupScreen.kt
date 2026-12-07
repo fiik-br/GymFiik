@@ -53,8 +53,9 @@ import com.gymfiik.app.ui.theme.LocalAccentColor
 /**
  * Configuração do backup automático: o usuário escolhe uma pasta do Drive uma
  * única vez e o WorkManager grava ali um `.gfk` criptografado na frequência
- * escolhida. Sem INTERNET e sem conta do Google dentro do app — o seletor do
- * sistema cuida da pasta e o provedor do Drive cuida da sincronização.
+ * escolhida. Sem conta do Google dentro do app: o seletor do sistema cuida
+ * da pasta e o provedor do Drive cuida da sincronização. (INTERNET só é
+ * usada na verificação de atualizações das releases.)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,7 +101,7 @@ fun AutoBackupScreen(
             Text(
                 "Escolha uma pasta no Google Drive (ou outro local do aparelho). " +
                     "O app salva um backup criptografado lá sozinho, na frequência " +
-                    "que você escolher. Nada é enviado pelo app: quem sincroniza a " +
+                    "que você escolher. No backup, nada sobe direto pelo app: quem sincroniza a " +
                     "pasta é o próprio Drive.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

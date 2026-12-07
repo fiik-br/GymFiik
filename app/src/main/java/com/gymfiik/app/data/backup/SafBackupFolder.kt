@@ -9,8 +9,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Pasta escolhida pelo usuário no seletor do sistema (Google Drive, arquivos
- * locais, outro provedor SAF). O app escreve documentos por ContentResolver:
- * nenhuma permissão INTERNET é necessária, quem sincroniza é o provedor.
+ * locais, outro provedor SAF). Para o backup, o app escreve documentos por
+ * ContentResolver e não usa INTERNET: quem sincroniza é o provedor.
  */
 class SafBackupFolder(
     private val treeUri: Uri,
