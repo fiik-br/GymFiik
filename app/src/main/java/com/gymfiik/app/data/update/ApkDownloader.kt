@@ -127,7 +127,7 @@ class ApkDownloader(private val context: Context) {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageArchiveInfo(
                 file.absolutePath,
-                PackageManager.GET_SIGNING_CERTIFICATES,
+                signatureFlag(),
             )
         }
 
@@ -141,8 +141,17 @@ class ApkDownloader(private val context: Context) {
             @Suppress("DEPRECATION")
             context.packageManager.getPackageInfo(
                 context.packageName,
-                PackageManager.GET_SIGNING_CERTIFICATES,
+                signatureFlag(),
             )
+        }
+
+    /** Abaixo da API 28 o campo de assinaturas pede `GET_SIGNATURES`. */
+    @Suppress("DEPRECATION")
+    private fun signatureFlag(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            PackageManager.GET_SIGNATURES
         }
 
     private fun signaturesOf(info: PackageInfo): List<ByteArray> =
