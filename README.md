@@ -8,6 +8,8 @@ servidor próprio.
 > **Versão atual:** 0.1.9 (`versionCode 10`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
+Leia em: [Português](README.md) · [English](README.en.md)
+
 ## Índice
 
 - [Visão geral](#visão-geral)
@@ -269,12 +271,38 @@ forma honesta, sem gravar backup quebrado.
   Verificação de atualizações**. Para checar na hora, use
   **Verificar agora**.
 
+### Publicando uma release (mantenedor)
+
+Toda release no GitHub **deve ter notas nas duas línguas**: primeiro em
+português e depois a mesma lista em inglês, após um `---`. O app
+instalado mostra as notas exatamente como escritas. Formato do corpo:
+
+```markdown
+- Primeira novidade em português.
+- Outra correção em português.
+
+---
+
+## English
+- First change in English.
+- Another fix in English.
+```
+
+Publicação manual a partir da máquina do mantenedor (APK assinado):
+
+```bash
+./gradlew :app:assembleRelease
+cp app/build/outputs/apk/release/app-release.apk ~/Downloads/GymFiik-<versão>-release.apk
+gh release create v<VERSÃO> ~/Downloads/GymFiik-<VERSÃO>-release.apk \
+  --title "GymFiik <VERSÃO>" --notes-file <arquivo-de-notas>
+```
+
 ## Compilando do código
 
 ### Pré-requisitos
 
 - JDK usado pelo wrapper do projeto e Android SDK com a plataforma
-  correspondente ao `compileSdk` (atualmente 36); aponte
+  correspondente ao `compileSdk` (atualmente 37); aponte
   `ANDROID_HOME` para o SDK ou crie `local.properties` com `sdk.dir`.
 ### Comandos
 
