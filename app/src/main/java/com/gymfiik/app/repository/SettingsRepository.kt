@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.gymfiik.app.data.update.CachedUpdate
+import com.gymfiik.app.data.update.UpdateStore
 import com.gymfiik.app.domain.model.Sex
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.ThemeMode
@@ -18,7 +21,7 @@ data class PrivacySettings(
 )
 
 /** Local-only UI preferences and managed profile-image paths. */
-class SettingsRepository(private val context: Context) {
+class SettingsRepository(private val context: Context) : UpdateStore {
 
     private val accentKey = intPreferencesKey("accent_argb")
     private val themeModeKey = intPreferencesKey("theme_mode")
@@ -32,6 +35,15 @@ class SettingsRepository(private val context: Context) {
     private val profileAgeKey = intPreferencesKey("profile_age")
     private val profileSexKey = stringPreferencesKey("profile_sex")
     private val onboardingCompletedVersionKey = intPreferencesKey("onboarding_completed_version")
+
+    private val updateChecksEnabledKey = booleanPreferencesKey("update_checks_enabled")
+    private val lastUpdateCheckAtKey = longPreferencesKey("last_update_check_at")
+    private val dismissedUpdateVersionKey = stringPreferencesKey("dismissed_update_version")
+    private val availableUpdateVersionKey = stringPreferencesKey("available_update_version")
+    private val availableUpdateDownloadUrlKey = stringPreferencesKey("available_update_download_url")
+    private val availableUpdateHtmlUrlKey = stringPreferencesKey("available_update_html_url")
+    private val availableUpdateNotesKey = stringPreferencesKey("available_update_notes")
+    private val availableUpdateSizeKey = longPreferencesKey("available_update_size")
 
     val accentArgb: Flow<Int> = context.appSettingsDataStore.data
         .map { prefs -> prefs[accentKey] ?: AccentOptions.GRAFITE.argb }
@@ -69,6 +81,32 @@ class SettingsRepository(private val context: Context) {
     /** Última versão (versionCode) que concluiu a configuração inicial. */
     val onboardingCompletedVersion: Flow<Int> = context.appSettingsDataStore.data
         .map { prefs -> prefs[onboardingCompletedVersionKey] ?: 0 }
+
+    override val updateChecksEnabled: Flow<Boolean> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[updateChecksEnabledKey] ?: DEFAULT_UPDATE_CHECKS_ENABLED }
+
+    override val lastUpdateCheckAt: Flow<Long> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[lastUpdateCheckAtKey] ?: 0L }
+
+    override val dismissedUpdateVersion: Flow<String?> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[dismissedUpdateVersionKey] }
+
+    override val availableUpdate: Flow<CachedUpdate?> = context.appSettingsDataStore.data
+        .map { prefs ->
+            val version = prefs[availableUpdateVersionKey]
+            val url = prefs[availableUpdateDownloadUrlKey]
+            if (version.isNullOrBlank() || url.isNullOrBlank()) {
+                null
+            } else {
+                CachedUpdate(
+                    versionName = version,
+                    downloadUrl = url,
+                    htmlUrl = prefs[availableUpdateHtmlUrlKey] ?: "",
+                    notes = prefs[availableUpdateNotesKey] ?: "",
+                    sizeBytes = prefs[availableUpdateSizeKey]?.takeIf { it > 0L },
+                )
+            }
+        }
 
     suspend fun privacySnapshot(): PrivacySettings = context.appSettingsDataStore.data
         .map { prefs ->
@@ -129,8 +167,46 @@ class SettingsRepository(private val context: Context) {
         context.appSettingsDataStore.edit { prefs -> prefs[onboardingCompletedVersionKey] = version }
     }
 
+    override suspend fun setUpdateChecksEnabled(enabled: Boolean) {
+        context.appSettingsDataStore.edit { prefs -> prefs[updateChecksEnabledKey] = enabled }
+    }
+
+    override suspend fun setLastUpdateCheckAt(atMillis: Long) {
+        context.appSettingsDataStore.edit { prefs -> prefs[lastUpdateCheckAtKey] = atMillis }
+    }
+
+    override suspend fun setDismissedUpdateVersion(versionName: String?) {
+        context.appSettingsDataStore.edit { prefs ->
+            if (versionName == null) prefs.remove(dismissedUpdateVersionKey)
+            else prefs[dismissedUpdateVersionKey] = versionName
+        }
+    }
+
+    override suspend fun setAvailableUpdate(update: CachedUpdate?) {
+        context.appSettingsDataStore.edit { prefs ->
+            if (update == null) {
+                prefs.remove(availableUpdateVersionKey)
+                prefs.remove(availableUpdateDownloadUrlKey)
+                prefs.remove(availableUpdateHtmlUrlKey)
+                prefs.remove(availableUpdateNotesKey)
+                prefs.remove(availableUpdateSizeKey)
+            } else {
+                prefs[availableUpdateVersionKey] = update.versionName
+                prefs[availableUpdateDownloadUrlKey] = update.downloadUrl
+                prefs[availableUpdateHtmlUrlKey] = update.htmlUrl
+                prefs[availableUpdateNotesKey] = update.notes
+                if (update.sizeBytes != null) {
+                    prefs[availableUpdateSizeKey] = update.sizeBytes
+                } else {
+                    prefs.remove(availableUpdateSizeKey)
+                }
+            }
+        }
+    }
+
     companion object {
         const val DEFAULT_BLOCK_SCREEN_CAPTURE = false
         const val DEFAULT_BLOCK_ON_LAUNCH = false
+        const val DEFAULT_UPDATE_CHECKS_ENABLED = true
     }
 }
