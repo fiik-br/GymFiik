@@ -211,6 +211,15 @@ interface WorkoutSessionDao {
     @Insert
     suspend fun insertSessionExercise(sessionExercise: WorkoutSessionExerciseEntity): Long
 
+    @Update
+    suspend fun updateSessionExercise(sessionExercise: WorkoutSessionExerciseEntity)
+
+    @Query("DELETE FROM workout_session_exercises WHERE id = :id")
+    suspend fun deleteSessionExerciseById(id: Long)
+
+    @Query("DELETE FROM workout_sets WHERE sessionExerciseId = :sessionExerciseId")
+    suspend fun deleteSetsForSessionExercise(sessionExerciseId: Long)
+
     @Insert
     suspend fun insertSet(set: WorkoutSetEntity): Long
 

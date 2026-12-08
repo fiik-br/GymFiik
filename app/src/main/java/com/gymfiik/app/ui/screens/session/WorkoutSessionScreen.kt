@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -66,6 +67,7 @@ import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.ui.components.describeWorkoutSet
 import com.gymfiik.app.ui.components.formatDateTime
 import com.gymfiik.app.ui.components.formatElapsedDuration
+import com.gymfiik.app.ui.screens.templates.ExercisePickerDialog
 
 /**
  * Workout session screen: with no workout running it lists the active
@@ -86,12 +88,15 @@ fun WorkoutSessionScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val templates by viewModel.templates.collectAsState()
+    val catalog by viewModel.catalog.collectAsState()
     val message by viewModel.message.collectAsState()
     val undoCandidate by viewModel.undoCandidate.collectAsState()
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showFinishDialog by remember { mutableStateOf(false) }
     var pendingSetDeletion by remember { mutableStateOf<WorkoutSet?>(null) }
+    var pendingExerciseRemoval by remember { mutableStateOf<OngoingExercise?>(null) }
+    var showExercisePicker by remember { mutableStateOf(false) }
     // Hoisted so a failed finish never loses the typed session notes.
     var finishNotes by remember { mutableStateOf("") }
 
@@ -203,6 +208,8 @@ fun WorkoutSessionScreen(
                     onLogSet = viewModel::logSet,
                     onDeleteSet = { pendingSetDeletion = it },
                     onRepeatLastSet = viewModel::repeatLastSet,
+                    onRemoveExercise = { pendingExerciseRemoval = it },
+                    onAddExerciseRequest = { showExercisePicker = true },
                     onFinishRequest = { showFinishDialog = true },
                 )
             }
@@ -230,13 +237,60 @@ fun WorkoutSessionScreen(
         )
     }
 
+    pendingExerciseRemoval?.let { exercise ->
+        AlertDialog(
+            onDismissRequest = { pendingExerciseRemoval = null },
+            title = { Text("Remover exercício?") },
+            text = {
+                Text(
+                    if (exercise.sets.isEmpty()) {
+                        "${exercise.exercise.name} sai desta sessão. A ficha original não muda."
+                    } else {
+                        "${exercise.exercise.name} já tem ${exercise.sets.size} " +
+                            "${if (exercise.sets.size == 1) "série registrada" else "séries registradas"}. " +
+                            "Remover apaga essas séries desta sessão."
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.removeExercise(exercise.sessionExerciseId)
+                        pendingExerciseRemoval = null
+                    },
+                ) { Text("Remover", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingExerciseRemoval = null }) { Text("Cancelar") }
+            },
+        )
+    }
+
+    if (showExercisePicker) {
+        ExercisePickerDialog(
+            exercises = catalog,
+            onDismiss = { showExercisePicker = false },
+            onConfirm = { selected ->
+                viewModel.addExercises(selected)
+                showExercisePicker = false
+            },
+            onCreateExercise = viewModel::createCustomExercise,
+        )
+    }
+
     if (showFinishDialog) {
+        val ongoing = state.ongoing
         FinishWorkoutDialog(
             notes = finishNotes,
-            loggedSetCount = state.ongoing?.let { loggedSetCount(it.exercises) } ?: 0,
+            loggedSetCount = ongoing?.let { loggedSetCount(it.exercises) } ?: 0,
+            elapsedMillis = ongoing?.startedAt?.let { System.currentTimeMillis() - it },
+            showTemplateUpdateChoice = ongoing != null &&
+                ongoing.templateId != null &&
+                state.exercisesChangedFromTemplate,
+            templateName = ongoing?.templateName.orEmpty(),
             onNotesChange = { finishNotes = it },
-            onConfirm = {
-                viewModel.finish(finishNotes)
+            onConfirm = { applyToTemplate ->
+                viewModel.finish(finishNotes, applySessionToTemplate = applyToTemplate)
                 showFinishDialog = false
             },
             onDismiss = { showFinishDialog = false },
@@ -369,6 +423,8 @@ private fun OngoingSessionContent(
     onLogSet: (Long) -> Unit,
     onDeleteSet: (WorkoutSet) -> Unit,
     onRepeatLastSet: (Long) -> Unit,
+    onRemoveExercise: (OngoingExercise) -> Unit,
+    onAddExerciseRequest: () -> Unit,
     onFinishRequest: () -> Unit,
 ) {
     LazyColumn(
@@ -396,7 +452,19 @@ private fun OngoingSessionContent(
                 onLogSet = { onLogSet(exercise.sessionExerciseId) },
                 onDeleteSet = onDeleteSet,
                 onRepeatLastSet = { onRepeatLastSet(exercise.sessionExerciseId) },
+                onRemoveExercise = { onRemoveExercise(exercise) },
             )
+        }
+        item(key = "add-exercise") {
+            androidx.compose.material3.OutlinedButton(
+                onClick = onAddExerciseRequest,
+                enabled = enabled,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            ) {
+                Text("Adicionar exercício")
+            }
         }
         item(key = "finish") {
             Button(
@@ -423,15 +491,25 @@ private fun OngoingExerciseCard(
     onLogSet: () -> Unit,
     onDeleteSet: (WorkoutSet) -> Unit,
     onRepeatLastSet: () -> Unit,
+    onRemoveExercise: () -> Unit,
 ) {
     GymFiikGlassCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "${position + 1}. ${exercise.exercise.name}",
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "${position + 1}. ${exercise.exercise.name}",
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onRemoveExercise, enabled = enabled) {
+                    Text("Remover", color = MaterialTheme.colorScheme.error)
+                }
+            }
             if (exercise.sets.isEmpty()) {
                 Text(
                     text = "Nenhuma série registrada",
@@ -578,10 +656,13 @@ private fun FinishWorkoutDialog(
     notes: String,
     loggedSetCount: Int,
     elapsedMillis: Long? = null,
+    showTemplateUpdateChoice: Boolean = false,
+    templateName: String = "",
     onNotesChange: (String) -> Unit,
-    onConfirm: () -> Unit,
+    onConfirm: (applySessionToTemplate: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var applyToTemplate by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Finalizar treino?") },
@@ -604,6 +685,33 @@ private fun FinishWorkoutDialog(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
+                if (showTemplateUpdateChoice) {
+                    Text(
+                        text = "Você mudou os exercícios desta sessão. O que fazer com a ficha" +
+                            (if (templateName.isBlank()) "" else " \"$templateName\"") + "?",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { applyToTemplate = false },
+                    ) {
+                        RadioButton(
+                            selected = !applyToTemplate,
+                            onClick = { applyToTemplate = false },
+                        )
+                        Text("Manter a ficha original")
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().clickable { applyToTemplate = true },
+                    ) {
+                        RadioButton(
+                            selected = applyToTemplate,
+                            onClick = { applyToTemplate = true },
+                        )
+                        Text("Atualizar a ficha com o treino de hoje")
+                    }
+                }
                 OutlinedTextField(
                     value = notes,
                     onValueChange = onNotesChange,
@@ -613,7 +721,7 @@ private fun FinishWorkoutDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(onClick = { onConfirm(applyToTemplate) }) {
                 Text("Finalizar")
             }
         },

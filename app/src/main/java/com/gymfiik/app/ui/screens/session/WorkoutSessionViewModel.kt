@@ -9,8 +9,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.ExerciseLastSet
+import com.gymfiik.app.domain.model.MUSCLE_GROUPS
 import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.domain.model.validateExerciseInput
 import com.gymfiik.app.domain.model.validateWorkoutSetNumbers
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.WorkoutRepository
@@ -152,10 +154,19 @@ data class OngoingExercise(
 /** The session being executed, with its exercises in copy order. */
 data class OngoingSession(
     val sessionId: Long,
+    val templateId: Long? = null,
     val templateName: String,
     val startedAt: Long,
     val exercises: List<OngoingExercise>,
 )
+
+/** True when the session's exercise list no longer mirrors the ficha it started from. */
+internal fun sessionExercisesChanged(baseline: List<Long>, current: List<Long>): Boolean =
+    baseline != current
+
+/** Chave de duplicata do picker: minúsculas, sem acentos/espaços extras. */
+private fun normalizedSessionExerciseName(value: String): String =
+    com.gymfiik.app.ui.screens.templates.normalizedExerciseName(value)
 
 /**
  * UI state of the workout session screen. `ongoing == null` means the
@@ -178,6 +189,8 @@ data class WorkoutSessionUiState(
     val restTotalSeconds: Int = 0,
     /** Rest target (seconds) per session exercise, from the ficha line. */
     val restTargets: Map<Long, Int> = emptyMap(),
+    /** The user added/removed exercises mid-workout vs. the original ficha. */
+    val exercisesChangedFromTemplate: Boolean = false,
 )
 
 /**
@@ -202,6 +215,13 @@ class WorkoutSessionViewModel(
     /** Active fichas offered by the chooser (archived ones must be reactivated first). */
     val templates: StateFlow<List<WorkoutTemplate>> = workoutRepository.observeActiveTemplates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Active catalog offered when adding an exercise mid-workout. */
+    val catalog: StateFlow<List<Exercise>> = exerciseRepository.observeActiveExercises()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Exercise ids (in order) the running session started with. */
+    private var baselineExerciseIds: List<Long> = emptyList()
 
     private val _state = MutableStateFlow(WorkoutSessionUiState())
     val state: StateFlow<WorkoutSessionUiState> = _state.asStateFlow()
@@ -430,14 +450,117 @@ class WorkoutSessionViewModel(
      * navigates to the history; on failure the message surfaces via
      * [message] and the workout stays exactly as it was.
      */
-    fun finish(notes: String?) {
+    /**
+     * Adds exercises picked mid-workout to the running session.
+     * Failures surface via [message]; the session stays untouched.
+     */
+    fun addExercises(selected: List<Exercise>) {
+        val ongoing = _state.value.ongoing ?: return
+        if (selected.isEmpty() || _state.value.logging) return
+        viewModelScope.launch {
+            try {
+                var current = ongoing
+                for (exercise in selected) {
+                    val line = workoutRepository.addExerciseToSession(current.sessionId, exercise.id)
+                    val previous = runCatching {
+                        workoutRepository.getLastSetForExercise(exercise.id, current.sessionId)
+                    }.getOrNull()
+                    val added = OngoingExercise(
+                        sessionExerciseId = line.id,
+                        exercise = exercise,
+                        sets = emptyList(),
+                    )
+                    current = current.copy(exercises = current.exercises + added)
+                    _state.update { state ->
+                        state.copy(
+                            ongoing = current,
+                            drafts = state.drafts + (added.sessionExerciseId to seedDraftFrom(previous)),
+                            exercisesChangedFromTemplate = sessionExercisesChanged(
+                                baselineExerciseIds,
+                                current.exercises.map { it.exercise.id },
+                            ),
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Não foi possível adicionar o exercício"
+            }
+        }
+    }
+
+    /**
+     * Creates a custom exercise straight from the mid-workout picker,
+     * mirroring the ficha form: name/group validated, duplicates by
+     * normalized name rejected. The new id returns via [onComplete];
+     * the picker then offers it for confirmation like any catalog row.
+     */
+    fun createCustomExercise(
+        name: String,
+        muscleGroup: String,
+        onComplete: (Result<Long>) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val result = runCatching {
+                require(muscleGroup in MUSCLE_GROUPS) { "Escolha um grupo muscular" }
+                require(validateExerciseInput(name, primaryMuscleGroup = muscleGroup).valid) {
+                    "Informe um nome válido"
+                }
+                val duplicate = exerciseRepository.getAllExercises().any {
+                    normalizedSessionExerciseName(it.name) == normalizedSessionExerciseName(name)
+                }
+                require(!duplicate) { "Esse exercício já está no catálogo" }
+                exerciseRepository.saveExercise(
+                    Exercise(name = name.trim(), primaryMuscleGroup = muscleGroup),
+                )
+            }
+            onComplete(result)
+        }
+    }
+
+    /** Removes one exercise (and its sets) from the running session. */
+    fun removeExercise(sessionExerciseId: Long) {
+        val ongoing = _state.value.ongoing ?: return
+        if (_state.value.logging) return
+        if (ongoing.exercises.none { it.sessionExerciseId == sessionExerciseId }) return
+        viewModelScope.launch {
+            try {
+                workoutRepository.removeExerciseFromSession(sessionExerciseId)
+                if (_undoCandidate.value?.sessionExerciseId == sessionExerciseId) {
+                    _undoCandidate.value = null
+                }
+                _state.update { state ->
+                    val remaining = state.ongoing?.exercises
+                        ?.filterNot { it.sessionExerciseId == sessionExerciseId }
+                        ?: emptyList()
+                    state.copy(
+                        ongoing = state.ongoing?.copy(exercises = remaining),
+                        drafts = state.drafts - sessionExerciseId,
+                        formErrors = state.formErrors - sessionExerciseId,
+                        restTargets = state.restTargets - sessionExerciseId,
+                        exercisesChangedFromTemplate = sessionExercisesChanged(
+                            baselineExerciseIds,
+                            remaining.map { it.exercise.id },
+                        ),
+                    )
+                }
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Não foi possível remover o exercício"
+            }
+        }
+    }
+
+    fun finish(notes: String?, applySessionToTemplate: Boolean = false) {
         val ongoing = _state.value.ongoing ?: return
         if (_state.value.finishing) return
         restJob?.cancel()
         _state.update { it.copy(finishing = true, restRemainingSeconds = null, restTotalSeconds = 0) }
         viewModelScope.launch {
             try {
-                workoutRepository.finishSession(ongoing.sessionId, notes?.trim()?.ifBlank { null })
+                workoutRepository.finishSession(
+                    ongoing.sessionId,
+                    notes?.trim()?.ifBlank { null },
+                    applySessionToTemplate = applySessionToTemplate && ongoing.templateId != null,
+                )
                 _state.update { it.copy(finishing = false, finished = true) }
             } catch (e: IllegalArgumentException) {
                 _state.update { it.copy(finishing = false) }
@@ -517,16 +640,19 @@ class WorkoutSessionViewModel(
                         ?.let { line.id to it }
                 }
                 .toMap()
+            baselineExerciseIds = exercises.map { it.exercise.id }
             _state.value = WorkoutSessionUiState(
                 loaded = true,
                 ongoing = OngoingSession(
                     sessionId = sessionId,
+                    templateId = session.templateId,
                     templateName = templateName,
                     startedAt = session.startedAt,
                     exercises = exercises,
                 ),
                 drafts = seededDrafts,
                 restTargets = restTargets,
+                exercisesChangedFromTemplate = false,
             )
         } catch (e: Exception) {
             _state.update { it.copy(loaded = true, starting = false, ongoing = null) }

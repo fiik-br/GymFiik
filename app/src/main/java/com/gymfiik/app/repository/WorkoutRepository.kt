@@ -94,6 +94,38 @@ internal fun reorderTemplateExerciseLines(
 }
 
 /**
+ * Builds the ficha lines that mirror a finished session: exercises
+ * that already were in the ficha keep their targets/rest/notes;
+ * exercises added during the session get targets derived from what
+ * was actually logged (sets performed, min/max reps), so the ficha
+ * reflects the workout the user just did.
+ */
+internal fun templateLinesFromSession(
+    templateId: Long,
+    templateLines: List<WorkoutTemplateExercise>,
+    sessionExercises: List<WorkoutSessionExercise>,
+    setsBySessionExercise: Map<Long, List<WorkoutSet>>,
+): List<WorkoutTemplateExercise> {
+    val firstByExercise = LinkedHashMap<Long, WorkoutTemplateExercise>()
+    templateLines.forEach { line -> firstByExercise.putIfAbsent(line.exerciseId, line) }
+    return sessionExercises.mapIndexed { index, line ->
+        val sets = setsBySessionExercise[line.id].orEmpty()
+        firstByExercise[line.exerciseId]?.copy(
+            id = 0,
+            templateId = templateId,
+            orderIndex = index,
+        ) ?: WorkoutTemplateExercise(
+            templateId = templateId,
+            exerciseId = line.exerciseId,
+            orderIndex = index,
+            targetSets = sets.size.coerceAtLeast(1),
+            targetRepsMin = sets.minOfOrNull { it.reps },
+            targetRepsMax = sets.maxOfOrNull { it.reps },
+        )
+    }
+}
+
+/**
  * Repository for workout templates (fichas) and workout sessions —
  * the single Room access point used by the ficha, session and history
  * ViewModels.
@@ -628,28 +660,119 @@ class WorkoutRepository(
     }
 
     /**
+     * Adds an exercise to an ongoing session (appended at the end).
+     * The same exercise may appear twice, like in a ficha, because
+     * rest periods can split it into two blocks.
+     *
+     * @throws IllegalArgumentException when the session is finished,
+     * does not exist, or the exercise is not in the catalog.
+     */
+    suspend fun addExerciseToSession(sessionId: Long, exerciseId: Long): WorkoutSessionExercise =
+        database.withTransaction {
+            requireUnfinishedSession(sessionId)
+            requireNotNull(database.exerciseDao().getById(exerciseId)) {
+                "Exercício $exerciseId não encontrado"
+            }
+            val nextOrder = (sessionDao.getSessionExercises(sessionId).maxOfOrNull { it.orderIndex } ?: -1) + 1
+            val line = WorkoutSessionExercise(
+                sessionId = sessionId,
+                exerciseId = exerciseId,
+                orderIndex = nextOrder,
+            )
+            line.copy(id = sessionDao.insertSessionExercise(line.toEntity()))
+        }
+
+    /**
+     * Removes one exercise (and its logged sets) from an ongoing
+     * session and renumbers the remaining order. Finished history is
+     * never touched. Undo is the caller's job: the screen confirms
+     * before calling when the exercise already has sets.
+     *
+     * @throws IllegalArgumentException when the session is finished
+     * or the exercise line does not belong to an ongoing session.
+     */
+    suspend fun removeExerciseFromSession(sessionExerciseId: Long) =
+        database.withTransaction {
+            val line = requireNotNull(sessionDao.getSessionExerciseById(sessionExerciseId)) {
+                "Exercício da sessão não encontrado"
+            }
+            requireUnfinishedSession(line.sessionId)
+            sessionDao.deleteSetsForSessionExercise(line.id)
+            sessionDao.deleteSessionExerciseById(line.id)
+            sessionDao.getSessionExercises(line.sessionId).forEachIndexed { index, remaining ->
+                if (remaining.orderIndex != index) {
+                    sessionDao.updateSessionExercise(remaining.copy(orderIndex = index))
+                }
+            }
+        }
+
+    private suspend fun requireUnfinishedSession(sessionId: Long) {
+        val session = requireNotNull(sessionDao.getSessionById(sessionId)) {
+            "Sessão $sessionId não encontrada"
+        }
+        require(session.finishedAt == null) { "Esta sessão já foi concluída" }
+    }
+
+    /**
      * Finishes a session. `finishedAt` is set only on the first
      * finish, so re-finishing never rewrites history; when [notes] is
      * provided it replaces the session notes, otherwise the existing
      * notes are kept.
      *
-     * @throws IllegalArgumentException when the session does not exist
-     * or the notes exceed the limits.
+     * When [applySessionToTemplate] is true (the user answered "yes"
+     * in the finish dialog), the ficha that started the session is
+     * rewritten in the same transaction to mirror the exercises
+     * actually performed — added/removed during the workout included.
+     * Free sessions have no ficha to update and ignore the flag.
+     *
+     * @throws IllegalArgumentException when the session does not exist,
+     * the notes exceed the limits, or applying would empty the ficha.
      */
-    suspend fun finishSession(sessionId: Long, notes: String? = null) {
+    suspend fun finishSession(
+        sessionId: Long,
+        notes: String? = null,
+        applySessionToTemplate: Boolean = false,
+    ) {
         val notesValidation = validateNotes(notes, "Observações do treino")
         require(notesValidation.valid) { notesValidation.message ?: "Observações inválidas" }
 
-        val existing = requireNotNull(sessionDao.getSessionById(sessionId)) {
-            "Sessão $sessionId não encontrada"
-        }
-        if (existing.finishedAt == null || notes != null) {
-            sessionDao.updateSession(
-                existing.copy(
-                    finishedAt = existing.finishedAt ?: System.currentTimeMillis(),
-                    notes = notes ?: existing.notes
+        database.withTransaction {
+            val existing = requireNotNull(sessionDao.getSessionById(sessionId)) {
+                "Sessão $sessionId não encontrada"
+            }
+            val templateId = existing.templateId
+            if (applySessionToTemplate && templateId != null) {
+                val sessionExercises = sessionDao.getSessionExercises(sessionId).map { it.toDomain() }
+                require(sessionExercises.isNotEmpty()) {
+                    "A sessão ficou sem exercícios: mantenha a ficha original"
+                }
+                val template = requireNotNull(templateDao.getTemplateById(templateId)) {
+                    "Ficha $templateId não encontrada"
+                }
+                val setsByLine = sessionDao.getSetsForSession(sessionId)
+                    .map { it.toDomain() }
+                    .groupBy { it.sessionExerciseId }
+                val newLines = templateLinesFromSession(
+                    templateId = templateId,
+                    templateLines = templateDao.getTemplateExercises(templateId).map { it.toDomain() },
+                    sessionExercises = sessionExercises,
+                    setsBySessionExercise = setsByLine,
                 )
-            )
+                templateDao.getTemplateExercises(templateId)
+                    .forEach { templateDao.deleteTemplateExercise(it) }
+                insertOrderedExercises(templateId, newLines)
+                templateDao.updateTemplate(
+                    template.copy(updatedAt = System.currentTimeMillis()),
+                )
+            }
+            if (existing.finishedAt == null || notes != null) {
+                sessionDao.updateSession(
+                    existing.copy(
+                        finishedAt = existing.finishedAt ?: System.currentTimeMillis(),
+                        notes = notes ?: existing.notes
+                    )
+                )
+            }
         }
     }
 }
