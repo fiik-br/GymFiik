@@ -5,7 +5,7 @@ routines, session execution, loads, history, body metrics and progress —
 everything stored **on the device itself**, with no account, ads or
 own server.
 
-> **Current version:** 0.1.9 (`versionCode 10`) · **Android:** 8.0+ (API 26) ·
+> **Current version:** 0.1.10 (`versionCode 11`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Read in: [English](README.en.md) · [Português](README.md)
@@ -50,10 +50,15 @@ It is designed to be **offline-first**:
 
 ### Workouts
 
-- Home screen with the **workout of the day**, quick areas (Stopwatch,
+- Home screen with the **workout of the day**: pick the weekday and the
+  routine (arrows cycle through active routines); routines can have
+  fixed repeat days set when editing them. Quick areas (Stopwatch,
   1RM Load, History, Exercises), the latest metric and active routines.
 - Starting a session shows a **stopwatch** with the elapsed time
   (`MM:SS`, or `HH:MM:SS` from 1 hour on), updated every second.
+- Mid-workout, you can **add and remove exercises** from the session;
+  on finish, the app asks whether to keep the original routine or
+  update it with today's workout.
 - Log sets with **reps, load (kg), RPE and notes**, with **undo**
   right after logging and a **repeat last set** button to prefill the
   next field with the previous numbers.
@@ -83,7 +88,8 @@ It is designed to be **offline-first**:
   with the previous measurement (e.g. `32 cm ↑ +1.5`). A ring summarizes
   how many of the 7 parts have been measured.
 - Training volume by period (day, week, month, year) and a personal
-  ranking.
+  ranking with a long curve (months of consistency); tapping the card
+  opens the **rewards pass** with all 25 levels, medals and status.
 - Export metrics to **CSV** (file generated on the device).
 
 ### Profile and initial setup
@@ -388,6 +394,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.7 | Animated onboarding, profile with name/age/sex, male/female figure in metrics, workout stopwatch, compared metrics and CSV export |
 | 0.1.8 | Update checking from releases: mini notice with notes, in-app download+installer, can be disabled in Settings |
 | 0.1.9 | Compatibility: API 37, locked ABIs (32/64 bits, universal APK) and 16 KB-aligned native libs |
+| 0.1.10 | Workout of the day by weekday and routine; edit exercises mid-workout and update the routine on finish; balanced light/dark themes and a visible settings button; rebalanced ranking with a rewards pass |
 
 ## Known limitations
 

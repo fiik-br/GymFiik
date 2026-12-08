@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.9 (`versionCode 10`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.10 (`versionCode 11`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Leia em: [Português](README.md) · [English](README.en.md)
@@ -46,10 +46,15 @@ Ele foi desenhado para ser **offline-first**:
 
 ### Treinos
 
-- Tela inicial com o **treino do dia**, áreas rápidas (Cronômetro,
+- Tela inicial com o **treino do dia**: escolha o dia da semana e a ficha
+  (as setas passam pelas fichas ativas); fichas podem ter dias fixos de
+  repetição definidos ao editá-las. Áreas rápidas (Cronômetro,
   Carga 1RM, Histórico, Exercícios), última métrica exibida e fichas ativas.
 - Ao iniciar uma sessão, um **cronômetro** mostra o tempo decorrido
   (`MM:SS`, ou `HH:MM:SS` a partir de 1 hora) e atualiza a cada segundo.
+- Durante o treino dá para **adicionar e remover exercícios** da sessão;
+  ao finalizar, o app pergunta se você quer manter a ficha original ou
+  atualizá-la com o treino de hoje.
 - Registro de séries com **repetições, carga (kg), RPE e observações**,
   com **desfazer** logo após o registro e o botão **repetir última série**
   para preencher o próximo campo com os números anteriores.
@@ -79,7 +84,9 @@ Ele foi desenhado para ser **offline-first**:
   escolhido no perfil: cada parte medida ganha destaque, e a medida é
   comparada com a anterior (ex.: `32 cm ↑ +1,5`). Um anel resume quantas
   das 7 partes já foram medidas.
-- Volume de treino por período (dia, semana, mês, ano) e ranking pessoal.
+- Volume de treino por período (dia, semana, mês, ano) e ranking pessoal
+  com curva longa (meses de constância); tocar no cartão abre o **passe
+  de recompensas** com os 25 níveis, medalhas e estado de cada um.
 - Exportação das métricas em **CSV** (arquivo gerado no aparelho).
 
 ### Perfil e configuração inicial
@@ -374,6 +381,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.7 | Onboarding animado, perfil com nome/idade/sexo, figura homem/mulher nas métricas, cronômetro do treino, métricas comparadas e exportação CSV |
 | 0.1.8 | Verificação de atualizações nas releases: mini-aviso com novidades, download+instalador pelo app, pode desativar em Configurações |
 | 0.1.9 | Compatibilidade: API 37, ABIs travadas (32/64 bits, APK universal) e libs nativas alinhadas a 16 KB |
+| 0.1.10 | Treino do dia por dia da semana e ficha; editar exercícios durante o treino e atualizar a ficha ao finalizar; tema claro/escuro equilibrado e botão de configurações visível; ranking mais balanceado com passe de recompensas |
 
 ## Limitações conhecidas
 

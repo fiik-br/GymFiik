@@ -38,10 +38,10 @@ class ReleaseNotesTest {
     }
 
     @Test
-    fun currentNotesDescribe019() {
+    fun currentNotesDescribe0110() {
         assertEquals(4, CURRENT_RELEASE_NOTES.size)
-        assertTrue(CURRENT_RELEASE_NOTES.any { "API 37" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "32 e 64 bits" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "16 KB" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "Treino do dia" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "adicionar e remover exercícios" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "Ranking pessoal" in it })
     }
 }
