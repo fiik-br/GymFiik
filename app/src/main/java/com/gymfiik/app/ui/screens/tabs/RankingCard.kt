@@ -1,14 +1,27 @@
 package com.gymfiik.app.ui.screens.tabs
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,24 +32,48 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.domain.model.RankTier
 import com.gymfiik.app.domain.model.RankingProgress
+import com.gymfiik.app.domain.model.rankingRewards
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import java.text.NumberFormat
 import java.util.Locale
 
+private fun tierColor(tier: RankTier): Color = when (tier) {
+    RankTier.BRONZE -> Color(0xFFB08D57)
+    RankTier.PRATA -> Color(0xFF9AA3B2)
+    RankTier.OURO -> Color(0xFFE3B341)
+    RankTier.PLATINA -> Color(0xFF8AD8D0)
+    RankTier.DIAMANTE -> Color(0xFF7CC4FF)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RankingCard(
     progress: RankingProgress,
     modifier: Modifier = Modifier,
 ) {
-    var showExplanation by remember { mutableStateOf(false) }
+    var showPass by remember { mutableStateOf(false) }
     val accent = LocalAccentColor.current
 
     GymFiikPanel(modifier = modifier) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .clickable { showPass = true }
+                .semantics {
+                    role = Role.Button
+                    contentDescription = "Ranking pessoal ${progress.current.label}. " +
+                        "Toque para ver o passe de recompensas."
+                }
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(
@@ -90,29 +127,157 @@ fun RankingCard(
                     text = "${formatRankingPoints(progress.totalPoints)} pontos",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                TextButton(onClick = { showExplanation = true }) {
-                    Text("Como funciona")
-                }
+                Text("Ver passe de recompensas", color = accent)
             }
         }
     }
 
-    if (showExplanation) {
-        AlertDialog(
-            onDismissRequest = { showExplanation = false },
-            title = { Text("Como funciona o ranking") },
-            text = {
-                Text(
-                    "Cada série concluída soma carga × repetições. Cada repetição dá 1% " +
-                        "a mais, até 20%. Séries sem carga não entram.\n\n" +
-                        "O cálculo usa todo o histórico e não soma pontos de novo ao abrir " +
-                        "o app. É uma progressão de uso, não uma avaliação de força física."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showExplanation = false }) { Text("Fechar") }
-            },
+    if (showPass) {
+        RankingPassSheet(
+            progress = progress,
+            onDismiss = { showPass = false },
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RankingPassSheet(
+    progress: RankingProgress,
+    onDismiss: () -> Unit,
+) {
+    val accent = LocalAccentColor.current
+    val rewards = rankingRewards()
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Passe de recompensas", style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = "Progressão pessoal por volume treinado. Cada nível libera uma " +
+                    "recompensa visual (medalha e moldura) — o topo é conquista de " +
+                    "constância ao longo de meses, não de umas poucas sessões.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "${progress.current.label} · ${formatRankingPoints(progress.totalPoints)} pontos",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (progress.next != null) {
+                    Text(
+                        text = "Faltam ${formatRankingPoints(progress.pointsToNext ?: 0)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            LinearProgressIndicator(
+                progress = { progress.fraction },
+                modifier = Modifier.fillMaxWidth(),
+                color = accent,
+            )
+            Text(
+                text = "Como ganhar pontos: cada série soma 10% do volume " +
+                    "(carga × repetições), com bônus de até 20% conforme as " +
+                    "repetições. Só sessões concluídas contam, e o total é " +
+                    "recalculado do histórico — abrir o app nunca duplica pontos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(rewards, key = { it.level.index }) { reward ->
+                    val level = reward.level
+                    val state = when {
+                        progress.totalPoints >= level.threshold -> "Concluído"
+                        level.index == progress.current.index -> "Você está aqui"
+                        else -> "Em breve"
+                    }
+                    val isCurrent = level.index == progress.current.index
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (isCurrent) accent.copy(alpha = 0.12f)
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            )
+                            .border(
+                                width = if (isCurrent) 2.dp else 0.dp,
+                                color = if (isCurrent) accent else Color.Transparent,
+                                shape = RoundedCornerShape(12.dp),
+                            )
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(tierColor(level.tier).copy(alpha = 0.22f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (state == "Concluído") {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription = "Concluído",
+                                    tint = tierColor(level.tier),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            } else {
+                                Text(
+                                    text = level.division.toString(),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = tierColor(level.tier),
+                                )
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "${level.label} · ${reward.medal}",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = reward.perk,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = formatRankingPoints(level.threshold) + " pts",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                            Text(
+                                text = state,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isCurrent) accent
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.End),
+            ) { Text("Fechar") }
+        }
     }
 }
 

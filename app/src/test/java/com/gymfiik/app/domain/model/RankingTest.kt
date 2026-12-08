@@ -9,9 +9,9 @@ class RankingTest {
 
     @Test
     fun pointsIncludeCappedRepetitionBonus() {
-        assertEquals(1100.0, setPoints(100.0, 10), 0.0001)
-        assertEquals(2400.0, setPoints(100.0, 20), 0.0001)
-        assertEquals(3600.0, setPoints(100.0, 30), 0.0001)
+        assertEquals(110.0, setPoints(100.0, 10), 0.0001)
+        assertEquals(240.0, setPoints(100.0, 20), 0.0001)
+        assertEquals(360.0, setPoints(100.0, 30), 0.0001)
         assertEquals(0.0, setPoints(0.0, 20), 0.0001)
         assertEquals(0.0, setPoints(-5.0, 20), 0.0001)
         assertEquals(0.0, setPoints(100.0, 0), 0.0001)
@@ -20,8 +20,9 @@ class RankingTest {
     @Test
     fun thresholdsCoverTwentyFiveLevelsAtExactBoundaries() {
         assertEquals(0, rankingThreshold(0))
-        assertEquals(2000, rankingThreshold(1))
-        assertEquals(2700, rankingThreshold(2))
+        assertEquals(2500, rankingThreshold(1))
+        assertEquals(5500, rankingThreshold(2))
+        assertEquals(497_000, rankingThreshold(24))
 
         (0 until 25).forEach { index ->
             val threshold = rankingThreshold(index)
@@ -43,12 +44,35 @@ class RankingTest {
 
     @Test
     fun progressUsesDistanceBetweenThresholds() {
-        val progress = rankingProgress(2350)
+        val progress = rankingProgress(4000)
 
         assertEquals("Bronze II", progress.current.label)
         assertEquals("Bronze III", progress.next?.label)
-        assertEquals(350L, progress.pointsToNext)
+        assertEquals(1500L, progress.pointsToNext)
         assertEquals(0.5f, progress.fraction)
+    }
+
+    @Test
+    fun oneTypicalSessionDoesNotSkipDivisions() {
+        // 4 exercicios x 4 series x 10 reps x 80 kg, com bonus de reps.
+        val perSet = setPoints(80.0, 10)
+        val oneSession = (perSet * 16).toLong()
+        val twoSessions = oneSession * 2
+
+        assertEquals("Bronze I", rankForPoints(oneSession).label)
+        assertEquals("Bronze II", rankForPoints(twoSessions).label)
+    }
+
+    @Test
+    fun rewardsCoverEveryLevelWithTierMedals() {
+        val rewards = rankingRewards()
+
+        assertEquals(25, rewards.size)
+        assertEquals("Bronze I", rewards.first().level.label)
+        assertEquals("Medalha de Bronze", rewards.first().medal)
+        assertEquals("Diamante V", rewards.last().level.label)
+        assertEquals("Medalha de Diamante", rewards.last().medal)
+        assertTrue(rewards.all { it.perk.isNotBlank() })
     }
 
     @Test
