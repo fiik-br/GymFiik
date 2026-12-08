@@ -7,5 +7,7 @@ data class WorkoutTemplate(
     val active: Boolean = true,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    /** Dias da semana em que a ficha se repete (bitmask; 0 = qualquer dia). */
+    val weekdayMask: Int = 0
 )

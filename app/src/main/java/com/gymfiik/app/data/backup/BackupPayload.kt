@@ -179,6 +179,7 @@ private fun WorkoutTemplate.toJson(): JSONObject = JSONObject().apply {
     put("createdAt", createdAt)
     put("updatedAt", updatedAt)
     put("sortOrder", sortOrder)
+    if (weekdayMask != 0) put("weekdayMask", weekdayMask)
 }
 
 private fun WorkoutTemplateExercise.toJson(): JSONObject = JSONObject().apply {
@@ -321,6 +322,7 @@ private fun JSONObject.toTemplate(): WorkoutTemplate = WorkoutTemplate(
     createdAt = optLong("createdAt", 0),
     updatedAt = optLong("updatedAt", 0),
     sortOrder = optInt("sortOrder", 0),
+    weekdayMask = optInt("weekdayMask", 0),
 )
 
 private fun JSONObject.toTemplateExercise(): WorkoutTemplateExercise = WorkoutTemplateExercise(

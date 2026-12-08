@@ -15,6 +15,7 @@ import com.gymfiik.app.data.local.MIGRATION_3_4
 import com.gymfiik.app.data.local.MIGRATION_4_5
 import com.gymfiik.app.data.local.MIGRATION_5_6
 import com.gymfiik.app.data.local.MIGRATION_6_7
+import com.gymfiik.app.data.local.MIGRATION_7_8
 import com.gymfiik.app.data.local.DatabaseKeyStore
 import com.gymfiik.app.data.seed.CATALOG_EXPANSION_MIGRATION
 import com.gymfiik.app.data.seed.CATALOG_SEED_MIGRATION
@@ -79,8 +80,9 @@ class AppContainer(
             // Exercícios e fichas iniciais: banco novo nasce com o seed
             // (CatalogSeedCallback), banco existente recebe nas
             // migrações 1 -> 2 (seed), 2 -> 3 (ampliação), 3 -> 4 (nome
-            // da ficha na sessão), 4 -> 5 (14 áreas musculares) e 5 -> 6
-            // (ordem das fichas e exercícios personalizados).
+            // da ficha na sessão), 4 -> 5 (14 áreas musculares), 5 -> 6
+            // (ordem das fichas e exercícios personalizados) e 7 -> 8
+            // (dias da semana de repetição de cada ficha).
             // Todas usam a mesma rotina idempotente. No release,
             // BuildConfig.SEED_WORKOUT_TEMPLATES fica false e só o
             // catálogo é semeado — sem fichas de exemplo.
@@ -92,6 +94,7 @@ class AppContainer(
                 MIGRATION_4_5,
                 MIGRATION_5_6,
                 MIGRATION_6_7,
+                MIGRATION_7_8,
             )
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()

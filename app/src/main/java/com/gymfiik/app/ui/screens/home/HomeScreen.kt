@@ -17,18 +17,26 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +53,12 @@ import com.gymfiik.app.ui.theme.GymOnTertiaryContainer
 import com.gymfiik.app.ui.theme.GymTertiaryContainer
 import com.gymfiik.app.ui.theme.gymFiikMonoLarge
 import com.gymfiik.app.ui.theme.gymFiikMonoMedium
+import com.gymfiik.app.domain.model.hasWeekdaySchedule
+import com.gymfiik.app.domain.model.isScheduledOn
+import com.gymfiik.app.domain.model.templateForWeekday
+import com.gymfiik.app.domain.model.weekdayShortLabel
+import com.gymfiik.app.domain.model.weekdays
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -197,13 +211,25 @@ private fun HeroSection(
     onEditTemplate: (Long) -> Unit,
     onOpenTemplates: () -> Unit,
 ) {
-    val template = state.activeTemplates.firstOrNull()
+    var selectedDay by remember { mutableStateOf(LocalDate.now().dayOfWeek) }
+    var selectedTemplateId by remember { mutableStateOf<Long?>(null) }
     val ongoing = state.ongoing
+    val ongoingTemplate = ongoing?.templateId
+        ?.let { id -> state.activeTemplates.firstOrNull { it.id == id } }
+    val dayTemplate = templateForWeekday(state.activeTemplates, selectedDay)
+    val template = ongoingTemplate
+        ?: state.activeTemplates.firstOrNull { it.id == selectedTemplateId }
+        ?: dayTemplate
+    val templateIndex = template?.let { state.activeTemplates.indexOf(it) } ?: -1
     val previewState = produceState(emptyList<TemplateExercisePreview>(), template?.id) {
         value = template?.let { viewModel.loadTemplatePreview(it.id) }.orEmpty()
     }
     val preview = previewState.value.take(3)
-    val badgeText = if (ongoing != null) "Em andamento" else "Ficha ativa"
+    val badgeText = when {
+        ongoing != null -> "Em andamento"
+        template != null && template.isScheduledOn(selectedDay) -> "Ficha do dia"
+        else -> "Ficha ativa"
+    }
     val title = when {
         ongoing != null -> "Continue sua sessão"
         template != null -> template.name
@@ -220,7 +246,7 @@ private fun HeroSection(
         else -> "Criar ficha"
     }
     val buttonAction: () -> Unit = when {
-        ongoing != null -> { { onStartWorkout(template?.id ?: TEMPLATE_CHOOSER) } }
+        ongoing != null -> { { onStartWorkout(ongoing.templateId ?: template?.id ?: TEMPLATE_CHOOSER) } }
         template != null -> { { onStartWorkout(template.id) } }
         else -> { { onOpenTemplates() } }
     }
@@ -237,12 +263,61 @@ private fun HeroSection(
                 color = MaterialTheme.colorScheme.onSurface,
             )
             if (state.activeTemplates.isNotEmpty()) {
-                Text(
-                    text = "Ficha 1 de ${state.activeTemplates.size}",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontFamily = LocalMonoFontFamily.current,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (state.activeTemplates.size > 1 && ongoing == null) {
+                        IconButton(
+                            onClick = {
+                                val size = state.activeTemplates.size
+                                selectedTemplateId =
+                                    state.activeTemplates[(templateIndex - 1).mod(size)].id
+                            },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.KeyboardArrowLeft,
+                                contentDescription = "Ficha anterior",
+                            )
+                        }
+                    }
+                    Text(
+                        text = "Ficha ${templateIndex + 1} de ${state.activeTemplates.size}",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = LocalMonoFontFamily.current,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (state.activeTemplates.size > 1 && ongoing == null) {
+                        IconButton(
+                            onClick = {
+                                val size = state.activeTemplates.size
+                                selectedTemplateId =
+                                    state.activeTemplates[(templateIndex + 1).mod(size)].id
+                            },
+                            modifier = Modifier.size(32.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.KeyboardArrowRight,
+                                contentDescription = "Próxima ficha",
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (ongoing == null && state.activeTemplates.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DayOfWeek.entries.forEach { day ->
+                    FilterChip(
+                        selected = day == selectedDay,
+                        onClick = {
+                            selectedDay = day
+                            selectedTemplateId =
+                                templateForWeekday(state.activeTemplates, day)?.id
+                        },
+                        label = { Text(weekdayShortLabel(day)) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
 
@@ -286,6 +361,15 @@ private fun HeroSection(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                template?.takeIf { it.hasWeekdaySchedule }?.let { scheduled ->
+                    Text(
+                        text = "Dias: " + scheduled.weekdayMask.weekdays()
+                            .joinToString(", ") { weekdayShortLabel(it) },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = LocalMonoFontFamily.current,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    )
+                }
                 if (ongoing != null && template == null) {
                     Text(
                         text = "Sessão livre em andamento.",

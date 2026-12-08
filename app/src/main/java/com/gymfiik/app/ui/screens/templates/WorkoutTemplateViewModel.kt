@@ -11,7 +11,10 @@ import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.MUSCLE_GROUPS
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
+import com.gymfiik.app.domain.model.hasWeekday
+import com.gymfiik.app.domain.model.withWeekday
 import com.gymfiik.app.domain.model.validateExerciseInput
+import java.time.DayOfWeek
 import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
 import com.gymfiik.app.repository.ExerciseRepository
@@ -54,6 +57,8 @@ data class WorkoutTemplateFormState(
     val id: Long = 0,
     val name: String = "",
     val notes: String = "",
+    /** Dias da semana em que a ficha se repete (bitmask; 0 = qualquer dia). */
+    val weekdayMask: Int = 0,
     val lines: List<TemplateExerciseDraft> = emptyList(),
     val nameError: String? = null,
     val linesError: String? = null,
@@ -190,6 +195,7 @@ class WorkoutTemplateViewModel(
             id = template.id,
             name = template.name,
             notes = template.notes.orEmpty(),
+            weekdayMask = template.weekdayMask,
             lines = drafts,
         )
     }
@@ -197,6 +203,16 @@ class WorkoutTemplateViewModel(
     fun updateName(value: String) = _formState.update { it.copy(name = value, nameError = null) }
 
     fun updateNotes(value: String) = _formState.update { it.copy(notes = value) }
+
+    /** Marca/desmarca um dia da semana de repetição da ficha. */
+    fun toggleWeekday(day: DayOfWeek) = _formState.update { state ->
+        state.copy(
+            weekdayMask = state.weekdayMask.withWeekday(
+                day,
+                included = !state.weekdayMask.hasWeekday(day),
+            ),
+        )
+    }
 
     /** Appends the picked exercises to the end of the draft list (new lines go last). */
     fun addExercises(selected: List<Exercise>) {
@@ -344,6 +360,7 @@ class WorkoutTemplateViewModel(
 
         val name = state.name.trim()
         val notes = state.notes.trim().ifBlank { null }
+        val weekdayMask = state.weekdayMask
         _formState.update {
             it.copy(
                 saving = true,
@@ -357,11 +374,17 @@ class WorkoutTemplateViewModel(
             try {
                 if (state.id == 0L) {
                     workoutRepository.createTemplate(
-                        WorkoutTemplate(name = name, notes = notes),
+                        WorkoutTemplate(name = name, notes = notes, weekdayMask = weekdayMask),
                         lines
                     )
                 } else {
-                    saveEdit(id = state.id, name = name, notes = notes, lines = lines)
+                    saveEdit(
+                        id = state.id,
+                        name = name,
+                        notes = notes,
+                        weekdayMask = weekdayMask,
+                        lines = lines,
+                    )
                 }
                 _formState.update { it.copy(saving = false, saved = true) }
             } catch (e: IllegalArgumentException) {
@@ -383,9 +406,12 @@ class WorkoutTemplateViewModel(
         id: Long,
         name: String,
         notes: String?,
+        weekdayMask: Int,
         lines: List<WorkoutTemplateExercise>
     ) {
-        workoutRepository.updateTemplate(WorkoutTemplate(id = id, name = name, notes = notes))
+        workoutRepository.updateTemplate(
+            WorkoutTemplate(id = id, name = name, notes = notes, weekdayMask = weekdayMask),
+        )
         val persisted = workoutRepository.getTemplateExercises(id)
         val targeted = targetedTemplateExerciseUpdates(persisted, lines)
         if (targeted == null) {

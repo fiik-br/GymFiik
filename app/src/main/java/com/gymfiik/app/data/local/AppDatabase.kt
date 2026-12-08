@@ -31,7 +31,9 @@ import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
     // (ver DatabaseMigrations.kt).
     // v6: ordem manual das fichas (sortOrder) e marcação de exercícios
     // personalizados (custom) — ver MIGRATION_5_6.
-    version = 7,
+    // v8: dias da semana de repetição de cada ficha (weekdayMask) —
+    // ver MIGRATION_7_8.
+    version = 8,
     exportSchema = true
 )
 @TypeConverters(Converters::class)

@@ -21,5 +21,8 @@ data class WorkoutTemplateEntity(
     // v6: manual ordering of the fichas. The default must match the
     // `ALTER TABLE ... DEFAULT 0` used by MIGRATION_5_6 so Room's migration
     // validation accepts the upgraded schema.
-    @ColumnInfo(defaultValue = "0") val sortOrder: Int = 0
+    @ColumnInfo(defaultValue = "0") val sortOrder: Int = 0,
+    // v8: dias da semana em que a ficha se repete (bitmask; 0 = qualquer
+    // dia). O default precisa bater com o `DEFAULT 0` de MIGRATION_7_8.
+    @ColumnInfo(defaultValue = "0") val weekdayMask: Int = 0
 )

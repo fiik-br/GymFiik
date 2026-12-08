@@ -22,6 +22,7 @@ import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +45,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.domain.model.hasWeekday
+import com.gymfiik.app.domain.model.weekdayShortLabel
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import java.time.DayOfWeek
 
 /**
  * Create/edit ficha form: required name (spec), optional notes and
@@ -119,6 +123,33 @@ fun WorkoutTemplateFormScreen(
                     label = { Text("Observações") },
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Dias da semana",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        text = "Toque para repetir esta ficha só nestes dias. " +
+                            "Nenhum dia marcado = qualquer dia.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    DayOfWeek.entries.chunked(4).forEach { rowDays ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            rowDays.forEach { day ->
+                                FilterChip(
+                                    selected = state.weekdayMask.hasWeekday(day),
+                                    onClick = { viewModel.toggleWeekday(day) },
+                                    label = { Text(weekdayShortLabel(day)) },
+                                    enabled = !state.saving,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            repeat(4 - rowDays.size) { Spacer(modifier = Modifier.weight(1f)) }
+                        }
+                    }
+                }
 
                 GymFiikSectionHeader(
                     title = "Exercícios",

@@ -43,6 +43,7 @@ internal fun mergeTemplateUpdate(
 ): WorkoutTemplateEntity = existing.copy(
     name = incoming.name,
     notes = incoming.notes,
+    weekdayMask = incoming.weekdayMask,
     updatedAt = updatedAt
 )
 

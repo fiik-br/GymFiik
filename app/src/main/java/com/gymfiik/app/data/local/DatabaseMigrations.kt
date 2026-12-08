@@ -84,3 +84,14 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         db.execSQL("UPDATE exercises SET photoUri = NULL WHERE photoUri LIKE 'asset:%'")
     }
 }
+
+/**
+ * Migração 7 -> 8: cada ficha ganha os dias da semana em que se repete
+ * (`weekdayMask`, bitmask Segunda..Domingo). Fichas antigas nascem com 0
+ * ("sem dia fixo"), exatamente como o padrão fazia até aqui.
+ */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE workout_templates ADD COLUMN weekdayMask INTEGER NOT NULL DEFAULT 0")
+    }
+}
