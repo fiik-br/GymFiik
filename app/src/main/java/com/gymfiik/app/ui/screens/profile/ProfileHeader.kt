@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.profile
 
+import androidx.compose.foundation.BorderStroke
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -105,10 +106,21 @@ fun ProfileHeader(
                     .align(Alignment.TopEnd)
                     .padding(12.dp),
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.86f),
+                // Superfície inversa sobre o banner: contraste garantido
+                // sobre qualquer foto, nos dois temas.
+                color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.94f),
+                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.35f),
+                ),
             ) {
                 IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Filled.Settings, contentDescription = "Abrir configurações")
+                    Icon(
+                        Icons.Filled.Settings,
+                        contentDescription = "Abrir configurações",
+                        tint = MaterialTheme.colorScheme.inverseOnSurface,
+                    )
                 }
             }
 
