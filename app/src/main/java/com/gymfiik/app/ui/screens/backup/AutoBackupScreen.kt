@@ -47,7 +47,6 @@ import com.gymfiik.app.ui.components.GymFiikPanelDivider
 import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
-import com.gymfiik.app.ui.theme.GymError
 import com.gymfiik.app.ui.theme.LocalAccentColor
 
 /**
@@ -182,7 +181,7 @@ fun AutoBackupScreen(
                     }
                     if (state.hasPassword) {
                         TextButton(onClick = viewModel::clearPassword) {
-                            Text("Remover senha", color = GymError)
+                            Text("Remover senha", color = MaterialTheme.colorScheme.error)
                         }
                     }
                     state.message?.let { message ->
@@ -190,7 +189,7 @@ fun AutoBackupScreen(
                             Text(
                                 message,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = if (state.isError) GymError else accent,
+                                color = if (state.isError) MaterialTheme.colorScheme.error else accent,
                                 modifier = Modifier.weight(1f),
                             )
                             TextButton(onClick = viewModel::consumeMessage) { Text("OK") }

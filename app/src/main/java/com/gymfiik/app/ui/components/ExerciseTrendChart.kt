@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -13,7 +14,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.domain.model.ExerciseProgressPoint
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -45,6 +45,7 @@ fun ExerciseTrendChart(
 ) {
     if (points.size < 2) return
     val accent = LocalAccentColor.current
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -66,7 +67,7 @@ fun ExerciseTrendChart(
 
         // Baseline.
         drawLine(
-            color = GymSurfaceStroke,
+            color = gridColor,
             start = Offset(0f, chartHeight),
             end = Offset(size.width, chartHeight),
             strokeWidth = 1.dp.toPx(),

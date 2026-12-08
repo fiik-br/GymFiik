@@ -52,8 +52,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
-import com.gymfiik.app.ui.theme.GymSurfaceGlass
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
 import androidx.compose.ui.Modifier
@@ -317,14 +315,14 @@ private fun RestBar(
 ) {
     val accent = LocalAccentColor.current
     val done = remainingSeconds <= 0
-    Surface(color = GymSurfaceGlass) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column {
             LinearProgressIndicator(
                 progress = {
                     if (totalSeconds <= 0) 0f else remainingSeconds.toFloat() / totalSeconds
                 },
                 color = accent,
-                trackColor = GymSurfaceStroke.copy(alpha = 0.4f),
+                trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                 modifier = Modifier.fillMaxWidth().height(3.dp),
             )
             Row(
@@ -598,7 +596,7 @@ private fun LoggedSetCard(
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, if (highlighted) LocalAccentColor.current else GymSurfaceStroke),
+        border = BorderStroke(1.dp, if (highlighted) LocalAccentColor.current else MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(start = 12.dp),

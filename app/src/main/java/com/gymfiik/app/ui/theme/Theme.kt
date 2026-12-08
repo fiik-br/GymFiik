@@ -90,7 +90,9 @@ fun GymFiikTheme(
         typography = GymFiikTypography,
     ) {
         CompositionLocalProvider(
-            LocalAccentColor provides accentColor,
+            // O acento exposto é o `primary` já derivado: no tema escuro
+            // um acento escuro (ex.: grafite) vira legível em vez de sumir.
+            LocalAccentColor provides scheme.primary,
             LocalMonoFontFamily provides rememberForjaMonoFontFamily(),
         ) {
             content()

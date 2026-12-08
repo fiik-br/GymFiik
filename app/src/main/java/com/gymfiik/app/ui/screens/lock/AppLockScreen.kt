@@ -22,8 +22,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.ui.components.FilterObscuredTouches
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
-import com.gymfiik.app.ui.theme.GymSurfaceGlass
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 import com.gymfiik.app.ui.theme.LocalAccentColor
 
 /**
@@ -51,8 +49,8 @@ fun AppLockScreen(
         Surface(
             modifier = Modifier.size(92.dp),
             shape = CircleShape,
-            color = GymSurfaceGlass,
-            border = BorderStroke(1.dp, GymSurfaceStroke),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(

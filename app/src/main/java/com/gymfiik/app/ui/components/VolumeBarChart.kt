@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -13,7 +14,6 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.ui.screens.tabs.ChartBucket
 import com.gymfiik.app.ui.theme.LocalAccentColor
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 
 /**
  * Minimal bar chart for the profile volume (carga levantada) per period.
@@ -27,6 +27,7 @@ fun VolumeBarChart(
 ) {
     if (buckets.isEmpty()) return
     val accent = LocalAccentColor.current
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -48,7 +49,7 @@ fun VolumeBarChart(
 
         // Baseline.
         drawLine(
-            color = GymSurfaceStroke,
+            color = gridColor,
             start = Offset(0f, chartHeight),
             end = Offset(size.width, chartHeight),
             strokeWidth = 1.dp.toPx(),
@@ -59,7 +60,7 @@ fun VolumeBarChart(
             val barHeight = minBar + (chartHeight - minBar) * (bucket.valueKg / maxValue).toFloat()
             val left = slotStart + (slotWidth - barWidth) / 2f
             drawRoundRect(
-                color = if (bucket.valueKg > 0) accent else GymSurfaceStroke,
+                color = if (bucket.valueKg > 0) accent else gridColor,
                 topLeft = Offset(left, chartHeight - barHeight),
                 size = Size(barWidth, barHeight),
                 cornerRadius = CornerRadius(1.dp.toPx(), 1.dp.toPx()),

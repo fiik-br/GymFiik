@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -18,10 +19,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.domain.model.BodyMetricEntry
-import com.gymfiik.app.ui.theme.GymOnSurface
-import com.gymfiik.app.ui.theme.GymOnSurfaceMuted
-import com.gymfiik.app.ui.theme.GymSurface
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 import com.gymfiik.app.ui.theme.LocalAccentColor
 
 private data class Callout(
@@ -167,6 +164,11 @@ fun BodyMapFigure(
             ).count(),
         )
     }
+    val fillColor = MaterialTheme.colorScheme.surface
+    val outlineColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val strokeColor = MaterialTheme.colorScheme.outlineVariant
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -180,7 +182,7 @@ fun BodyMapFigure(
         val cx = w / 2f
         val u = h / 100f // 1% of canvas height keeps proportions stable
 
-        val outline = GymOnSurfaceMuted
+        val outline = outlineColor
         val outlineStroke = Stroke(width = u * 1.05f)
 
         // --------------------------------------------------------------
@@ -205,7 +207,7 @@ fun BodyMapFigure(
             )
             close()
         }
-        drawPath(head, color = GymSurface)
+        drawPath(head, color = fillColor)
         drawPath(head, color = outline, style = outlineStroke)
 
         // --------------------------------------------------------------
@@ -214,8 +216,8 @@ fun BodyMapFigure(
         val rightHalf = if (isFemale) femaleBodyHalfPath(cx, u, 1f) else bodyHalfPath(cx, u, 1f, MALE_SHAPE)
         val leftHalf = if (isFemale) femaleBodyHalfPath(cx, u, -1f) else bodyHalfPath(cx, u, -1f, MALE_SHAPE)
         // Preenchimento sutil + contorno limpo + halo de destaque.
-        drawPath(rightHalf, color = GymSurface.copy(alpha = 0.98f))
-        drawPath(leftHalf, color = GymSurface.copy(alpha = 0.98f))
+        drawPath(rightHalf, color = fillColor.copy(alpha = 0.98f))
+        drawPath(leftHalf, color = fillColor.copy(alpha = 0.98f))
         drawPath(rightHalf, color = accent.copy(alpha = 0.05f))
         drawPath(leftHalf, color = accent.copy(alpha = 0.05f))
         drawPath(rightHalf, color = outline, style = outlineStroke)
@@ -224,7 +226,7 @@ fun BodyMapFigure(
         // --------------------------------------------------------------
         // Interior details (thin, subtle).
         // --------------------------------------------------------------
-        val detail = GymOnSurfaceMuted.copy(alpha = 0.45f)
+        val detail = outlineColor.copy(alpha = 0.45f)
         val detailStroke = Stroke(width = u * 0.6f, cap = StrokeCap.Round)
         if (isFemale) {
             // Busto arredondado: dois lobos + sombra + sterno sutil + halo.
@@ -275,7 +277,7 @@ fun BodyMapFigure(
             isAntiAlias = true
         }
         val valuePaint = Paint().apply {
-            color = GymOnSurface.toArgb()
+            color = onSurfaceColor.toArgb()
             textSize = 4.1f * u
             isAntiAlias = true
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -304,7 +306,7 @@ fun BodyMapFigure(
             }
 
             drawLine(
-                color = GymSurfaceStroke,
+                color = strokeColor,
                 start = Offset(lineStartX, labelLineY),
                 end = callout.anchor,
                 strokeWidth = 1.2f * u,
@@ -315,7 +317,7 @@ fun BodyMapFigure(
                 drawCircle(color = accent.copy(alpha = 0.20f), radius = 2.4f * u, center = callout.anchor)
                 drawCircle(color = accent, radius = 1.25f * u, center = callout.anchor)
             } else {
-                drawCircle(color = GymOnSurfaceMuted.copy(alpha = 0.5f), radius = 0.9f * u, center = callout.anchor)
+                drawCircle(color = outlineColor.copy(alpha = 0.5f), radius = 0.9f * u, center = callout.anchor)
             }
 
             val native = drawContext.canvas.nativeCanvas
@@ -335,7 +337,7 @@ fun BodyMapFigure(
         progress?.let { p ->
             val ringRadius = u * 3.2f
             val center = Offset(cx, 96.5f * u)
-            drawCircle(color = GymSurfaceStroke, radius = ringRadius, center = center, style = Stroke(width = u * 0.8f))
+            drawCircle(color = strokeColor, radius = ringRadius, center = center, style = Stroke(width = u * 0.8f))
             drawArc(
                 color = accent,
                 startAngle = -90f,

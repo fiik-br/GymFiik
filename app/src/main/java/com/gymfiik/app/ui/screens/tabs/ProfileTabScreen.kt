@@ -39,8 +39,6 @@ import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.screens.profile.ProfileHeader
 import com.gymfiik.app.ui.theme.LocalAccentColor
-import com.gymfiik.app.ui.theme.GymSurfaceGlass
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -168,8 +166,8 @@ private fun PeriodSelector(
             ) {
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (isSelected) LocalAccentColor.current.copy(alpha = 0.16f) else GymSurfaceGlass,
-                    border = BorderStroke(1.dp, if (isSelected) LocalAccentColor.current else GymSurfaceStroke),
+                    color = if (isSelected) LocalAccentColor.current.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainer,
+                    border = BorderStroke(1.dp, if (isSelected) LocalAccentColor.current else MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Text(
                         text = entry.label,
@@ -194,8 +192,8 @@ private fun MiniBlock(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
-        color = GymSurfaceGlass,
-        border = BorderStroke(1.dp, GymSurfaceStroke),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier.padding(10.dp),

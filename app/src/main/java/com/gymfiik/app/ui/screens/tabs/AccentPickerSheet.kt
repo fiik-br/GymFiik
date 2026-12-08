@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.ui.theme.AccentOptions
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 
 /**
  * "Cor do app" picker: the accent presets. Picking one persists
@@ -55,7 +54,7 @@ fun AccentPickerSheet(
             )
             AccentOptions.entries.forEachIndexed { index, option ->
                 if (index > 0) {
-                    HorizontalDivider(color = GymSurfaceStroke.copy(alpha = 0.4f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 }
                 val selected = option.argb == currentArgb
                 Row(

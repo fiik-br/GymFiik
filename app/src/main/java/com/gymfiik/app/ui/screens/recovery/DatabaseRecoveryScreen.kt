@@ -25,7 +25,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.ui.components.FilterObscuredTouches
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 
 /** Shown while the encrypted database is being opened after unlock. */
 @Composable
@@ -113,7 +112,7 @@ fun DatabaseRecoveryScreen(
             onClick = { confirmingRestore = true },
             modifier = Modifier.fillMaxWidth(),
             enabled = !restoring,
-            border = androidx.compose.foundation.BorderStroke(1.dp, GymSurfaceStroke),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Text(if (restoring) "Preparando..." else "Restaurar backup")
         }

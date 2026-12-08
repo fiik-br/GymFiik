@@ -49,7 +49,6 @@ import com.gymfiik.app.ui.components.FilterObscuredTouches
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
-import com.gymfiik.app.ui.theme.GymError
 import com.gymfiik.app.ui.theme.LocalAccentColor
 
 /**
@@ -158,7 +157,7 @@ fun BackupScreen(
                         Text(
                             msg,
                             style = MaterialTheme.typography.bodySmall,
-                            color = GymError,
+                            color = MaterialTheme.colorScheme.error,
                         )
                     }
                     GymFiikPrimaryButton(
@@ -232,7 +231,7 @@ fun BackupScreen(
                         Text(
                             msg,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (state.isError) GymError else accent,
+                            color = if (state.isError) MaterialTheme.colorScheme.error else accent,
                         )
                     }
                     if (state.documentLoaded) {
@@ -290,7 +289,7 @@ fun BackupScreen(
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.applyRestore() }) {
-                    Text("Substituir e restaurar", color = GymError)
+                    Text("Substituir e restaurar", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {

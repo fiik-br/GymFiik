@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.ui.screens.body.BodyMetricKind
 import com.gymfiik.app.ui.screens.body.BodyMetricTrend
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import java.time.format.DateTimeFormatter
 
@@ -47,7 +46,8 @@ fun BodyMetricTrendChart(
     }
 
     Column(modifier = modifier.semantics { contentDescription = description }) {
-        Canvas(
+        val gridColor = MaterialTheme.colorScheme.outlineVariant
+    Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(132.dp),
@@ -66,7 +66,7 @@ fun BodyMetricTrendChart(
             }
 
             drawLine(
-                color = GymSurfaceStroke,
+                color = gridColor,
                 start = Offset(0f, size.height),
                 end = Offset(size.width, size.height),
                 strokeWidth = 1.dp.toPx(),

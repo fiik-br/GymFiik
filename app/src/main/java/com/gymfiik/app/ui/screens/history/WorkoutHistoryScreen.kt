@@ -41,8 +41,6 @@ import androidx.compose.material3.Surface
 import com.gymfiik.app.ui.components.ExerciseTrendChart
 import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.components.formatDecimalValue
-import com.gymfiik.app.ui.theme.GymSurfaceGlass
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -596,8 +594,8 @@ private fun FilterChipItem(
 ) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = if (selected) accent.copy(alpha = 0.16f) else GymSurfaceGlass,
-        border = BorderStroke(1.dp, if (selected) accent else GymSurfaceStroke),
+        color = if (selected) accent.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, if (selected) accent else MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.clickable(onClick = onClick),
     ) {
         Text(

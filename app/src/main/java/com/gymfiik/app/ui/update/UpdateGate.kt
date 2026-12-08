@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.ui.components.rememberReduceMotion
-import com.gymfiik.app.ui.theme.GymError
 import com.gymfiik.app.ui.theme.LocalAccentColor
 
 /**
@@ -190,7 +189,7 @@ fun UpdateGate(
             },
             confirmButton = {
                 TextButton(onClick = viewModel::openInstallPermissionSettings) {
-                    Text("Abrir configurações", color = GymError)
+                    Text("Abrir configurações", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {

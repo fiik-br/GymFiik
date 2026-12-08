@@ -49,8 +49,6 @@ import com.gymfiik.app.ui.components.ExercisePhoto
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
-import com.gymfiik.app.ui.theme.GymOnTertiaryContainer
-import com.gymfiik.app.ui.theme.GymTertiaryContainer
 import com.gymfiik.app.ui.theme.gymFiikMonoLarge
 import com.gymfiik.app.ui.theme.gymFiikMonoMedium
 import com.gymfiik.app.domain.model.hasWeekdaySchedule
@@ -177,7 +175,7 @@ private fun HomeTopBar(photoPath: String?, streakDays: Int?, displayName: String
             if (streakDays != null && streakDays > 0) {
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = GymTertiaryContainer,
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -187,14 +185,14 @@ private fun HomeTopBar(photoPath: String?, streakDays: Int?, displayName: String
                         Icon(
                             painter = painterResource(R.drawable.ms_local_fire_department_filled),
                             contentDescription = null,
-                            tint = GymOnTertiaryContainer,
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
                             text = "${streakDays}d",
                             style = MaterialTheme.typography.labelMedium,
                             fontFamily = LocalMonoFontFamily.current,
-                            color = GymOnTertiaryContainer,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
                         )
                     }
                 }

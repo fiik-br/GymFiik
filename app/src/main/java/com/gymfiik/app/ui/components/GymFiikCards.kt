@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,8 +17,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.gymfiik.app.ui.theme.GymSurfaceGlass
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 
 /**
  * Default card: still soft, but no longer a "balloon". Use this for content
@@ -37,8 +36,8 @@ fun GymFiikGlassCard(
             .clip(cornerShape)
             .let { clickableModifier -> if (onClick != null) clickableModifier.clickable(onClick = onClick) else clickableModifier },
         shape = cornerShape,
-        color = GymSurfaceGlass,
-        border = BorderStroke(1.dp, GymSurfaceStroke),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),
@@ -61,8 +60,8 @@ fun GymFiikPanel(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = GymSurfaceGlass,
-        border = BorderStroke(1.dp, GymSurfaceStroke),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(content = content)
     }
@@ -80,7 +79,7 @@ internal fun gymFiikPanelItemShape(index: Int, count: Int): RoundedCornerShape =
 fun GymFiikPanelDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 16.dp),
-        color = GymSurfaceStroke,
+        color = MaterialTheme.colorScheme.outlineVariant,
     )
 }
 

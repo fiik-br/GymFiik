@@ -34,9 +34,7 @@ import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
-import com.gymfiik.app.ui.theme.GymOnSuccessContainer
 import com.gymfiik.app.ui.theme.GymOutlineVariant
-import com.gymfiik.app.ui.theme.GymSuccessContainer
 import com.gymfiik.app.ui.theme.GymSurfaceContainerHigh
 import com.gymfiik.app.ui.theme.GymSurfaceContainerHighest
 import com.gymfiik.app.ui.theme.GymSurfaceContainerLow
@@ -249,13 +247,13 @@ private fun MetricHeaderRow(
                 if (variation != null) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = GymSuccessContainer,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                         Text(
                             text = "${if (variation >= 0) "+" else ""}${"%.1f".format(Locale("pt", "BR"), variation)}%",
                             style = MaterialTheme.typography.labelMedium,
                             fontFamily = LocalMonoFontFamily.current,
-                            color = GymOnSuccessContainer,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }

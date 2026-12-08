@@ -16,7 +16,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.gymfiik.app.ui.theme.GymSurfaceStroke
 import com.gymfiik.app.ui.theme.ThemeMode
 
 /**
@@ -50,7 +49,7 @@ fun ThemeModeSheet(
             )
             ThemeMode.entries.forEachIndexed { index, mode ->
                 if (index > 0) {
-                    HorizontalDivider(color = GymSurfaceStroke.copy(alpha = 0.4f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 }
                 val selected = mode == current
                 Row(
