@@ -1,7 +1,10 @@
 package com.gymfiik.app.ui.screens.session
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +47,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
@@ -76,7 +81,7 @@ import com.gymfiik.app.ui.screens.templates.ExercisePickerDialog
  * the card that caused them or as snackbars — input is never silently
  * dropped (spec: "nenhuma ação comum deve falhar em silêncio").
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun WorkoutSessionScreen(
     templateId: Long = 0L,
@@ -95,6 +100,8 @@ fun WorkoutSessionScreen(
     var pendingSetDeletion by remember { mutableStateOf<WorkoutSet?>(null) }
     var pendingExerciseRemoval by remember { mutableStateOf<OngoingExercise?>(null) }
     var showExercisePicker by remember { mutableStateOf(false) }
+    val pagerState = rememberPagerState(initialPage = 0) { 3 }
+    val pagerScope = rememberCoroutineScope()
     // Hoisted so a failed finish never loses the typed session notes.
     var finishNotes by remember { mutableStateOf("") }
 
@@ -197,19 +204,46 @@ fun WorkoutSessionScreen(
                     enabled = !state.starting,
                     onStart = viewModel::startFromTemplate,
                 )
-                else -> OngoingSessionContent(
-                    ongoing = ongoing,
-                    drafts = state.drafts,
-                    formErrors = state.formErrors,
-                    enabled = !state.logging && !state.finishing,
-                    onDraftChange = viewModel::updateDraft,
-                    onLogSet = viewModel::logSet,
-                    onDeleteSet = { pendingSetDeletion = it },
-                    onRepeatLastSet = viewModel::repeatLastSet,
-                    onRemoveExercise = { pendingExerciseRemoval = it },
-                    onAddExerciseRequest = { showExercisePicker = true },
-                    onFinishRequest = { showFinishDialog = true },
-                )
+                else -> Column(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf("Treino", "Água", "Tarefas").forEachIndexed { index, label ->
+                            androidx.compose.material3.FilterChip(
+                                selected = pagerState.currentPage == index,
+                                onClick = {
+                                    pagerScope.launch { pagerState.animateScrollToPage(index) }
+                                },
+                                label = { Text(label) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.weight(1f),
+                        beyondViewportPageCount = 1,
+                    ) { page ->
+                        when (page) {
+                            1 -> WaterTab()
+                            2 -> TasksTab()
+                            else -> OngoingSessionContent(
+                                ongoing = ongoing,
+                                drafts = state.drafts,
+                                formErrors = state.formErrors,
+                                enabled = !state.logging && !state.finishing,
+                                onDraftChange = viewModel::updateDraft,
+                                onLogSet = viewModel::logSet,
+                                onDeleteSet = { pendingSetDeletion = it },
+                                onRepeatLastSet = viewModel::repeatLastSet,
+                                onRemoveExercise = { pendingExerciseRemoval = it },
+                                onAddExerciseRequest = { showExercisePicker = true },
+                                onFinishRequest = { showFinishDialog = true },
+                            )
+                        }
+                    }
+                }
             }
         }
     }
