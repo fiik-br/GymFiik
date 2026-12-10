@@ -300,6 +300,24 @@ instalado mostra as notas exatamente como escritas. Formato do corpo:
 - Another fix in English.
 ```
 
+Toda release **deve terminar** com o aviso abaixo (falso positivo do
+Play Protect ao instalar APK fora da Play Store):
+
+> **Aviso — Google Play Protect:** se o Play Protect detectar este APK
+> como nocivo, é um falso positivo. O app usa apenas a biblioteca
+> padrão do Android (`HttpURLConnection`) para verificar e baixar a
+> atualização da release no GitHub e, logo depois, abre a tela de
+> atualização do sistema. A instalação **nunca** acontece sozinha:
+> ela só atualiza com a sua permissão, na tela do instalador do
+> Android.
+>
+> **Note — Google Play Protect:** if Play Protect flags this APK as
+> harmful, it is a false positive. The app only uses Android's
+> built-in `HttpURLConnection` to check for and download the update
+> from the GitHub release, then opens the system installer screen.
+> Installation **never** happens on its own: it only updates with
+> your permission, on Android's installer screen.
+
 Publicação manual a partir da máquina do mantenedor (APK assinado):
 
 ```bash
