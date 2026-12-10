@@ -5,7 +5,7 @@ routines, session execution, loads, history, body metrics and progress —
 everything stored **on the device itself**, with no account, ads or
 own server.
 
-> **Current version:** 0.1.11 (`versionCode 12`) · **Android:** 8.0+ (API 26) ·
+> **Current version:** 0.1.12 (`versionCode 13`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Read in: [English](README.en.md) · [Português](README.md)
@@ -66,10 +66,11 @@ It is designed to be **offline-first**:
   the exercise list.
 - On finish, the app shows the session's **total time**; in history,
   the duration is recorded with start, end and precise duration.
-- **Swiping sideways** inside a session switches between **Workout**,
-  **Water** and **Tasks**: log your water for the day (2,000 ml goal)
-  and create daily tasks (e.g. take whey, creatine) with chosen
-  weekdays — completing one pays a **small XP** into the ranking.
+- **Swiping sideways** on the home (Workouts) tab switches between
+  **Workout**, **Water** and **Tasks**: log your water for the day
+  (2,000 ml goal) and create daily tasks (e.g. take whey, creatine)
+  with chosen weekdays — completing one pays a **small XP** into the
+  ranking.
 
 ### Routines and exercise catalog
 
@@ -140,10 +141,10 @@ sections of the app. The name appears in the home greeting
 
 ### App updates (0.1.8+)
 
-- On open, the app checks at most **once every 24 hours** whether a
-  newer version exists in the latest GitHub release; you can also
-  check manually in **Settings → Check now** (“Configurações →
-  Verificar agora”).
+- On open, the app checks whether a newer version exists in the
+  latest GitHub release — by default **up to 4 times a day** (you
+  pick 1, 2, 4 or 8 in Settings); you can also check manually in
+  **Settings → Check now** (“Configurações → Verificar agora”).
 - When a newer version exists, a **mini notice inside the app** (not a
   system notification) shows the available version and the release
   notes; tapping **Not now** (“Agora não”) dismisses that version.
@@ -283,6 +284,8 @@ honestly, without writing a broken backup.
 
 - The app queries `GET /repos/fiik-br/GymFiik/releases/latest` on
   GitHub and compares the release tag with the installed version.
+  Automatic frequency is configurable (1, 2, 4 or 8 times a day;
+  default 4) in Settings → Update checking.
 - An update is offered only when the tag is newer (e.g. installed
   0.1.8 → release 0.1.9), and the button uses the `*-release.apk`
   asset.
@@ -419,6 +422,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.9 | Compatibility: API 37, locked ABIs (32/64 bits, universal APK) and 16 KB-aligned native libs |
 | 0.1.10 | Workout of the day by weekday and routine; edit exercises mid-workout and update the routine on finish; balanced light/dark themes and a visible settings button; rebalanced ranking with a rewards pass |
 | 0.1.11 | One-time onboarding; swipeable Water/Tasks tabs in a session with daily tasks that pay XP; medal showcase on the profile |
+| 0.1.12 | Water/Tasks tabs moved to the home Workouts tab; new-look profile medals; Play Protect notice on releases |
 
 ## Known limitations
 

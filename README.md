@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.11 (`versionCode 12`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.12 (`versionCode 13`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Leia em: [Português](README.md) · [English](README.en.md)
@@ -62,10 +62,11 @@ Ele foi desenhado para ser **offline-first**:
   você rola a lista de exercícios.
 - Ao finalizar, o app mostra o **tempo total** da sessão; no histórico,
   a duração fica registrada com início, fim e duração precisa.
-- **Deslizando para o lado** dentro da sessão, você alterna entre
-  **Treino**, **Água** e **Tarefas**: registre a água do dia (meta de
-  2.000 ml) e crie tarefas diárias (ex.: tomar whey, creatina) com dias
-  da semana escolhidos — concluir paga um **XP pequeno** no ranking.
+- **Deslizando para o lado** na aba inicial (Treinos), você alterna
+  entre **Treino**, **Água** e **Tarefas**: registre a água do dia
+  (meta de 2.000 ml) e crie tarefas diárias (ex.: tomar whey,
+  creatina) com dias da semana escolhidos — concluir paga um
+  **XP pequeno** no ranking.
 
 ### Fichas e catálogo de exercícios
 
@@ -136,9 +137,10 @@ saudação da tela inicial (“Olá, \<nome\>”).
 
 ### Atualizações do app (0.1.8+)
 
-- Ao abrir, o app verifica no máximo **1 vez a cada 24 horas** se há
-  versão nova na última release do GitHub; também dá para verificar
-  manualmente em **Configurações → Verificar agora**.
+- Ao abrir, o app verifica se há versão nova na última release do
+  GitHub — por padrão, **até 4 vezes por dia** (você escolhe 1, 2, 4
+  ou 8 em Configurações); também dá para verificar manualmente em
+  **Configurações → Verificar agora**.
 - Havendo versão nova, um **mini-aviso dentro do app** (não é
   notificação do sistema) mostra a versão disponível e as novidades
   escritas na release; tocar em **Agora não** dispensa aquela versão.
@@ -272,7 +274,9 @@ forma honesta, sem gravar backup quebrado.
 ## Atualizações do app
 
 - O app consulta `GET /repos/fiik-br/GymFiik/releases/latest` no
-  GitHub e compara a tag da release com a versão instalada.
+  GitHub e compara a tag da release com a versão instalada. A
+  frequência automática é configurável (1, 2, 4 ou 8 vezes por dia;
+  padrão 4) em Configurações → Verificação de atualizações.
 - Só é oferecida atualização quando a tag é maior (ex.: instalada
   0.1.8 → release 0.1.9), e o botão usa o asset `*-release.apk`.
 - Ao baixar, pacote, versão e assinatura são conferidos contra o app
@@ -406,6 +410,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.9 | Compatibilidade: API 37, ABIs travadas (32/64 bits, APK universal) e libs nativas alinhadas a 16 KB |
 | 0.1.10 | Treino do dia por dia da semana e ficha; editar exercícios durante o treino e atualizar a ficha ao finalizar; tema claro/escuro equilibrado e botão de configurações visível; ranking mais balanceado com passe de recompensas |
 | 0.1.11 | Onboarding uma única vez; abas deslizáveis Água/Tarefas na sessão com tarefas diárias que pagam XP; vitrine de medalhas no Perfil |
+| 0.1.12 | Abas Água/Tarefas movidas para a aba inicial Treinos; medalhas do Perfil com visual novo; aviso do Play Protect nas releases |
 
 ## Limitações conhecidas
 
