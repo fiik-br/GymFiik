@@ -3,10 +3,10 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Treino do dia: escolha o dia da semana e a ficha; a ficha pode se repetir só nos dias marcados (ao editar a ficha).",
-    "Durante o treino dá para adicionar e remover exercícios; ao finalizar, você escolhe manter a ficha original ou atualizar com o treino de hoje.",
-    "Cores do tema claro e escuro mais equilibradas para cada cor do app; botão de configurações visível no escuro.",
-    "Ranking pessoal mais equilibrado (progressão de meses) e passe de recompensas ao tocar no cartão.",
+    "A configuração inicial agora aparece uma única vez: atualizar o app não a reabre.",
+    "Dentro do treino, deslize para o lado: abas de Água e Tarefas ao lado dos exercícios.",
+    "Crie tarefas diárias (tomar whey, creatina…) com dias da semana e XP pequeno no ranking; registre sua água do dia.",
+    "Medalhas do passe de recompensas ganharam vitrine no Perfil.",
 )
 
 internal fun releaseNotesDecision(

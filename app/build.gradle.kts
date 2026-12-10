@@ -28,8 +28,8 @@ android {
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
-        versionCode = 11
-        versionName = "0.1.10"
+        versionCode = 12
+        versionName = "0.1.11"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Debug e testes ganham as fichas de exemplo; o release comeca
         // limpo, apenas com o catalogo de exercicios. O valor e trocado

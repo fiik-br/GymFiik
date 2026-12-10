@@ -5,7 +5,7 @@ routines, session execution, loads, history, body metrics and progress —
 everything stored **on the device itself**, with no account, ads or
 own server.
 
-> **Current version:** 0.1.10 (`versionCode 11`) · **Android:** 8.0+ (API 26) ·
+> **Current version:** 0.1.11 (`versionCode 12`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Read in: [English](README.en.md) · [Português](README.md)
@@ -66,6 +66,10 @@ It is designed to be **offline-first**:
   the exercise list.
 - On finish, the app shows the session's **total time**; in history,
   the duration is recorded with start, end and precise duration.
+- **Swiping sideways** inside a session switches between **Workout**,
+  **Water** and **Tasks**: log your water for the day (2,000 ml goal)
+  and create daily tasks (e.g. take whey, creatine) with chosen
+  weekdays — completing one pays a **small XP** into the ranking.
 
 ### Routines and exercise catalog
 
@@ -90,11 +94,12 @@ It is designed to be **offline-first**:
 - Training volume by period (day, week, month, year) and a personal
   ranking with a long curve (months of consistency); tapping the card
   opens the **rewards pass** with all 25 levels, medals and status.
+  Earned medals also appear in the **profile medal showcase**.
 - Export metrics to **CSV** (file generated on the device).
 
 ### Profile and initial setup
 
-On first launch — and on the first launch after updating to 0.1.7 — an
+On first launch (exactly once — updating the app never reopens it), an
 animated onboarding asks, **optionally and skippably**:
 
 1. name;
@@ -395,6 +400,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.8 | Update checking from releases: mini notice with notes, in-app download+installer, can be disabled in Settings |
 | 0.1.9 | Compatibility: API 37, locked ABIs (32/64 bits, universal APK) and 16 KB-aligned native libs |
 | 0.1.10 | Workout of the day by weekday and routine; edit exercises mid-workout and update the routine on finish; balanced light/dark themes and a visible settings button; rebalanced ranking with a rewards pass |
+| 0.1.11 | One-time onboarding; swipeable Water/Tasks tabs in a session with daily tasks that pay XP; medal showcase on the profile |
 
 ## Known limitations
 

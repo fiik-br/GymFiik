@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.10 (`versionCode 11`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.11 (`versionCode 12`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Leia em: [Português](README.md) · [English](README.en.md)
@@ -62,6 +62,10 @@ Ele foi desenhado para ser **offline-first**:
   você rola a lista de exercícios.
 - Ao finalizar, o app mostra o **tempo total** da sessão; no histórico,
   a duração fica registrada com início, fim e duração precisa.
+- **Deslizando para o lado** dentro da sessão, você alterna entre
+  **Treino**, **Água** e **Tarefas**: registre a água do dia (meta de
+  2.000 ml) e crie tarefas diárias (ex.: tomar whey, creatina) com dias
+  da semana escolhidos — concluir paga um **XP pequeno** no ranking.
 
 ### Fichas e catálogo de exercícios
 
@@ -87,12 +91,13 @@ Ele foi desenhado para ser **offline-first**:
 - Volume de treino por período (dia, semana, mês, ano) e ranking pessoal
   com curva longa (meses de constância); tocar no cartão abre o **passe
   de recompensas** com os 25 níveis, medalhas e estado de cada um.
+  As medalhas conquistadas também aparecem na **vitrine do Perfil**.
 - Exportação das métricas em **CSV** (arquivo gerado no aparelho).
 
 ### Perfil e configuração inicial
 
-Na primeira abertura — e na primeira abertura após atualizar para a
-0.1.7 — um onboarding animado pergunta, de forma **opcional e pulável**:
+Na primeira abertura (uma única vez — atualizar o app nunca o reabre)
+um onboarding animado pergunta, de forma **opcional e pulável**:
 
 1. nome;
 2. idade;
@@ -382,6 +387,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.8 | Verificação de atualizações nas releases: mini-aviso com novidades, download+instalador pelo app, pode desativar em Configurações |
 | 0.1.9 | Compatibilidade: API 37, ABIs travadas (32/64 bits, APK universal) e libs nativas alinhadas a 16 KB |
 | 0.1.10 | Treino do dia por dia da semana e ficha; editar exercícios durante o treino e atualizar a ficha ao finalizar; tema claro/escuro equilibrado e botão de configurações visível; ranking mais balanceado com passe de recompensas |
+| 0.1.11 | Onboarding uma única vez; abas deslizáveis Água/Tarefas na sessão com tarefas diárias que pagam XP; vitrine de medalhas no Perfil |
 
 ## Limitações conhecidas
 
