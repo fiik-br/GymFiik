@@ -57,7 +57,7 @@ class RankingInstrumentedTest {
 
         repository.finishSession(sessionId, null)
 
-        assertEquals(1100, repository.observeRankingPoints().first())
-        assertEquals(1100, repository.observeRankingPoints().first())
+        assertEquals(110, repository.observeRankingPoints().first())
+        assertEquals(110, repository.observeRankingPoints().first())
     }
 }

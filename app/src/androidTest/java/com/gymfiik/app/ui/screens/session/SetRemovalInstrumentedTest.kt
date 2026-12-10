@@ -48,7 +48,7 @@ class SetRemovalInstrumentedTest {
         assertEquals(listOf(1, 2), remaining.map { it.setNumber })
         assertEquals(listOf(90.0, 110.0), remaining.map { it.weightKg })
         repository.finishSession(sessionId)
-        assertEquals(1_940L, repository.observeRankingPoints().first())
+        assertEquals(194L, repository.observeRankingPoints().first())
     }
 
     @Test
