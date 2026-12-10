@@ -11,12 +11,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -283,3 +288,133 @@ private fun RankingPassSheet(
 
 private fun formatRankingPoints(points: Long): String =
     NumberFormat.getIntegerInstance(Locale.forLanguageTag("pt-BR")).format(points)
+
+/**
+ * Vitrine de medalhas do perfil: todas as medalhas do passe em uma
+ * fileira — ganhas com a cor da faixa, bloqueadas esmaecidas. Tocar
+ * numa medalha mostra o que ela é e o que falta para conquistá-la.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MedalShowcase(
+    progress: RankingProgress,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalAccentColor.current
+    val rewards = rankingRewards()
+    val earned = rewards.count { progress.totalPoints >= it.level.threshold }
+    var selectedIndex by remember { mutableStateOf<Int?>(null) }
+
+    GymFiikPanel(modifier = modifier) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "MEDALHAS",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "$earned de ${rewards.size}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = accent,
+                )
+            }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                itemsIndexed(rewards, key = { index, _ -> index }) { index, reward ->
+                    val unlocked = progress.totalPoints >= reward.level.threshold
+                    val isCurrent = reward.level.index == progress.current.index
+                    val color = tierColor(reward.level.tier)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clickable { selectedIndex = index }
+                            .semantics {
+                                contentDescription =
+                                    "${reward.level.label}, ${reward.medal}. " +
+                                        if (unlocked) "Conquistada." else "Bloqueada."
+                            },
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (unlocked) color.copy(alpha = 0.28f)
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                )
+                                .border(
+                                    width = if (isCurrent) 2.dp else 1.dp,
+                                    color = if (isCurrent) accent else color.copy(alpha = if (unlocked) 0.7f else 0.3f),
+                                    shape = CircleShape,
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (unlocked) {
+                                Text(
+                                    text = reward.level.division.toString(),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = color,
+                                )
+                            } else {
+                                Icon(
+                                    Icons.Filled.Lock,
+                                    contentDescription = "Bloqueada",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = reward.level.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (unlocked) MaterialTheme.colorScheme.onSurface
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    selectedIndex?.let { index ->
+        val reward = rewards[index]
+        val unlocked = progress.totalPoints >= reward.level.threshold
+        AlertDialog(
+            onDismissRequest = { selectedIndex = null },
+            title = { Text(reward.medal) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "${reward.level.label} · ${formatRankingPoints(reward.level.threshold)} pontos",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(reward.perk)
+                    Text(
+                        text = when {
+                            unlocked && reward.level.index == progress.current.index ->
+                                "Sua medalha atual. Continue treinando para a próxima."
+                            unlocked -> "Já conquistada. Ela fica na sua vitrine para sempre."
+                            else -> "Faltam ${formatRankingPoints(reward.level.threshold - progress.totalPoints)} pontos. " +
+                                "Some séries concluídas e tarefas diárias ao seu ranking."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedIndex = null }) { Text("Fechar") }
+            },
+        )
+    }
+}
