@@ -20,7 +20,7 @@ object ApkSignatureVerifier {
         signatures.map { bytes ->
             MessageDigest.getInstance("SHA-256").digest(bytes)
                 .joinToString("") { "%02x".format(it) }
-        }.sorted()
+        }.distinct().sorted()
 
     fun signaturesMatch(current: List<ByteArray>, downloaded: List<ByteArray>): Boolean =
         current.isNotEmpty() && digests(current) == digests(downloaded)
@@ -149,18 +149,23 @@ class ApkDownloader(private val context: Context) {
     @Suppress("DEPRECATION")
     private fun signatureFlag(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageManager.GET_SIGNING_CERTIFICATES
+            // As duas: signingInfo (28+) e o array legado (fallback em
+            // aparelhos onde o archive só preenche um dos dois, ex.: API 29).
+            PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
         } else {
             PackageManager.GET_SIGNATURES
         }
 
-    private fun signaturesOf(info: PackageInfo): List<ByteArray> =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            info.signingInfo?.apkContentsSigners?.map { it.toByteArray() } ?: emptyList()
+    private fun signaturesOf(info: PackageInfo): List<ByteArray> {
+        val modern = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.signingInfo?.apkContentsSigners?.map { it.toByteArray() }.orEmpty()
         } else {
-            @Suppress("DEPRECATION")
-            info.signatures?.map { it.toByteArray() } ?: emptyList()
+            emptyList()
         }
+        if (modern.isNotEmpty()) return modern
+        @Suppress("DEPRECATION")
+        return info.signatures?.map { it.toByteArray() } ?: emptyList()
+    }
 
     private fun versionCodeOf(info: PackageInfo): Long =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
