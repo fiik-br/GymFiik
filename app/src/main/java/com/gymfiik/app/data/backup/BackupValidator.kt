@@ -4,6 +4,7 @@ import com.gymfiik.app.domain.model.validateExerciseInput
 import com.gymfiik.app.domain.model.validateNotes
 import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
 import com.gymfiik.app.domain.model.validateWorkoutSetNumbers
+import com.gymfiik.app.domain.model.TASK_XP_OPTIONS
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
 import com.gymfiik.app.repository.validateBodyMetricEntry
 import java.util.Base64
@@ -25,6 +26,9 @@ fun validateBackupPayload(payload: BackupPayload): BackupPayload {
     val sessionExerciseIds = requirePositiveUniqueIds(payload.sessionExercises) { it.id }
     requirePositiveUniqueIds(payload.sets) { it.id }
     requirePositiveUniqueIds(payload.metrics) { it.id }
+    val dailyTaskIds = requirePositiveUniqueIds(payload.dailyTasks) { it.id }
+    requirePositiveUniqueIds(payload.taskCompletions) { it.id }
+    requirePositiveUniqueIds(payload.waterLogs) { it.id }
 
     payload.exercises.forEach { exercise ->
         requireValid(validateExerciseInput(
@@ -74,6 +78,28 @@ fun validateBackupPayload(payload: BackupPayload): BackupPayload {
     requireUniqueValuesPerParent(payload.sets, { it.sessionExerciseId }, { it.setNumber })
 
     payload.metrics.forEach { metric -> requireValid(validateBodyMetricEntry(metric)) }
+
+    payload.dailyTasks.forEach { task ->
+        requireBackup(task.title.isNotBlank() && task.title.length <= 80)
+        requireBackup(task.xp in TASK_XP_OPTIONS)
+        requireBackup(task.weekdayMask in 0..0x7F)
+        requireBackup(task.createdAt >= 0)
+    }
+    payload.taskCompletions.forEach { completion ->
+        requireBackup(completion.taskId in dailyTaskIds)
+        requireBackup(completion.xpAwarded in TASK_XP_OPTIONS)
+        requireBackup(completion.completedAt >= 0)
+    }
+    requireUniqueValuesPerParent(
+        payload.taskCompletions,
+        { it.taskId },
+        { it.date.toEpochDay().toInt() },
+    )
+    payload.waterLogs.forEach { log ->
+        requireBackup(log.ml >= 0)
+    }
+    val waterDates = payload.waterLogs.map { it.date }
+    requireBackup(waterDates.size == waterDates.distinct().size)
 
     val referencedPhotoPaths = payload.exercises.mapNotNull { it.photoUri }.toSet()
     val photoPaths = payload.photos.map { it.originalPath }

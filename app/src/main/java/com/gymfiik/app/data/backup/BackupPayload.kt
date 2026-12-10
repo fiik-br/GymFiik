@@ -1,7 +1,10 @@
 package com.gymfiik.app.data.backup
 
 import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.domain.model.DailyTask
 import com.gymfiik.app.domain.model.Exercise
+import com.gymfiik.app.domain.model.TaskCompletion
+import com.gymfiik.app.domain.model.WaterLog
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
@@ -44,6 +47,10 @@ data class BackupPayload(
     val metrics: List<BodyMetricEntry>,
     val photos: List<BackupPhoto>,
     val profile: BackupProfile? = null,
+    /** Tarefas/água (v9+); backups antigos não os têm e leem como vazios. */
+    val dailyTasks: List<DailyTask> = emptyList(),
+    val taskCompletions: List<TaskCompletion> = emptyList(),
+    val waterLogs: List<WaterLog> = emptyList(),
 )
 
 /**
@@ -151,6 +158,9 @@ private fun BackupPayload.toJson(): JSONObject = JSONObject().apply {
     put("sets", JSONArray(sets.map { it.toJson() }))
     put("metrics", JSONArray(metrics.map { it.toJson() }))
     put("photos", JSONArray(photos.map { it.toJson() }))
+    put("dailyTasks", JSONArray(dailyTasks.map { it.toJson() }))
+    put("taskCompletions", JSONArray(taskCompletions.map { it.toJson() }))
+    put("waterLogs", JSONArray(waterLogs.map { it.toJson() }))
     profile?.let { value ->
         put("profile", JSONObject().apply {
             value.photo?.let { put("photo", JSONObject().put("base64", it.base64)) }
@@ -241,6 +251,30 @@ private fun BackupPhoto.toJson(): JSONObject = JSONObject().apply {
     put("base64", base64)
 }
 
+
+private fun DailyTask.toJson(): JSONObject = JSONObject().apply {
+    put("id", id)
+    put("title", title)
+    put("weekdayMask", weekdayMask)
+    put("xp", xp)
+    put("active", active)
+    put("createdAt", createdAt)
+}
+
+private fun TaskCompletion.toJson(): JSONObject = JSONObject().apply {
+    put("id", id)
+    put("taskId", taskId)
+    put("date", date.toString())
+    put("xpAwarded", xpAwarded)
+    put("completedAt", completedAt)
+}
+
+private fun WaterLog.toJson(): JSONObject = JSONObject().apply {
+    put("id", id)
+    put("date", date.toString())
+    put("ml", ml)
+}
+
 // --------------------------------------------------------------------
 // JSON reading
 // --------------------------------------------------------------------
@@ -257,6 +291,9 @@ private fun fromJson(root: JSONObject): BackupPayload = BackupPayload(
     sets = root.optJSONArray("sets").mapObjects { it.toSet() },
     metrics = root.optJSONArray("metrics").mapObjects { it.toMetric() },
     photos = root.optJSONArray("photos").mapObjects { it.toPhoto() },
+    dailyTasks = root.optJSONArray("dailyTasks").mapObjects { it.toDailyTask() },
+    taskCompletions = root.optJSONArray("taskCompletions").mapObjects { it.toTaskCompletion() },
+    waterLogs = root.optJSONArray("waterLogs").mapObjects { it.toWaterLog() },
     profile = root.optJSONObject("profile")?.let { profile ->
         BackupProfile(
             photo = profile.optJSONObject("photo")?.let { BackupImage(it.getString("base64")) },
@@ -382,4 +419,27 @@ private fun JSONObject.toMetric(): BodyMetricEntry = BodyMetricEntry(
 private fun JSONObject.toPhoto(): BackupPhoto = BackupPhoto(
     originalPath = getString("originalPath"),
     base64 = getString("base64"),
+)
+
+private fun JSONObject.toDailyTask(): DailyTask = DailyTask(
+    id = optLong("id", 0),
+    title = getString("title"),
+    weekdayMask = optInt("weekdayMask", 0),
+    xp = optInt("xp", 25),
+    active = optBoolean("active", true),
+    createdAt = optLong("createdAt", 0),
+)
+
+private fun JSONObject.toTaskCompletion(): TaskCompletion = TaskCompletion(
+    id = optLong("id", 0),
+    taskId = optLong("taskId", 0),
+    date = LocalDate.parse(getString("date")),
+    xpAwarded = optInt("xpAwarded", 0),
+    completedAt = optLong("completedAt", 0),
+)
+
+private fun JSONObject.toWaterLog(): WaterLog = WaterLog(
+    id = optLong("id", 0),
+    date = LocalDate.parse(getString("date")),
+    ml = optInt("ml", 0),
 )

@@ -122,11 +122,13 @@ interface WorkoutSessionDao {
     fun observeSessionVolume(): Flow<List<SessionVolumeRow>>
 
     @Query(
-        "SELECT SUM(s.weightKg * s.reps * (1 + MIN(s.reps, 20) / 100.0) * 0.1) " +
+        "SELECT " +
+            "(SELECT COALESCE(SUM(s.weightKg * s.reps * (1 + MIN(s.reps, 20) / 100.0) * 0.1), 0) " +
             "FROM workout_sets s " +
             "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
             "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
-            "WHERE ws.finishedAt IS NOT NULL",
+            "WHERE ws.finishedAt IS NOT NULL) " +
+            "+ (SELECT COALESCE(SUM(xpAwarded), 0) FROM task_completions)",
     )
     fun observeRankingPoints(): Flow<Double?>
 

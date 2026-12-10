@@ -95,3 +95,35 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         db.execSQL("ALTER TABLE workout_templates ADD COLUMN weekdayMask INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/**
+ * Migração 8 -> 9: tarefas diárias com XP e registro de água. As tabelas
+ * nascem vazias; o SQL espelha exatamente o schema gerado pelo Room.
+ */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `daily_tasks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`title` TEXT NOT NULL, `weekdayMask` INTEGER NOT NULL DEFAULT 0, " +
+                "`xp` INTEGER NOT NULL DEFAULT 25, `active` INTEGER NOT NULL, " +
+                "`createdAt` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `task_completions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`taskId` INTEGER NOT NULL, `date` INTEGER NOT NULL, `xpAwarded` INTEGER NOT NULL, " +
+                "`completedAt` INTEGER NOT NULL, FOREIGN KEY(`taskId`) REFERENCES `daily_tasks`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_task_completions_taskId_date` " +
+                "ON `task_completions` (`taskId`, `date`)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `water_logs` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`date` INTEGER NOT NULL, `ml` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_water_logs_date` ON `water_logs` (`date`)",
+        )
+    }
+}

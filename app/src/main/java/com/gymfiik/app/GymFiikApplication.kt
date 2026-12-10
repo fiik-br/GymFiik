@@ -16,6 +16,7 @@ import com.gymfiik.app.data.local.MIGRATION_4_5
 import com.gymfiik.app.data.local.MIGRATION_5_6
 import com.gymfiik.app.data.local.MIGRATION_6_7
 import com.gymfiik.app.data.local.MIGRATION_7_8
+import com.gymfiik.app.data.local.MIGRATION_8_9
 import com.gymfiik.app.data.local.DatabaseKeyStore
 import com.gymfiik.app.data.seed.CATALOG_EXPANSION_MIGRATION
 import com.gymfiik.app.data.seed.CATALOG_SEED_MIGRATION
@@ -95,6 +96,7 @@ class AppContainer(
                 MIGRATION_5_6,
                 MIGRATION_6_7,
                 MIGRATION_7_8,
+                MIGRATION_8_9,
             )
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()
@@ -183,6 +185,11 @@ class AppContainer(
     /** Agendamento periódico/pontual via WorkManager. */
     val autoBackupScheduler: AutoBackupScheduler by lazy {
         WorkManagerAutoBackupScheduler(appContext)
+    }
+
+    /** Tarefas diárias com XP e registro de água. */
+    val dailyRepository: com.gymfiik.app.repository.DailyRepository by lazy {
+        com.gymfiik.app.repository.DailyRepository(database.dailyDao(), database)
     }
 
     /** Verificação de novas versões nas releases do GitHub. */
