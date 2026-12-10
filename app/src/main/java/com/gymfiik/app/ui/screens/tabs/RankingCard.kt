@@ -38,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -290,9 +292,10 @@ private fun formatRankingPoints(points: Long): String =
     NumberFormat.getIntegerInstance(Locale.forLanguageTag("pt-BR")).format(points)
 
 /**
- * Vitrine de medalhas do perfil: todas as medalhas do passe em uma
- * fileira — ganhas com a cor da faixa, bloqueadas esmaecidas. Tocar
- * numa medalha mostra o que ela é e o que falta para conquistá-la.
+ * Vitrine de medalhas do perfil: a medalha atual em destaque e a coleção
+ * completa em grade — conquistadas com gradiente e fita da faixa,
+ * bloqueadas esmaecidas com cadeado. Tocar numa medalha mostra o que
+ * ela é e o que falta para conquistá-la.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -304,11 +307,12 @@ fun MedalShowcase(
     val rewards = rankingRewards()
     val earned = rewards.count { progress.totalPoints >= it.level.threshold }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
+    val currentReward = rewards[progress.current.index]
 
     GymFiikPanel(modifier = modifier) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -320,66 +324,102 @@ fun MedalShowcase(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    text = "$earned de ${rewards.size}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = accent,
-                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = accent.copy(alpha = 0.14f),
+                ) {
+                    Text(
+                        text = "$earned de ${rewards.size} conquistadas",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = accent,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
             }
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                itemsIndexed(rewards, key = { index, _ -> index }) { index, reward ->
-                    val unlocked = progress.totalPoints >= reward.level.threshold
-                    val isCurrent = reward.level.index == progress.current.index
-                    val color = tierColor(reward.level.tier)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .width(64.dp)
-                            .clickable { selectedIndex = index }
-                            .semantics {
-                                contentDescription =
-                                    "${reward.level.label}, ${reward.medal}. " +
-                                        if (unlocked) "Conquistada." else "Bloqueada."
-                            },
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (unlocked) color.copy(alpha = 0.28f)
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                                )
-                                .border(
-                                    width = if (isCurrent) 2.dp else 1.dp,
-                                    color = if (isCurrent) accent else color.copy(alpha = if (unlocked) 0.7f else 0.3f),
-                                    shape = CircleShape,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (unlocked) {
-                                Text(
-                                    text = reward.level.division.toString(),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = color,
-                                )
-                            } else {
-                                Icon(
-                                    Icons.Filled.Lock,
-                                    contentDescription = "Bloqueada",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
+
+            // Medalha atual em destaque.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                MedalDisc(
+                    reward = currentReward,
+                    unlocked = true,
+                    isCurrent = true,
+                    size = 84.dp,
+                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = currentReward.level.label,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Text(
+                        text = currentReward.medal,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = tierColor(currentReward.level.tier),
+                    )
+                    Text(
+                        text = currentReward.perk,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    progress.next?.let { next ->
+                        val nextReward = rewards[next.index]
                         Text(
-                            text = reward.level.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (unlocked) MaterialTheme.colorScheme.onSurface
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            text = "Próxima: ${nextReward.medal} " +
+                                "(${formatRankingPoints(progress.pointsToNext ?: 0)} pts)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    } ?: Text(
+                        text = "Nível máximo alcançado. Lenda.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            rewards.chunked(5).forEach { rowRewards ->
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    rowRewards.forEach { reward ->
+                        val unlocked = progress.totalPoints >= reward.level.threshold
+                        val isCurrent = reward.level.index == progress.current.index
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { selectedIndex = reward.level.index }
+                                .semantics {
+                                    contentDescription =
+                                        "${reward.level.label}, ${reward.medal}. " +
+                                            if (unlocked) "Conquistada." else "Bloqueada."
+                                },
+                        ) {
+                            MedalDisc(
+                                reward = reward,
+                                unlocked = unlocked,
+                                isCurrent = isCurrent,
+                                size = 52.dp,
+                            )
+                            Text(
+                                text = reward.level.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (unlocked) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                    repeat(5 - rowRewards.size) {
+                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
@@ -416,5 +456,89 @@ fun MedalShowcase(
                 TextButton(onClick = { selectedIndex = null }) { Text("Fechar") }
             },
         )
+    }
+}
+
+/** Disco da medalha: gradiente da faixa, anel interno, fitas e brilho. */
+@Composable
+private fun MedalDisc(
+    reward: com.gymfiik.app.domain.model.RankingReward,
+    unlocked: Boolean,
+    isCurrent: Boolean,
+    size: androidx.compose.ui.unit.Dp,
+) {
+    val accent = LocalAccentColor.current
+    val tier = reward.level.tier
+    val baseColor = if (unlocked) tierColor(tier) else MaterialTheme.colorScheme.surfaceVariant
+    Box(
+        modifier = Modifier.size(size),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        // Fitas da medalha (atrás do disco, levemente rotacionadas).
+        if (unlocked) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = size * 0.02f)
+                    .size(width = size * 0.20f, height = size * 0.34f)
+                    .rotate(-18f)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(tierColor(tier).copy(alpha = 0.75f)),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = size * 0.02f)
+                    .size(width = size * 0.20f, height = size * 0.34f)
+                    .rotate(18f)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(tierColor(tier).copy(alpha = 0.55f)),
+            )
+        }
+        // Disco com gradiente radial, borda da faixa e brilho no topo.
+        Box(
+            modifier = Modifier
+                .size(size * 0.78f)
+                .align(Alignment.TopCenter)
+                .clip(CircleShape)
+                .background(
+                    Brush.radialGradient(
+                        colors = if (unlocked) {
+                            listOf(
+                                baseColor.copy(alpha = 0.95f),
+                                baseColor.copy(alpha = 0.62f),
+                                baseColor.copy(alpha = 0.85f),
+                            )
+                        } else {
+                            listOf(
+                                MaterialTheme.colorScheme.surfaceVariant,
+                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                            )
+                        },
+                    ),
+                )
+                .border(
+                    width = if (isCurrent) 2.5.dp else 1.dp,
+                    color = if (isCurrent) accent else baseColor.copy(alpha = if (unlocked) 0.8f else 0.4f),
+                    shape = CircleShape,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (unlocked) {
+                Text(
+                    text = reward.level.division.toString(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White.copy(alpha = 0.95f),
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                )
+            } else {
+                Icon(
+                    Icons.Filled.Lock,
+                    contentDescription = "Bloqueada",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                    modifier = Modifier.size(size * 0.34f),
+                )
+            }
+        }
     }
 }
