@@ -143,6 +143,8 @@ fun OnboardingScreen(
             repository.setAge(finalAge)
             repository.setSex(finalSex)
             repository.setOnboardingCompletedVersion(BuildConfig.VERSION_CODE)
+            // Uma vez só: nenhuma atualização reabre esta tela.
+            repository.setOnboardingCompleted(true)
         }
     }
 

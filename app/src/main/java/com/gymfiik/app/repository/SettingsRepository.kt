@@ -35,6 +35,7 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     private val profileAgeKey = intPreferencesKey("profile_age")
     private val profileSexKey = stringPreferencesKey("profile_sex")
     private val onboardingCompletedVersionKey = intPreferencesKey("onboarding_completed_version")
+    private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
 
     private val updateChecksEnabledKey = booleanPreferencesKey("update_checks_enabled")
     private val lastUpdateCheckAtKey = longPreferencesKey("last_update_check_at")
@@ -81,6 +82,13 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     /** Última versão (versionCode) que concluiu a configuração inicial. */
     val onboardingCompletedVersion: Flow<Int> = context.appSettingsDataStore.data
         .map { prefs -> prefs[onboardingCompletedVersionKey] ?: 0 }
+
+    /**
+     * A configuração inicial já foi concluída (ou pulada) alguma vez?
+     * É uma vez só na vida do aparelho: atualizar o app nunca reabre.
+     */
+    val onboardingCompleted: Flow<Boolean> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[onboardingCompletedKey] ?: false }
 
     override val updateChecksEnabled: Flow<Boolean> = context.appSettingsDataStore.data
         .map { prefs -> prefs[updateChecksEnabledKey] ?: DEFAULT_UPDATE_CHECKS_ENABLED }
@@ -165,6 +173,10 @@ class SettingsRepository(private val context: Context) : UpdateStore {
 
     suspend fun setOnboardingCompletedVersion(version: Int) {
         context.appSettingsDataStore.edit { prefs -> prefs[onboardingCompletedVersionKey] = version }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.appSettingsDataStore.edit { prefs -> prefs[onboardingCompletedKey] = completed }
     }
 
     override suspend fun setUpdateChecksEnabled(enabled: Boolean) {
