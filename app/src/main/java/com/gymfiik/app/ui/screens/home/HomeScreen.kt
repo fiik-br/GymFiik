@@ -1,8 +1,11 @@
 package com.gymfiik.app.ui.screens.home
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,7 +39,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.ExercisePhoto
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
+import com.gymfiik.app.ui.screens.session.TasksTab
+import com.gymfiik.app.ui.screens.session.WaterTab
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
 import com.gymfiik.app.ui.theme.gymFiikMonoLarge
@@ -66,6 +73,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 private const val TEMPLATE_CHOOSER = 0L
 internal const val HOME_TEMPLATE_LIMIT = 2
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     onStartWorkout: (Long) -> Unit,
@@ -79,6 +87,8 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsState()
+    val pagerState = rememberPagerState(initialPage = 0) { 3 }
+    val pagerScope = rememberCoroutineScope()
 
     if (!state.loaded) {
         Column(
@@ -93,8 +103,59 @@ fun HomeScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         HomeTopBar(photoPath = state.profilePhotoPath, streakDays = state.streakDays, displayName = state.displayName)
-        LazyColumn(
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            listOf("Treino", "Água", "Tarefas").forEachIndexed { index, label ->
+                FilterChip(
+                    selected = pagerState.currentPage == index,
+                    onClick = { pagerScope.launch { pagerState.animateScrollToPage(index) } },
+                    label = { Text(label) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        HorizontalPager(
+            state = pagerState,
             modifier = Modifier.weight(1f),
+            beyondViewportPageCount = 1,
+        ) { page ->
+            when (page) {
+                1 -> WaterTab()
+                2 -> TasksTab()
+                else -> HomeContent(
+                    state = state,
+                    viewModel = viewModel,
+                    onStartWorkout = onStartWorkout,
+                    onEditTemplate = onEditTemplate,
+                    onOpenExercises = onOpenExercises,
+                    onOpenTemplates = onOpenTemplates,
+                    onOpenHistory = onOpenHistory,
+                    onOpenBodyMetrics = onOpenBodyMetrics,
+                    onOpenStopwatch = onOpenStopwatch,
+                    onOpenOneRm = onOpenOneRm,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeContent(
+    state: HomeUiState,
+    viewModel: HomeViewModel,
+    onStartWorkout: (Long) -> Unit,
+    onEditTemplate: (Long) -> Unit,
+    onOpenExercises: () -> Unit,
+    onOpenTemplates: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenBodyMetrics: () -> Unit,
+    onOpenStopwatch: () -> Unit,
+    onOpenOneRm: () -> Unit,
+) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
@@ -130,7 +191,6 @@ fun HomeScreen(
                 )
             }
         }
-    }
 }
 
 @Composable
