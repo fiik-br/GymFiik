@@ -20,10 +20,18 @@ sealed interface UpdateCheckOutcome {
 }
 
 /** Deve consultar agora? `force` (botão manual) sempre consulta. */
-internal fun shouldCheckNow(lastCheckAt: Long, nowMillis: Long, force: Boolean): Boolean =
-    force || lastCheckAt <= 0L || nowMillis - lastCheckAt >= UPDATE_CHECK_INTERVAL_MS ||
+internal fun shouldCheckNow(
+    lastCheckAt: Long,
+    nowMillis: Long,
+    force: Boolean,
+    checksPerDay: Int = DEFAULT_UPDATE_CHECKS_PER_DAY,
+): Boolean {
+    val intervalMs = UPDATE_CHECK_INTERVAL_MS / checksPerDay.coerceAtLeast(1)
+    return force || lastCheckAt <= 0L || nowMillis - lastCheckAt >= intervalMs ||
         nowMillis < lastCheckAt
+}
 
+/** Duração de um dia em ms — base do cálculo de verificações por dia. */
 const val UPDATE_CHECK_INTERVAL_MS: Long = 24L * 60L * 60L * 1000L
 
 /** Versão guardada que deve virar mini-aviso: ligada, mais nova e não dispensada. */
@@ -72,13 +80,21 @@ class UpdateManager(
     val checksEnabled: StateFlow<Boolean> =
         store.updateChecksEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
 
+    val checksPerDay: StateFlow<Int> =
+        store.updateChecksPerDay.stateIn(
+            scope,
+            SharingStarted.WhileSubscribed(5_000),
+            DEFAULT_UPDATE_CHECKS_PER_DAY,
+        )
+
     val lastCheckAt: StateFlow<Long> =
         store.lastUpdateCheckAt.stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     suspend fun checkNow(force: Boolean): UpdateCheckOutcome {
         if (!store.updateChecksEnabled.first()) return UpdateCheckOutcome.Disabled
         val now = nowMillis()
-        if (!shouldCheckNow(store.lastUpdateCheckAt.first(), now, force)) {
+        val perDay = store.updateChecksPerDay.first()
+        if (!shouldCheckNow(store.lastUpdateCheckAt.first(), now, force, perDay)) {
             return UpdateCheckOutcome.Throttled
         }
 
@@ -112,6 +128,11 @@ class UpdateManager(
 
     suspend fun setEnabled(enabled: Boolean) {
         store.setUpdateChecksEnabled(enabled)
+    }
+
+    suspend fun setChecksPerDay(perDay: Int) {
+        require(perDay in UPDATE_CHECKS_PER_DAY_OPTIONS) { "Frequência inválida" }
+        store.setUpdateChecksPerDay(perDay)
     }
 
     suspend fun dismiss(versionName: String) {

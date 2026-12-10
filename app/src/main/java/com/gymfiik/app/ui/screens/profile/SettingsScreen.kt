@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.BuildConfig
+import com.gymfiik.app.data.update.UPDATE_CHECKS_PER_DAY_OPTIONS
 import com.gymfiik.app.ui.components.GitHubLink
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPanelDivider
@@ -77,6 +79,7 @@ fun SettingsScreen(
     val age by viewModel.age.collectAsState(initialValue = null)
     val sex by viewModel.sex.collectAsState(initialValue = Sex.UNSPECIFIED)
     val updateChecksEnabled by updateViewModel.checksEnabled.collectAsState(initialValue = true)
+    val updateChecksPerDay by updateViewModel.checksPerDay.collectAsState(initialValue = 4)
     val availableUpdate by updateViewModel.availableUpdate.collectAsState(initialValue = null)
     val lastUpdateCheckAt by updateViewModel.lastCheckAt.collectAsState(initialValue = 0L)
     val updateMessage by updateViewModel.manualMessage.collectAsState(initialValue = null)
@@ -288,6 +291,28 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+                GymFiikPanelDivider()
+                GymFiikPanelRow {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Verificações por dia", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "A verificação automática ao abrir o app respeita este ritmo.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            UPDATE_CHECKS_PER_DAY_OPTIONS.forEach { option ->
+                                FilterChip(
+                                    selected = updateChecksPerDay == option,
+                                    onClick = { updateViewModel.setChecksPerDay(option) },
+                                    enabled = updateChecksEnabled,
+                                    label = { Text("$option×/dia") },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
                     }
                 }
                 updateMessage?.let { message ->

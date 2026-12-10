@@ -43,6 +43,7 @@ class UpdateViewModel(
     val updateToShow: StateFlow<CachedUpdate?> = manager.updateToShow
     val availableUpdate: StateFlow<CachedUpdate?> = manager.availableUpdate
     val checksEnabled: StateFlow<Boolean> = manager.checksEnabled
+    val checksPerDay: StateFlow<Int> = manager.checksPerDay
     val lastCheckAt: StateFlow<Long> = manager.lastCheckAt
 
     private val _downloadState = MutableStateFlow(UpdateDownloadState())
@@ -68,6 +69,10 @@ class UpdateViewModel(
 
     fun setEnabled(enabled: Boolean) {
         viewModelScope.launch { manager.setEnabled(enabled) }
+    }
+
+    fun setChecksPerDay(perDay: Int) {
+        viewModelScope.launch { manager.setChecksPerDay(perDay) }
     }
 
     fun checkNowManually() {

@@ -19,6 +19,12 @@ data class CachedUpdate(
     )
 }
 
+/** Opções de verificações automáticas por dia oferecidas na tela. */
+val UPDATE_CHECKS_PER_DAY_OPTIONS = listOf(1, 2, 4, 8)
+
+/** Padrão: verificar até 4 vezes por dia ao abrir o app. */
+const val DEFAULT_UPDATE_CHECKS_PER_DAY = 4
+
 /**
  * Preferências do verificador de atualizações. Implementada pelo
  * `SettingsRepository` (mesmo DataStore); a interface mantém o
@@ -27,6 +33,9 @@ data class CachedUpdate(
 interface UpdateStore {
     /** Checagem ligada pelo usuário; padrão ligado. */
     val updateChecksEnabled: Flow<Boolean>
+
+    /** Máximo de verificações automáticas por dia (1, 2, 4 ou 8). */
+    val updateChecksPerDay: Flow<Int>
 
     /** Epoch ms da última checagem bem-sucedida; 0 = nunca. */
     val lastUpdateCheckAt: Flow<Long>
@@ -38,6 +47,7 @@ interface UpdateStore {
     val availableUpdate: Flow<CachedUpdate?>
 
     suspend fun setUpdateChecksEnabled(enabled: Boolean)
+    suspend fun setUpdateChecksPerDay(perDay: Int)
     suspend fun setLastUpdateCheckAt(atMillis: Long)
     suspend fun setDismissedUpdateVersion(versionName: String?)
     suspend fun setAvailableUpdate(update: CachedUpdate?)

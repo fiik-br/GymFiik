@@ -125,10 +125,16 @@ class UpdateManagerTest {
 
     @Test
     fun throttleDecision() {
+        // Padrão 4x/dia = intervalo de 6h.
         assertTrue(shouldCheckNow(0L, now, force = false))
         assertTrue(!shouldCheckNow(now - 1_000L, now, force = false))
         assertTrue(shouldCheckNow(now - 1_000L, now, force = true))
         assertTrue(shouldCheckNow(now + 5_000L, now, force = false))
+        assertTrue(shouldCheckNow(now - 7 * 3_600_000L, now, force = false))
+        // 1x/dia = 24h: 7h atrás ainda está no intervalo.
+        assertTrue(!shouldCheckNow(now - 7 * 3_600_000L, now, force = false, checksPerDay = 1))
+        // 8x/dia = 3h: 4h atrás já pode de novo.
+        assertTrue(shouldCheckNow(now - 4 * 3_600_000L, now, force = false, checksPerDay = 8))
     }
 
     private class FakeChecker(
@@ -143,16 +149,19 @@ class UpdateManagerTest {
         lastCheckAt: Long = 0L,
     ) : UpdateStore {
         val enabledState = MutableStateFlow(enabled)
+        val checksPerDayState = MutableStateFlow(4)
         val cachedState = MutableStateFlow(cached)
         val lastCheckState = MutableStateFlow(lastCheckAt)
         val dismissed = MutableStateFlow<String?>(null)
 
         override val updateChecksEnabled: Flow<Boolean> = enabledState
+        override val updateChecksPerDay: Flow<Int> = checksPerDayState
         override val lastUpdateCheckAt: Flow<Long> = lastCheckState
         override val dismissedUpdateVersion: Flow<String?> = dismissed
         override val availableUpdate: Flow<CachedUpdate?> = cachedState
 
         override suspend fun setUpdateChecksEnabled(value: Boolean) { enabledState.value = value }
+        override suspend fun setUpdateChecksPerDay(perDay: Int) { checksPerDayState.value = perDay }
         override suspend fun setLastUpdateCheckAt(atMillis: Long) { lastCheckState.value = atMillis }
         override suspend fun setDismissedUpdateVersion(versionName: String?) { dismissed.value = versionName }
         override suspend fun setAvailableUpdate(update: CachedUpdate?) { cachedState.value = update }
