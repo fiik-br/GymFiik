@@ -1,0 +1,148 @@
+package com.gymfiik.app.ui.screens.profile
+
+/**
+ * Histórico completo de versões exibido no log de versões (Sobre).
+ * A versão atual continua no diálogo de notas de release; este log
+ * guarda todas as versões, da 0.1.0 em diante.
+ */
+internal data class VersionChangelogEntry(
+    val version: String,
+    val highlight: String,
+    val newItems: List<String> = emptyList(),
+    val fixItems: List<String> = emptyList(),
+)
+
+internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
+    VersionChangelogEntry(
+        version = "0.1.14",
+        highlight = "Coleção e identidade: cosméticos, conquistas e retrospectiva mensal",
+        newItems = listOf(
+            "Molduras de perfil por faixa e título exibido no Perfil, desbloqueados pelo ranking",
+            "Medalha favorita fixada no topo da vitrine de medalhas",
+            "Cores especiais do app e gradientes de banner desbloqueáveis",
+            "Linha do tempo pessoal: primeiro treino, recordes e trocas de faixa",
+            "Retrospectiva mensal com treinos, volume, água, tarefas e medalhas — compartilhável",
+            "Log de versões no Sobre: todas as novidades e correções, da 0.1.0 em diante",
+        ),
+        fixItems = listOf(
+            "Tema escuro mais equilibrado para cada cor do app",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.13",
+        highlight = "Recompensa imediata ao treinar",
+        newItems = listOf(
+            "Resumo comemorativo ao concluir: XP ganho, tempo, volume, recordes pessoais e próximo nível",
+            "Anúncio de novo nível na hora da comemoração",
+            "Missão semanal na tela inicial, com meta ajustável de 2 a 5 treinos em Configurações",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.12",
+        highlight = "Abas no lugar certo e verificação configurável",
+        newItems = listOf(
+            "Abas Água e Tarefas movidas para a tela inicial (aba Treinos)",
+            "Medalhas do Perfil com visual novo: destaque atual e coleção completa",
+            "Verificação de atualizações até 8 vezes por dia (padrão 4), ajustável em Configurações",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.11",
+        highlight = "Onboarding uma vez, tarefas e água",
+        newItems = listOf(
+            "Água e tarefas diárias com XP pequeno no ranking",
+            "Vitrine de medalhas no Perfil",
+        ),
+        fixItems = listOf(
+            "A configuração inicial agora aparece uma única vez: atualizar o app não a reabre",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.10",
+        highlight = "Treino por dia, edição na sessão e ranking refeito",
+        newItems = listOf(
+            "Treino do dia por dia da semana e escolha de ficha na tela inicial",
+            "Adicionar e remover exercícios durante o treino; atualizar a ficha ao finalizar",
+            "Passe de recompensas ao tocar no cartão do ranking",
+        ),
+        fixItems = listOf(
+            "Curva do ranking mais longa: progresso de meses, não de sessões",
+            "Cores do tema claro/escuro equilibradas para cada cor do app",
+            "Botão de configurações visível no modo escuro",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.9",
+        highlight = "Compatibilidade com os aparelhos mais recentes",
+        newItems = listOf(
+            "Android API 37, APK universal (32 e 64 bits) e bibliotecas alinhadas a 16 KB",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.8",
+        highlight = "Verificação de atualizações nas releases",
+        newItems = listOf(
+            "Mini-aviso dentro do app com as novidades da release",
+            "Atualizar baixa o APK da release com conferência de pacote, versão e assinatura",
+            "Dispensar por versão e desativar a verificação em Configurações",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.7",
+        highlight = "Primeira configuração e perfil",
+        newItems = listOf(
+            "Onboarding animado: nome, idade, sexo, foto, banner, tema e cor",
+            "Nome, idade e sexo salvos e editáveis no Perfil e nas Configurações",
+            "Figura corporal homem/mulher nas métricas, conforme a escolha",
+            "Cronômetro do tempo percorrendo durante o treino",
+            "Exportar métricas em CSV",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.6",
+        highlight = "Backup automático no Drive",
+        newItems = listOf(
+            "Escolha uma pasta e o app salva backups sozinho (todo dia, 3 dias ou semanal)",
+            "Arquivos datados mantendo os 7 mais recentes",
+            "Senha do backup automático guardada cifrada no cofre do aparelho",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.5",
+        highlight = "Exercícios mais fáceis de reconhecer",
+        newItems = listOf(
+            "Exercícios padrão ganham ícone animado colorido por grupo muscular",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.4",
+        highlight = "Visual FORJA e temas",
+        newItems = listOf(
+            "Tela Treinos redesenhada: foto, data, saudação e selo de sequência",
+            "Card “Treino do dia” com prévia dos exercícios",
+            "Áreas rápidas: Cronômetro, Carga 1RM, Histórico e Exercícios",
+            "Card “Última métrica” e fichas ativas com progresso",
+            "Navegação inferior com ícones",
+            "Cor do app recolore o tema todo (padrão: cinza grafite)",
+            "Modo escuro: claro, escuro ou seguir o dispositivo",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.1 – 0.1.3",
+        highlight = "Base do app",
+        newItems = listOf(
+            "Fichas, treinos, histórico e métricas corporais",
+            "Catálogo inicial de exercícios",
+            "Backup criptografado (.gfk) com restauração confirmada",
+            "Evolução visual das telas principais",
+        ),
+    ),
+    VersionChangelogEntry(
+        version = "0.1.0",
+        highlight = "O começo",
+        newItems = listOf(
+            "Primeira versão do GymFiik: fichas, exercícios e registro de treinos",
+            "Dados salvos localmente no aparelho, sem conta",
+        ),
+    ),
+)

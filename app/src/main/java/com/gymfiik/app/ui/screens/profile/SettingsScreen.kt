@@ -86,6 +86,7 @@ fun SettingsScreen(
     val updateMessage by updateViewModel.manualMessage.collectAsState(initialValue = null)
     val accentColor = LocalAccentColor.current
     var showProfileDialog by remember { mutableStateOf(false) }
+    var showVersionLog by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
     var showThemeModePicker by remember { mutableStateOf(false) }
 
@@ -396,6 +397,31 @@ fun SettingsScreen(
                     }
                 }
                 GymFiikPanelDivider()
+                GymFiikPanelRow(onClick = { showVersionLog = true }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Log de versões", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Novidades e correções de cada atualização.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            painter = androidx.compose.ui.res.painterResource(
+                                com.gymfiik.app.R.drawable.ms_history,
+                            ),
+                            contentDescription = "Abrir log de versões",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                GymFiikPanelDivider()
                 GymFiikPanelRow {
                     GitHubLink()
                 }
@@ -411,6 +437,13 @@ fun SettingsScreen(
                 showAccentPicker = false
             },
             onDismiss = { showAccentPicker = false },
+        )
+    }
+
+    if (showVersionLog) {
+        VersionChangelogDialog(
+            currentVersion = BuildConfig.VERSION_NAME,
+            onDismiss = { showVersionLog = false },
         )
     }
 
