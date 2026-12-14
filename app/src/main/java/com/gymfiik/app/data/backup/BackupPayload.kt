@@ -1,10 +1,14 @@
 package com.gymfiik.app.data.backup
 
 import com.gymfiik.app.domain.model.BodyMetricEntry
+import com.gymfiik.app.domain.model.ChallengeMilestone
+import com.gymfiik.app.domain.model.ChallengeType
+import com.gymfiik.app.domain.model.DailyChallenge
 import com.gymfiik.app.domain.model.DailyTask
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.TaskCompletion
 import com.gymfiik.app.domain.model.WaterLog
+import com.gymfiik.app.domain.model.WeeklyChest
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
@@ -51,6 +55,10 @@ data class BackupPayload(
     val dailyTasks: List<DailyTask> = emptyList(),
     val taskCompletions: List<TaskCompletion> = emptyList(),
     val waterLogs: List<WaterLog> = emptyList(),
+    /** Desafios/baú (v10+); backups antigos leem como vazios. */
+    val challenges: List<DailyChallenge> = emptyList(),
+    val challengeMilestones: List<ChallengeMilestone> = emptyList(),
+    val weeklyChests: List<WeeklyChest> = emptyList(),
 )
 
 /**
@@ -161,6 +169,9 @@ private fun BackupPayload.toJson(): JSONObject = JSONObject().apply {
     put("dailyTasks", JSONArray(dailyTasks.map { it.toJson() }))
     put("taskCompletions", JSONArray(taskCompletions.map { it.toJson() }))
     put("waterLogs", JSONArray(waterLogs.map { it.toJson() }))
+    put("challenges", JSONArray(challenges.map { it.toJson() }))
+    put("challengeMilestones", JSONArray(challengeMilestones.map { it.toJson() }))
+    put("weeklyChests", JSONArray(weeklyChests.map { it.toJson() }))
     profile?.let { value ->
         put("profile", JSONObject().apply {
             value.photo?.let { put("photo", JSONObject().put("base64", it.base64)) }
@@ -294,6 +305,9 @@ private fun fromJson(root: JSONObject): BackupPayload = BackupPayload(
     dailyTasks = root.optJSONArray("dailyTasks").mapObjects { it.toDailyTask() },
     taskCompletions = root.optJSONArray("taskCompletions").mapObjects { it.toTaskCompletion() },
     waterLogs = root.optJSONArray("waterLogs").mapObjects { it.toWaterLog() },
+    challenges = root.optJSONArray("challenges").mapObjects { it.toDailyChallenge() },
+    challengeMilestones = root.optJSONArray("challengeMilestones").mapObjects { it.toChallengeMilestone() },
+    weeklyChests = root.optJSONArray("weeklyChests").mapObjects { it.toWeeklyChest() },
     profile = root.optJSONObject("profile")?.let { profile ->
         BackupProfile(
             photo = profile.optJSONObject("photo")?.let { BackupImage(it.getString("base64")) },
@@ -442,4 +456,61 @@ private fun JSONObject.toWaterLog(): WaterLog = WaterLog(
     id = optLong("id", 0),
     date = LocalDate.parse(getString("date")),
     ml = optInt("ml", 0),
+)
+
+private fun DailyChallenge.toJson(): JSONObject = JSONObject().apply {
+    put("id", id)
+    put("title", title)
+    put("type", type.name)
+    put("target", target)
+    put("durationDays", durationDays)
+    put("startDate", startDate.toString())
+    put("createdAt", createdAt)
+    completedAt?.let { put("completedAt", it) }
+    claimedAt?.let { put("claimedAt", it) }
+}
+
+private fun ChallengeMilestone.toJson(): JSONObject = JSONObject().apply {
+    put("id", id)
+    put("challengeId", challengeId)
+    put("percent", percent)
+    put("xpAwarded", xpAwarded)
+    put("claimedAt", claimedAt)
+}
+
+private fun WeeklyChest.toJson(): JSONObject = JSONObject().apply {
+    put("id", id)
+    put("weekStart", weekStart.toString())
+    put("rewardLabel", rewardLabel)
+    put("rewardXp", rewardXp)
+    put("openedAt", openedAt)
+}
+
+private fun JSONObject.toDailyChallenge(): DailyChallenge = DailyChallenge(
+    id = optLong("id", 0),
+    title = getString("title"),
+    type = runCatching { ChallengeType.valueOf(optString("type")) }
+        .getOrElse { ChallengeType.SESSIONS },
+    target = optInt("target", 0),
+    durationDays = optInt("durationDays", 7),
+    startDate = LocalDate.parse(getString("startDate")),
+    createdAt = optLong("createdAt", 0),
+    completedAt = if (has("completedAt") && !isNull("completedAt")) optLong("completedAt") else null,
+    claimedAt = if (has("claimedAt") && !isNull("claimedAt")) optLong("claimedAt") else null,
+)
+
+private fun JSONObject.toChallengeMilestone(): ChallengeMilestone = ChallengeMilestone(
+    id = optLong("id", 0),
+    challengeId = optLong("challengeId", 0),
+    percent = optInt("percent", 0),
+    xpAwarded = optInt("xpAwarded", 0),
+    claimedAt = optLong("claimedAt", 0),
+)
+
+private fun JSONObject.toWeeklyChest(): WeeklyChest = WeeklyChest(
+    id = optLong("id", 0),
+    weekStart = LocalDate.parse(getString("weekStart")),
+    rewardLabel = optString("rewardLabel"),
+    rewardXp = optInt("rewardXp", 0),
+    openedAt = optLong("openedAt", 0),
 )

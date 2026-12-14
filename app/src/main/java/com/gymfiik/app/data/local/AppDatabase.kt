@@ -4,15 +4,19 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.gymfiik.app.data.local.dao.BodyMetricDao
+import com.gymfiik.app.data.local.dao.ChallengeDao
 import com.gymfiik.app.data.local.dao.DailyDao
 import com.gymfiik.app.data.local.dao.ExerciseDao
 import com.gymfiik.app.data.local.dao.WorkoutSessionDao
 import com.gymfiik.app.data.local.dao.WorkoutTemplateDao
 import com.gymfiik.app.data.local.entities.BodyMetricEntryEntity
+import com.gymfiik.app.data.local.entities.ChallengeMilestoneEntity
+import com.gymfiik.app.data.local.entities.DailyChallengeEntity
 import com.gymfiik.app.data.local.entities.DailyTaskEntity
 import com.gymfiik.app.data.local.entities.ExerciseEntity
 import com.gymfiik.app.data.local.entities.TaskCompletionEntity
 import com.gymfiik.app.data.local.entities.WaterLogEntity
+import com.gymfiik.app.data.local.entities.WeeklyChestEntity
 import com.gymfiik.app.data.local.entities.WorkoutSessionEntity
 import com.gymfiik.app.data.local.entities.WorkoutSessionExerciseEntity
 import com.gymfiik.app.data.local.entities.WorkoutSetEntity
@@ -30,7 +34,10 @@ import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
         BodyMetricEntryEntity::class,
         DailyTaskEntity::class,
         TaskCompletionEntity::class,
-        WaterLogEntity::class
+        WaterLogEntity::class,
+        DailyChallengeEntity::class,
+        ChallengeMilestoneEntity::class,
+        WeeklyChestEntity::class
     ],
     // v2: adiciona o seed do catálogo e das fichas (ver CatalogSeed.kt).
     // v3: amplia o seed do catálogo (ver CatalogSeed.kt).
@@ -41,13 +48,16 @@ import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
     // v8: dias da semana de repetição de cada ficha (weekdayMask) —
     // ver MIGRATION_7_8.
     // v9: tarefas diárias com XP e registro de água — ver MIGRATION_8_9.
-    version = 9,
+    // v10: desafios pessoais, marcos pagos e baú semanal —
+    // ver MIGRATION_9_10.
+    version = 10,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun exerciseDao(): ExerciseDao
     abstract fun dailyDao(): DailyDao
+    abstract fun challengeDao(): ChallengeDao
     abstract fun workoutTemplateDao(): WorkoutTemplateDao
     abstract fun workoutSessionDao(): WorkoutSessionDao
     abstract fun bodyMetricDao(): BodyMetricDao

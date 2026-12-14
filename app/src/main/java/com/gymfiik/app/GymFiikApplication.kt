@@ -17,6 +17,7 @@ import com.gymfiik.app.data.local.MIGRATION_5_6
 import com.gymfiik.app.data.local.MIGRATION_6_7
 import com.gymfiik.app.data.local.MIGRATION_7_8
 import com.gymfiik.app.data.local.MIGRATION_8_9
+import com.gymfiik.app.data.local.MIGRATION_9_10
 import com.gymfiik.app.data.local.DatabaseKeyStore
 import com.gymfiik.app.data.seed.CATALOG_EXPANSION_MIGRATION
 import com.gymfiik.app.data.seed.CATALOG_SEED_MIGRATION
@@ -97,6 +98,7 @@ class AppContainer(
                 MIGRATION_6_7,
                 MIGRATION_7_8,
                 MIGRATION_8_9,
+                MIGRATION_9_10,
             )
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()
@@ -194,6 +196,16 @@ class AppContainer(
             database = database,
             workoutRepository = workoutRepository,
             settingsRepository = settingsRepository,
+        )
+    }
+
+    /** Desafios pessoais, marcos pagos e baú semanal. */
+    val challengeRepository: com.gymfiik.app.repository.ChallengeRepository by lazy {
+        com.gymfiik.app.repository.ChallengeRepository(
+            challengeDao = database.challengeDao(),
+            database = database,
+            workoutRepository = workoutRepository,
+            dailyRepository = dailyRepository,
         )
     }
 

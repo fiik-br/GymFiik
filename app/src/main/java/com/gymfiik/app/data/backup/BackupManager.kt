@@ -102,6 +102,9 @@ class BackupManager(
                     dailyTasks = database.dailyDao().getAllTasks().map { it.toDomain() },
                     taskCompletions = database.dailyDao().getAllCompletions().map { it.toDomain() },
                     waterLogs = database.dailyDao().getAllWater().map { it.toDomain() },
+                    challenges = database.challengeDao().getAllChallenges().map { it.toDomain() },
+                    challengeMilestones = database.challengeDao().getAllMilestones().map { it.toDomain() },
+                    weeklyChests = database.challengeDao().getAllChests().map { it.toDomain() },
                     photos = photos,
                     profile = profile,
                 )
@@ -150,6 +153,7 @@ class BackupManager(
                 val sessionDao = database.workoutSessionDao()
                 val metricDao = database.bodyMetricDao()
                 val dailyDao = database.dailyDao()
+                val challengeDao = database.challengeDao()
 
                 // Once this section starts, it finishes before cancellation can
                 // resume the caller. The flag then tells cleanup whether the new
@@ -166,6 +170,9 @@ class BackupManager(
                         dailyDao.deleteAllCompletions()
                         dailyDao.deleteAllTasks()
                         dailyDao.deleteAllWater()
+                        challengeDao.deleteAllMilestones()
+                        challengeDao.deleteAllChallenges()
+                        challengeDao.deleteAllChests()
 
                         exercises.forEach { exerciseDao.insert(it.toEntity()) }
                         payload.templates.forEach { templateDao.insertTemplate(it.toEntity()) }
@@ -181,6 +188,9 @@ class BackupManager(
                         payload.dailyTasks.forEach { dailyDao.insertTask(it.toEntity()) }
                         payload.taskCompletions.forEach { dailyDao.insertCompletion(it.toEntity()) }
                         payload.waterLogs.forEach { dailyDao.upsertWater(it.toEntity()) }
+                        payload.challenges.forEach { challengeDao.insertChallenge(it.toEntity()) }
+                        payload.challengeMilestones.forEach { challengeDao.insertMilestone(it.toEntity()) }
+                        payload.weeklyChests.forEach { challengeDao.insertChest(it.toEntity()) }
                     }
                     databaseCommitted = true
                 }

@@ -128,7 +128,9 @@ interface WorkoutSessionDao {
             "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
             "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
             "WHERE ws.finishedAt IS NOT NULL) " +
-            "+ (SELECT COALESCE(SUM(xpAwarded), 0) FROM task_completions)",
+            "+ (SELECT COALESCE(SUM(xpAwarded), 0) FROM task_completions) " +
+            "+ (SELECT COALESCE(SUM(xpAwarded), 0) FROM challenge_milestones) " +
+            "+ (SELECT COALESCE(SUM(rewardXp), 0) FROM weekly_chests)",
     )
     fun observeRankingPoints(): Flow<Double?>
 

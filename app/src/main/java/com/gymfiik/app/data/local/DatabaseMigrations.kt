@@ -127,3 +127,36 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         )
     }
 }
+
+/**
+ * Migração 9 -> 10: desafios pessoais, marcos pagos e baú semanal.
+ * As tabelas nascem vazias; o SQL espelha o schema gerado pelo Room.
+ */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `daily_challenges` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`title` TEXT NOT NULL, `type` TEXT NOT NULL, `target` INTEGER NOT NULL, " +
+                "`durationDays` INTEGER NOT NULL, `startDate` INTEGER NOT NULL, " +
+                "`createdAt` INTEGER NOT NULL, `completedAt` INTEGER, `claimedAt` INTEGER)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `challenge_milestones` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`challengeId` INTEGER NOT NULL, `percent` INTEGER NOT NULL, `xpAwarded` INTEGER NOT NULL, " +
+                "`claimedAt` INTEGER NOT NULL, FOREIGN KEY(`challengeId`) REFERENCES `daily_challenges`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_challenge_milestones_challengeId_percent` " +
+                "ON `challenge_milestones` (`challengeId`, `percent`)",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `weekly_chests` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`weekStart` INTEGER NOT NULL, `rewardLabel` TEXT NOT NULL, `rewardXp` INTEGER NOT NULL, " +
+                "`openedAt` INTEGER NOT NULL)",
+        )
+        db.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_weekly_chests_weekStart` ON `weekly_chests` (`weekStart`)",
+        )
+    }
+}

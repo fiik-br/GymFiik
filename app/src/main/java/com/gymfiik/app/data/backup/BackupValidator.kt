@@ -4,7 +4,9 @@ import com.gymfiik.app.domain.model.validateExerciseInput
 import com.gymfiik.app.domain.model.validateNotes
 import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
 import com.gymfiik.app.domain.model.validateWorkoutSetNumbers
+import com.gymfiik.app.domain.model.CHALLENGE_MILESTONE_PERCENTS
 import com.gymfiik.app.domain.model.TASK_XP_OPTIONS
+import com.gymfiik.app.domain.model.challengeMilestoneXp
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
 import com.gymfiik.app.repository.validateBodyMetricEntry
 import java.util.Base64
@@ -29,6 +31,9 @@ fun validateBackupPayload(payload: BackupPayload): BackupPayload {
     val dailyTaskIds = requirePositiveUniqueIds(payload.dailyTasks) { it.id }
     requirePositiveUniqueIds(payload.taskCompletions) { it.id }
     requirePositiveUniqueIds(payload.waterLogs) { it.id }
+    val challengeIds = requirePositiveUniqueIds(payload.challenges) { it.id }
+    requirePositiveUniqueIds(payload.challengeMilestones) { it.id }
+    requirePositiveUniqueIds(payload.weeklyChests) { it.id }
 
     payload.exercises.forEach { exercise ->
         requireValid(validateExerciseInput(
@@ -100,6 +105,29 @@ fun validateBackupPayload(payload: BackupPayload): BackupPayload {
     }
     val waterDates = payload.waterLogs.map { it.date }
     requireBackup(waterDates.size == waterDates.distinct().size)
+
+    payload.challenges.forEach { challenge ->
+        requireBackup(challenge.title.isNotBlank() && challenge.title.length <= 80)
+        requireBackup(challenge.target > 0)
+        requireBackup(challenge.durationDays in listOf(7, 14, 28))
+        requireBackup(challenge.createdAt >= 0)
+    }
+    payload.challengeMilestones.forEach { milestone ->
+        requireBackup(milestone.challengeId in challengeIds)
+        requireBackup(milestone.percent in CHALLENGE_MILESTONE_PERCENTS)
+        requireBackup(milestone.xpAwarded == challengeMilestoneXp(milestone.percent))
+        requireBackup(milestone.claimedAt >= 0)
+    }
+    requireUniqueValuesPerParent(
+        payload.challengeMilestones,
+        { it.challengeId },
+        { it.percent },
+    )
+    payload.weeklyChests.forEach { chest ->
+        requireBackup(chest.rewardXp >= 0 && chest.openedAt >= 0)
+    }
+    val chestWeeks = payload.weeklyChests.map { it.weekStart }
+    requireBackup(chestWeeks.size == chestWeeks.distinct().size)
 
     val referencedPhotoPaths = payload.exercises.mapNotNull { it.photoUri }.toSet()
     val photoPaths = payload.photos.map { it.originalPath }
