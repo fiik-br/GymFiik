@@ -1,6 +1,7 @@
 package com.gymfiik.app.ui.screens.tabs
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,15 +9,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
@@ -25,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -107,6 +113,12 @@ fun ProfileTabScreen(
                     )
                 }
             }
+        }
+        item(key = "achievements") {
+            AchievementsSection(state)
+        }
+        item(key = "recap") {
+            MonthlyRecapCard(state, viewModel)
         }
         item(key = "mini-blocks-header") {
             GymFiikSectionHeader(title = "Mini blocos")
@@ -277,3 +289,115 @@ private fun MeterIcon() {
 private fun formatVolume(valueKg: Double): String =
     if (valueKg >= 1000) "${formatDecimalValue(valueKg / 1000)} t"
     else "${formatDecimalValue(valueKg)} kg"
+
+@Composable
+private fun AchievementsSection(state: ProfileUiState) {
+    val accent = LocalAccentColor.current
+    GymFiikPanel {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "SUA JORNADA",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (state.achievements.isEmpty()) {
+                Text(
+                    text = "Conclua seu primeiro treino para começar sua linha do tempo.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                state.achievements.take(6).forEach { achievement ->
+                    Row(verticalAlignment = Alignment.Top) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(accent),
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(achievement.title, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                text = achievement.detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = formatDateTime(achievement.dateMillis),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel) {
+    val recap by viewModel.monthlyRecap.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val accent = LocalAccentColor.current
+    GymFiikPanel {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "RETROSPECTIVA DO MÊS",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val r = recap
+            if (r == null || r.sessions == 0) {
+                Text(
+                    text = "Conclua treinos neste mês para montar sua retrospectiva.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text(
+                    text = "${r.sessions} treinos · ${r.activeDays} dias ativos · " +
+                        "${formatVolume(r.totalVolumeKg)} de volume",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = "${r.totalSets} séries · ${r.tasksCompleted} tarefas · " +
+                        "nível ${r.currentRankLabel}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (r.previousMonthSessions > 0) {
+                    val delta = r.sessions - r.previousMonthSessions
+                    Text(
+                        text = if (delta >= 0) "↑ $delta vs. mês anterior" else "↓ ${-delta} vs. mês anterior — mês que vem você retoma!",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = accent,
+                    )
+                }
+                TextButton(
+                    onClick = {
+                        val text = buildString {
+                            appendLine("GymFiik — ${r.month}")
+                            appendLine("${r.sessions} treinos · ${r.activeDays} dias ativos")
+                            appendLine("Volume: ${formatVolume(r.totalVolumeKg)} · ${r.totalSets} séries")
+                            appendLine("${r.tasksCompleted} tarefas concluídas")
+                            appendLine("Nível atual: ${r.currentRankLabel}")
+                        }
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, text)
+                        }
+                        context.startActivity(android.content.Intent.createChooser(send, "Compartilhar retrospectiva"))
+                    },
+                ) { Text("Compartilhar resumo") }
+            }
+        }
+    }
+}

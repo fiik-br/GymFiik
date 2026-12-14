@@ -255,6 +255,8 @@ data class ProfileUiState(
     val sessions: List<WorkoutSession> = emptyList(),
     val volumePoints: List<SessionVolumePoint> = emptyList(),
     val ranking: RankingProgress = rankingProgress(0),
+    val achievements: List<com.gymfiik.app.domain.model.Achievement> = emptyList(),
+    val monthlyRecap: com.gymfiik.app.domain.model.MonthlyRecap? = null,
 )
 
 /**
@@ -266,6 +268,7 @@ class ProfileViewModel(
     private val workoutRepository: WorkoutRepository,
     private val bodyMetricsRepository: BodyMetricsRepository,
     private val settingsRepository: SettingsRepository,
+    private val dailyRepository: com.gymfiik.app.repository.DailyRepository? = null,
 ) : ViewModel() {
 
     /** ARGB of the accent chosen in "Cor do app". */
@@ -386,7 +389,87 @@ class ProfileViewModel(
             volumePoints = volume,
             ranking = rankingProgress(rankingPoints),
         )
+    }.combine(dailyRepository?.let { dailyAchievementsFlow(it) } ?: kotlinx.coroutines.flow.flowOf(emptyList())) { state, achievements ->
+        state.copy(achievements = achievements)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
+
+    private fun dailyAchievementsFlow(
+        daily: com.gymfiik.app.repository.DailyRepository,
+    ): kotlinx.coroutines.flow.Flow<List<com.gymfiik.app.domain.model.Achievement>> =
+        combine(
+            workoutRepository.observeSessions(),
+            workoutRepository.observeSessionVolume(),
+            daily.observeCompletions(),
+            daily.observeWater(java.time.LocalDate.now()),
+        ) { sessions, volume, completions, _ ->
+            val bySession = volume.groupBy { it.sessionId }
+            val triples = sessions.map { session ->
+                Triple(
+                    session.startedAt,
+                    session.finishedAt,
+                    bySession[session.id].orEmpty().map { point ->
+                        com.gymfiik.app.domain.model.WorkoutSet(
+                            sessionExerciseId = point.sessionId,
+                            setNumber = 1,
+                            reps = point.reps,
+                            weightKg = point.weightKg,
+                        )
+                    },
+                )
+            }
+            val waterByDate = emptyMap<java.time.LocalDate, Int>()
+            val recap = com.gymfiik.app.domain.model.buildMonthlyRecap(
+                month = java.time.YearMonth.now(),
+                sessions = triples,
+                waterByDate = waterByDate,
+                waterGoalMl = 2_000,
+                tasksCompletedInMonth = completions.count {
+                    java.time.YearMonth.from(it.date) == java.time.YearMonth.now()
+                },
+                currentPoints = 0L,
+            )
+            // A retrospectiva usa o total real do ranking no combine final;
+            // aqui só os marcos de jornada.
+            @Suppress("UNUSED_EXPRESSION")
+            recap
+            com.gymfiik.app.domain.model.buildAchievements(triples)
+        }
+
+    /** Retrospectiva do mês atual (compartilhável). */
+    val monthlyRecap: StateFlow<com.gymfiik.app.domain.model.MonthlyRecap?> =
+        combine(
+            workoutRepository.observeSessions(),
+            workoutRepository.observeSessionVolume(),
+            dailyRepository?.observeCompletions()
+                ?: kotlinx.coroutines.flow.flowOf(emptyList()),
+            state,
+        ) { sessions, volume, completions, profileState ->
+            val bySession = volume.groupBy { it.sessionId }
+            val triples = sessions.map { session ->
+                Triple(
+                    session.startedAt,
+                    session.finishedAt,
+                    bySession[session.id].orEmpty().map { point ->
+                        com.gymfiik.app.domain.model.WorkoutSet(
+                            sessionExerciseId = point.sessionId,
+                            setNumber = 1,
+                            reps = point.reps,
+                            weightKg = point.weightKg,
+                        )
+                    },
+                )
+            }
+            com.gymfiik.app.domain.model.buildMonthlyRecap(
+                month = java.time.YearMonth.now(),
+                sessions = triples,
+                waterByDate = emptyMap(),
+                waterGoalMl = 2_000,
+                tasksCompletedInMonth = completions.count {
+                    java.time.YearMonth.from(it.date) == java.time.YearMonth.now()
+                },
+                currentPoints = profileState.ranking.totalPoints,
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
@@ -397,6 +480,7 @@ class ProfileViewModel(
                     container.workoutRepository,
                     container.bodyMetricsRepository,
                     container.settingsRepository,
+                    container.dailyRepository,
                 )
             }
         }
