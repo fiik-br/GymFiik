@@ -3,9 +3,9 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Ao concluir o treino, um resumo comemorativo mostra XP ganho, tempo, volume, recordes pessoais e o próximo nível.",
-    "Nova missão semanal na tela inicial: complete sua meta de treinos na semana (2 a 5, ajustável em Configurações).",
-    "Subiu de nível? A comemoração anuncia sua nova medalha na hora.",
+    "Coleção e identidade: molduras de perfil e títulos desbloqueáveis pelo ranking, medalha favorita fixada e cores especiais do passe.",
+    "Sua jornada no Perfil: linha do tempo com primeiro treino, novos níveis e retornos — ao lado da retrospectiva do mês, pronta para compartilhar.",
+    "Novo Log de versões em Sobre: todas as novidades e correções desde a 0.1.0, em uma janela animada.",
     "Aviso: se o Play Protect marcar o APK como nocivo, é falso positivo — o app só usa a biblioteca padrão do Android para buscar a atualização e a instalação só ocorre com a sua permissão.",
 )
 

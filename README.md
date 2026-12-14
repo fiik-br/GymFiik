@@ -92,7 +92,10 @@ Ele foi desenhado para ser **offline-first**:
 - Volume de treino por período (dia, semana, mês, ano) e ranking pessoal
   com curva longa (meses de constância); tocar no cartão abre o **passe
   de recompensas** com os 25 níveis, medalhas e estado de cada um.
-  As medalhas conquistadas também aparecem na **vitrine do Perfil**.
+  As medalhas conquistadas também aparecem na **vitrine do Perfil**, com
+  molduras, título exibido e medalha favorita desbloqueáveis.
+- **Sua jornada:** linha do tempo pessoal (primeiro treino, novos níveis,
+  retornos) e **retrospectiva do mês** compartilhável, no Perfil.
 - Exportação das métricas em **CSV** (arquivo gerado no aparelho).
 
 ### Perfil e configuração inicial
@@ -115,6 +118,8 @@ saudação da tela inicial (“Olá, \<nome\>”).
 ### Aparência e privacidade nas configurações
 
 - **Tema:** Claro, Escuro ou seguir o dispositivo (padrão: Claro).
+- **Log de versões:** em Sobre, o histórico animado com todas as
+  novidades e correções desde a 0.1.0.
 - **Cor do app:** a cor escolhida recolore o tema inteiro; o padrão é
   o cinza grafite.
 - **Privacidade do aparelho:** opção para bloquear capturas de tela e

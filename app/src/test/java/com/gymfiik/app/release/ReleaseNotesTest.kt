@@ -38,10 +38,10 @@ class ReleaseNotesTest {
     }
 
     @Test
-    fun currentNotesDescribe0113() {
+    fun currentNotesDescribe0114() {
         assertEquals(4, CURRENT_RELEASE_NOTES.size)
-        assertTrue(CURRENT_RELEASE_NOTES.any { "resumo comemorativo" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "missão semanal" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "molduras de perfil" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "Log de versões" in it })
         assertTrue(CURRENT_RELEASE_NOTES.any { "Play Protect" in it })
     }
 }

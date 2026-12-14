@@ -95,7 +95,10 @@ It is designed to be **offline-first**:
 - Training volume by period (day, week, month, year) and a personal
   ranking with a long curve (months of consistency); tapping the card
   opens the **rewards pass** with all 25 levels, medals and status.
-  Earned medals also appear in the **profile medal showcase**.
+  Earned medals also appear in the **profile medal showcase**, with
+  unlockable frames, a shown title and a pinned favorite medal.
+- **Your journey:** personal timeline (first workout, new levels,
+  returns) and a shareable **monthly recap** on the Profile.
 - Export metrics to **CSV** (file generated on the device).
 
 ### Profile and initial setup
@@ -119,6 +122,8 @@ sections of the app. The name appears in the home greeting
 ### Appearance and privacy in settings
 
 - **Theme:** Light, Dark or follow the device (default: Light).
+- **Version log:** in About, the animated history of every change
+  since 0.1.0.
 - **App color:** the chosen color recolors the whole theme; the
   default is graphite gray.
 - **Device privacy:** option to block screenshots and option to
