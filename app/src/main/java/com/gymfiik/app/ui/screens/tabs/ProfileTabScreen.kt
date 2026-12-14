@@ -18,6 +18,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,6 +49,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.domain.model.companionAccessoryFor
+import com.gymfiik.app.domain.model.companionStageFor
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.components.VolumeBarChart
@@ -118,6 +129,12 @@ fun ProfileTabScreen(
                     )
                 }
             }
+        }
+        item(key = "streak-companion") {
+            StreakCompanionCard(state = state, viewModel = viewModel)
+        }
+        item(key = "challenges") {
+            ChallengesSection(viewModel)
         }
         item(key = "achievements") {
             AchievementsSection(state)
@@ -503,4 +520,300 @@ private fun colorToArgb(color: androidx.compose.ui.graphics.Color): Int {
     val g = (color.green * 255 + 0.5f).toInt().coerceIn(0, 255)
     val b = (color.blue * 255 + 0.5f).toInt().coerceIn(0, 255)
     return (a shl 24) or (r shl 16) or (g shl 8) or b
+}
+
+@Composable
+private fun StreakCompanionCard(state: ProfileUiState, viewModel: ProfileViewModel) {
+    val streak by viewModel.weeklyStreak.collectAsState()
+    val accent = LocalAccentColor.current
+    val stage = companionStageFor(streak.bestWeeks)
+    val accessory = companionAccessoryFor(streak.bestWeeks)
+    var chestReward by remember { mutableStateOf<com.gymfiik.app.domain.model.WeeklyChest?>(null) }
+    val scope = rememberCoroutineScope()
+
+    GymFiikPanel {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                CompanionAvatar(stage = stage, accessoryLabel = accessory, modifier = Modifier.size(72.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Sequência semanal",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = when {
+                            streak.weeksInStreak == 0 ->
+                                "Complete sua meta nesta semana para começar sua sequência."
+                            streak.weeksInStreak == 1 -> "1 semana seguida batendo a meta."
+                            else -> "${streak.weeksInStreak} semanas seguidas batendo a meta."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "Companheiro: ${stage.label}" +
+                            (accessory?.let { " · acessório: $it" } ?: ""),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = accent,
+                    )
+                    if (streak.freezesAvailable > 0) {
+                        Text(
+                            text = "Congelamentos guardados: ${streak.freezesAvailable} (uma semana difícil não zera tudo).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (streak.lastMissedWeekProtected) {
+                        Text(
+                            text = "Sua sequência foi protegida por um congelamento. Segue o jogo!",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = accent,
+                        )
+                    }
+                }
+            }
+            LinearProgressIndicator(
+                progress = {
+                    if (viewModel.weeklyGoalValue() <= 0) 0f
+                    else streak.currentWeekSessions.toFloat() / viewModel.weeklyGoalValue().toFloat()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                color = accent,
+            )
+            Text(
+                text = "${streak.currentWeekSessions} de ${viewModel.weeklyGoalValue()} treinos nesta semana" +
+                    if (streak.currentWeekGoalMet) " — meta batida!" else ".",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            chestReward?.let { chest ->
+                Text(
+                    text = "${chest.rewardLabel} aberto: +${chest.rewardXp} XP!",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = accent,
+                )
+            } ?: TextButton(
+                onClick = {
+                    scope.launch {
+                        chestReward = viewModel.openWeeklyChest()
+                    }
+                },
+                enabled = streak.currentWeekGoalMet,
+            ) {
+                Text(if (streak.currentWeekGoalMet) "Abrir baú da semana" else "Baú da semana (bata a meta para abrir)")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompanionAvatar(
+    stage: com.gymfiik.app.domain.model.CompanionStage,
+    accessoryLabel: String?,
+    modifier: Modifier = Modifier,
+) {
+    val accent = LocalAccentColor.current
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.size(72.dp)) {
+            val w = size.width
+            val cx = w / 2f
+            val cy = w / 2f
+            val base = accent
+            // Chama/broto simples por estágio (círculos concêntricos + ponta).
+            drawCircle(color = base.copy(alpha = 0.18f), radius = w * 0.46f, center = center)
+            drawCircle(color = base.copy(alpha = 0.45f), radius = w * 0.34f, center = center)
+            drawCircle(color = base, radius = w * 0.24f, center = center)
+            drawCircle(color = Color.White.copy(alpha = 0.85f), radius = w * 0.07f, center = Offset(cx - w * 0.07f, cy - w * 0.07f))
+            when (stage) {
+                com.gymfiik.app.domain.model.CompanionStage.SEED -> Unit
+                com.gymfiik.app.domain.model.CompanionStage.SPROUT -> {
+                    drawLine(base, Offset(cx, cy - w * 0.22f), Offset(cx, cy - w * 0.38f), strokeWidth = w * 0.05f)
+                }
+                else -> {
+                    drawLine(base, Offset(cx, cy - w * 0.24f), Offset(cx + w * 0.05f, cy - w * 0.42f), strokeWidth = w * 0.06f, cap = StrokeCap.Round)
+                }
+            }
+            if (accessoryLabel != null) {
+                drawCircle(color = Color(0xFFFFC94D), radius = w * 0.09f, center = Offset(cx + w * 0.20f, cy - w * 0.30f))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChallengesSection(viewModel: ProfileViewModel) {
+    val challenges by viewModel.challenges.collectAsState()
+    val milestones by viewModel.challengeMilestones.collectAsState()
+    val accent = LocalAccentColor.current
+    var showCreate by remember { mutableStateOf(false) }
+    val claimedByChallenge = milestones.groupBy { it.challengeId }
+
+    GymFiikPanel {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("DESAFIOS PESSOAIS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { showCreate = true }) { Text("Novo desafio") }
+            }
+            if (challenges.isEmpty()) {
+                Text(
+                    text = "Nenhum desafio ativo. Crie um de 7, 14 ou 28 dias — treinos, água, tarefas ou volume.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                challenges.forEach { progress ->
+                    val challenge = progress.challenge
+                    val claimed = claimedByChallenge[challenge.id].orEmpty().map { it.percent }.toSet()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(challenge.title, style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    text = "${challenge.type.label} · faltam ${challenge.daysRemaining(java.time.LocalDate.now())} dias",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text("${progress.percent}%", style = MaterialTheme.typography.labelLarge, color = accent)
+                        }
+                        LinearProgressIndicator(
+                            progress = { progress.percent / 100f },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = accent,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            com.gymfiik.app.domain.model.CHALLENGE_MILESTONE_PERCENTS.forEach { percent ->
+                                val reached = progress.percent >= percent
+                                val isClaimed = percent in claimed
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = if (isClaimed) accent.copy(alpha = 0.2f)
+                                    else if (reached) accent.copy(alpha = 0.12f)
+                                    else MaterialTheme.colorScheme.surfaceContainerLowest,
+                                ) {
+                                    Text(
+                                        text = if (isClaimed) "✓ $percent%" else "$percent%",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isClaimed || reached) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            text = "${progress.current} / ${challenge.target} · marco de 100% paga " +
+                                "+150 XP no ranking",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row {
+                            TextButton(onClick = { viewModel.claimChallengeMilestones(challenge.id) }) {
+                                Text("Resgatar marcos")
+                            }
+                            TextButton(onClick = { viewModel.deleteChallenge(challenge.id) }) {
+                                Text("Excluir", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCreate) {
+        CreateChallengeDialog(
+            onDismiss = { showCreate = false },
+            onCreate = { title, type, target, days ->
+                viewModel.createChallenge(title, type, target, days)
+                showCreate = false
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CreateChallengeDialog(
+    onDismiss: () -> Unit,
+    onCreate: (String, com.gymfiik.app.domain.model.ChallengeType, Int, Int) -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    var type by remember { mutableStateOf(com.gymfiik.app.domain.model.ChallengeType.SESSIONS) }
+    var target by remember { mutableStateOf(com.gymfiik.app.domain.model.challengeTargetOptions(type).first()) }
+    var days by remember { mutableStateOf(7) }
+
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Novo desafio") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Nome do desafio") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.gymfiik.app.domain.model.ChallengeType.entries.forEach { option ->
+                        FilterChip(
+                            selected = type == option,
+                            onClick = {
+                                type = option
+                                target = com.gymfiik.app.domain.model.challengeTargetOptions(option).first()
+                            },
+                            label = { Text(option.label.take(12)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Text("Alvo", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.gymfiik.app.domain.model.challengeTargetOptions(type).forEach { option ->
+                        FilterChip(
+                            selected = target == option,
+                            onClick = { target = option },
+                            label = { Text(option.toString()) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Text("Duração", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.gymfiik.app.domain.model.CHALLENGE_DURATION_OPTIONS.forEach { option ->
+                        FilterChip(
+                            selected = days == option,
+                            onClick = { days = option },
+                            label = { Text("${option} dias") },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onCreate(title, type, target, days) }, enabled = title.isNotBlank()) {
+                Text("Criar desafio")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+    )
 }

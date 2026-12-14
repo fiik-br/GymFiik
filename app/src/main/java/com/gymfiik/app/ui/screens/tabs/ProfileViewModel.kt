@@ -31,6 +31,7 @@ import java.time.ZonedDateTime
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.ceil
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -269,6 +270,7 @@ class ProfileViewModel(
     private val bodyMetricsRepository: BodyMetricsRepository,
     private val settingsRepository: SettingsRepository,
     private val dailyRepository: com.gymfiik.app.repository.DailyRepository? = null,
+    private val challengeRepository: com.gymfiik.app.repository.ChallengeRepository? = null,
 ) : ViewModel() {
 
     /** ARGB of the accent chosen in "Cor do app". */
@@ -355,6 +357,8 @@ class ProfileViewModel(
     val weeklyGoal: StateFlow<Int> = settingsRepository.weeklyGoalSessions
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 3)
 
+    fun weeklyGoalValue(): Int = weeklyGoal.value
+
     fun setWeeklyGoal(goal: Int) {
         viewModelScope.launch { settingsRepository.setWeeklyGoalSessions(goal) }
     }
@@ -435,6 +439,62 @@ class ProfileViewModel(
             com.gymfiik.app.domain.model.buildAchievements(triples)
         }
 
+    /** Sequência semanal amigável (semanas, nunca dias corridos). */
+    val weeklyStreak: StateFlow<com.gymfiik.app.domain.model.WeeklyStreakState> =
+        combine(
+            workoutRepository.observeSessions(),
+            dailyRepository?.observeAllWater() ?: kotlinx.coroutines.flow.flowOf(emptyList()),
+            dailyRepository?.observeCompletions() ?: kotlinx.coroutines.flow.flowOf(emptyList()),
+            settingsRepository.weeklyGoalSessions,
+        ) { sessions, water, completions, goal ->
+            val dates = sessions.filter { it.finishedAt != null }
+                .map { java.time.Instant.ofEpochMilli(it.startedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+            val waterGoalDates = water.filter { it.ml >= 2_000 }.map { it.date }.toSet()
+            com.gymfiik.app.domain.model.calculateWeeklyStreak(
+                finishedSessionDates = dates,
+                weeklyGoal = goal,
+                today = java.time.LocalDate.now(),
+                waterGoalDates = waterGoalDates,
+                taskDates = completions.map { it.date },
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.gymfiik.app.domain.model.WeeklyStreakState())
+
+    /** Desafios ativos e marcos já pagos. */
+    val challenges: StateFlow<List<com.gymfiik.app.domain.model.ChallengeProgress>> =
+        challengeRepository?.observeProgresses()
+            ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            ?: kotlinx.coroutines.flow.MutableStateFlow(emptyList())
+
+    val challengeMilestones: StateFlow<List<com.gymfiik.app.domain.model.ChallengeMilestone>> =
+        challengeRepository?.observeMilestones()
+            ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            ?: kotlinx.coroutines.flow.MutableStateFlow(emptyList())
+
+    val weeklyChest: StateFlow<com.gymfiik.app.domain.model.WeeklyChest?> =
+        challengeRepository?.observeChest()
+            ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            ?: kotlinx.coroutines.flow.MutableStateFlow(null)
+
+    fun createChallenge(title: String, type: com.gymfiik.app.domain.model.ChallengeType, target: Int, durationDays: Int) {
+        viewModelScope.launch {
+            challengeRepository?.createChallenge(title, type, target, durationDays)
+        }
+    }
+
+    fun claimChallengeMilestones(challengeId: Long) {
+        viewModelScope.launch { challengeRepository?.claimReachedMilestones(challengeId) }
+    }
+
+    fun deleteChallenge(challengeId: Long) {
+        viewModelScope.launch { challengeRepository?.deleteChallenge(challengeId) }
+    }
+
+    /** Abre o baú se a meta semanal foi batida; devolve a recompensa (ou null). */
+    suspend fun openWeeklyChest(): com.gymfiik.app.domain.model.WeeklyChest? {
+        val goal = settingsRepository.weeklyGoalSessions.first()
+        return challengeRepository?.openWeeklyChestIfGoalMet(goal)
+    }
+
     /** Retrospectiva do mês atual (compartilhável). */
     val monthlyRecap: StateFlow<com.gymfiik.app.domain.model.MonthlyRecap?> =
         combine(
@@ -487,6 +547,7 @@ class ProfileViewModel(
                     container.bodyMetricsRepository,
                     container.settingsRepository,
                     container.dailyRepository,
+                    container.challengeRepository,
                 )
             }
         }
