@@ -85,7 +85,8 @@ fun SettingsScreen(
     val weeklyGoal by viewModel.weeklyGoal.collectAsState(initialValue = 3)
     val profileFrameTier by viewModel.profileFrameTier.collectAsState(initialValue = null)
     val profileTitle by viewModel.profileTitle.collectAsState(initialValue = null)
-    val rankingLevelIndex = (viewModel.state.value.ranking.current.index)
+    val profileUiState by viewModel.state.collectAsState(initialValue = com.gymfiik.app.ui.screens.tabs.ProfileUiState())
+    val rankingLevelIndex = profileUiState.ranking.current.index
     val updateChecksEnabled by updateViewModel.checksEnabled.collectAsState(initialValue = true)
     val updateChecksPerDay by updateViewModel.checksPerDay.collectAsState(initialValue = 4)
     val availableUpdate by updateViewModel.availableUpdate.collectAsState(initialValue = null)
