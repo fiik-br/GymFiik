@@ -78,6 +78,7 @@ fun SettingsScreen(
     val displayName by viewModel.displayName.collectAsState(initialValue = "")
     val age by viewModel.age.collectAsState(initialValue = null)
     val sex by viewModel.sex.collectAsState(initialValue = Sex.UNSPECIFIED)
+    val weeklyGoal by viewModel.weeklyGoal.collectAsState(initialValue = 3)
     val updateChecksEnabled by updateViewModel.checksEnabled.collectAsState(initialValue = true)
     val updateChecksPerDay by updateViewModel.checksPerDay.collectAsState(initialValue = 4)
     val availableUpdate by updateViewModel.availableUpdate.collectAsState(initialValue = null)
@@ -247,6 +248,30 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                }
+            }
+
+            GymFiikSectionHeader(title = "Treino")
+            GymFiikPanel {
+                GymFiikPanelRow {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Meta semanal de treinos", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Quantas sessões concluídas completam a missão da semana.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(2, 3, 4, 5).forEach { option ->
+                                FilterChip(
+                                    selected = weeklyGoal == option,
+                                    onClick = { viewModel.setWeeklyGoal(option) },
+                                    label = { Text("$option×") },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
                     }
                 }
             }

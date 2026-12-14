@@ -189,7 +189,12 @@ class AppContainer(
 
     /** Tarefas diárias com XP e registro de água. */
     val dailyRepository: com.gymfiik.app.repository.DailyRepository by lazy {
-        com.gymfiik.app.repository.DailyRepository(database.dailyDao(), database)
+        com.gymfiik.app.repository.DailyRepository(
+            dailyDao = database.dailyDao(),
+            database = database,
+            workoutRepository = workoutRepository,
+            settingsRepository = settingsRepository,
+        )
     }
 
     /** Verificação de novas versões nas releases do GitHub. */

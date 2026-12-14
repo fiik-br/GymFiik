@@ -28,6 +28,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.ExercisePhoto
+import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.screens.session.TasksTab
 import com.gymfiik.app.ui.screens.session.WaterTab
@@ -167,6 +169,9 @@ private fun HomeContent(
                     onEditTemplate = onEditTemplate,
                     onOpenTemplates = onOpenTemplates,
                 )
+            }
+            item(key = "weekly") {
+                WeeklyGoalCard(state = state)
             }
             item(key = "quick") {
                 QuickAreasSection(
@@ -517,6 +522,51 @@ private fun HeroSection(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun WeeklyGoalCard(state: HomeUiState) {
+    val accent = LocalAccentColor.current
+    val goal = state.weeklyGoal.coerceAtLeast(1)
+    val done = state.weeklySessionsDone.coerceAtMost(goal)
+    val complete = done >= goal
+    GymFiikPanel {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Missão semanal",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = "$done de $goal treinos",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = accent,
+                )
+            }
+            LinearProgressIndicator(
+                progress = { done.toFloat() / goal.toFloat() },
+                modifier = Modifier.fillMaxWidth(),
+                color = accent,
+            )
+            Text(
+                text = if (complete) {
+                    "Meta da semana concluída. Semana que vem tem mais!"
+                } else {
+                    "Faltam ${goal - done} ${if (goal - done == 1) "treino" else "treinos"} " +
+                        "para completar a semana."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

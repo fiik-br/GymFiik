@@ -213,6 +213,7 @@ data class WorkoutSessionUiState(
 class WorkoutSessionViewModel(
     private val workoutRepository: WorkoutRepository,
     private val exerciseRepository: ExerciseRepository,
+    private val dailyRepository: com.gymfiik.app.repository.DailyRepository? = null,
 ) : ViewModel() {
 
     /** Active fichas offered by the chooser (archived ones must be reactivated first). */
@@ -570,14 +571,10 @@ class WorkoutSessionViewModel(
                     line.exercise.id to best
                 }
                 val weekCount = runCatching {
-                    val sessions = workoutRepository.observeSessions().first()
-                    com.gymfiik.app.domain.model.countSessionsThisWeek(
-                        sessions.filter { it.finishedAt != null }.map { it.startedAt },
-                        java.time.LocalDate.now(),
-                    )
+                    dailyRepository?.sessionsThisWeek() ?: 0
                 }.getOrDefault(0)
                 val weeklyGoal = runCatching {
-                    workoutRepository.weeklyGoalSessions()
+                    dailyRepository?.observeWeeklyGoal()?.first() ?: 3
                 }.getOrDefault(3)
 
                 workoutRepository.finishSession(
@@ -786,7 +783,11 @@ class WorkoutSessionViewModel(
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
                 val container = (application as GymFiikApplication).container
-                WorkoutSessionViewModel(container.workoutRepository, container.exerciseRepository)
+                WorkoutSessionViewModel(
+                    container.workoutRepository,
+                    container.exerciseRepository,
+                    container.dailyRepository,
+                )
             }
         }
     }

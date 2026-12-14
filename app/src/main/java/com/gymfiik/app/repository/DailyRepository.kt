@@ -11,6 +11,7 @@ import com.gymfiik.app.domain.model.TaskCompletion
 import com.gymfiik.app.domain.model.WaterLog
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
@@ -22,7 +23,27 @@ import kotlinx.coroutines.flow.map
 class DailyRepository(
     private val dailyDao: DailyDao,
     private val database: AppDatabase,
+    private val workoutRepository: WorkoutRepository? = null,
+    private val settingsRepository: SettingsRepository? = null,
 ) {
+
+    /** Meta semanal configurada (sessões concluídas); padrão 3. */
+    fun observeWeeklyGoal(): Flow<Int> =
+        settingsRepository?.weeklyGoalSessions ?: kotlinx.coroutines.flow.flowOf(3)
+
+    suspend fun setWeeklyGoal(goal: Int) {
+        settingsRepository?.setWeeklyGoalSessions(goal)
+    }
+
+    /** Sessões concluídas na semana atual (segunda–domingo). */
+    suspend fun sessionsThisWeek(today: LocalDate = LocalDate.now()): Int {
+        val repository = workoutRepository ?: return 0
+        val sessions = repository.observeSessions().first()
+        return com.gymfiik.app.domain.model.countSessionsThisWeek(
+            sessions.filter { it.finishedAt != null }.map { it.startedAt },
+            today,
+        )
+    }
 
     fun observeTasks(): Flow<List<DailyTask>> =
         dailyDao.observeTasks().map { list -> list.map { it.toDomain() } }

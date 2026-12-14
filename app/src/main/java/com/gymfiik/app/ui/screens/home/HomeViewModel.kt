@@ -149,6 +149,8 @@ data class HomeUiState(
     val latestBodyMetric: BodyMetricEntry? = null,
     val profilePhotoPath: String? = null,
     val displayName: String = "",
+    val weeklyGoal: Int = 3,
+    val weeklySessionsDone: Int = 0,
     val streakDays: Int? = null,
     val templateProgress: Map<Long, TemplateSetProgress> = emptyMap(),
     val volumePoints: List<SessionVolumePoint> = emptyList(),
@@ -164,6 +166,7 @@ class HomeViewModel(
 
     private val profilePhotoPath: Flow<String?> = settingsRepository?.profilePhotoPath ?: flowOf(null)
     private val displayName: Flow<String> = settingsRepository?.displayName ?: flowOf("")
+    private val weeklyGoal: Flow<Int> = settingsRepository?.weeklyGoalSessions ?: flowOf(3)
 
     private val baseState: Flow<HomeUiState> = combine(
         workoutRepository.observeSessions(),
@@ -189,8 +192,13 @@ class HomeViewModel(
             streakDays = trainingStreakDays(sessions),
             templateProgress = progress,
             sessionsThisMonth = sessionsInMonth(sessions, YearMonth.now()),
+            weeklySessionsDone = com.gymfiik.app.domain.model.countSessionsThisWeek(
+                sessions.filter { it.finishedAt != null }.map { it.startedAt },
+                java.time.LocalDate.now(),
+            ),
         )
     }.combine(displayName) { state, name -> state.copy(displayName = name) }
+        .combine(weeklyGoal) { state, goal -> state.copy(weeklyGoal = goal) }
 
     val state: StateFlow<HomeUiState> = combine(
         baseState,

@@ -324,6 +324,14 @@ class ProfileViewModel(
         viewModelScope.launch { settingsRepository.setSex(sex) }
     }
 
+    /** Meta semanal de sessões concluídas (2–5). */
+    val weeklyGoal: StateFlow<Int> = settingsRepository.weeklyGoalSessions
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 3)
+
+    fun setWeeklyGoal(goal: Int) {
+        viewModelScope.launch { settingsRepository.setWeeklyGoalSessions(goal) }
+    }
+
     fun setBlockScreenCapture(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setBlockScreenCapture(enabled) }
     }

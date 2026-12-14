@@ -35,6 +35,7 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     private val displayNameKey = stringPreferencesKey("profile_display_name")
     private val profileAgeKey = intPreferencesKey("profile_age")
     private val profileSexKey = stringPreferencesKey("profile_sex")
+    private val weeklyGoalKey = intPreferencesKey("weekly_goal_sessions")
     private val onboardingCompletedVersionKey = intPreferencesKey("onboarding_completed_version")
     private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
 
@@ -80,6 +81,10 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     /** Sexo escolhido; `UNSPECIFIED` quando não informado. */
     val sex: Flow<Sex> = context.appSettingsDataStore.data
         .map { prefs -> Sex.fromStorage(prefs[profileSexKey]) }
+
+    /** Meta semanal de sessões concluídas (padrão 3, opções 2–5). */
+    val weeklyGoalSessions: Flow<Int> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[weeklyGoalKey] ?: DEFAULT_WEEKLY_GOAL }
 
     /** Última versão (versionCode) que concluiu a configuração inicial. */
     val onboardingCompletedVersion: Flow<Int> = context.appSettingsDataStore.data
@@ -162,6 +167,11 @@ class SettingsRepository(private val context: Context) : UpdateStore {
         context.appSettingsDataStore.edit { prefs -> prefs[blockOnLaunchKey] = enabled }
     }
 
+    suspend fun setWeeklyGoalSessions(goal: Int) {
+        require(goal in WEEKLY_GOAL_OPTIONS) { "Meta semanal inválida" }
+        context.appSettingsDataStore.edit { prefs -> prefs[weeklyGoalKey] = goal }
+    }
+
     suspend fun setDisplayName(name: String) {
         context.appSettingsDataStore.edit { prefs -> prefs[displayNameKey] = name }
     }
@@ -230,5 +240,7 @@ class SettingsRepository(private val context: Context) : UpdateStore {
         const val DEFAULT_BLOCK_SCREEN_CAPTURE = false
         const val DEFAULT_BLOCK_ON_LAUNCH = false
         const val DEFAULT_UPDATE_CHECKS_ENABLED = true
+        const val DEFAULT_WEEKLY_GOAL = 3
+        val WEEKLY_GOAL_OPTIONS = listOf(2, 3, 4, 5)
     }
 }
