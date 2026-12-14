@@ -203,6 +203,16 @@ interface WorkoutSessionDao {
     )
     fun observeBestWeightForExercise(exerciseId: Long): Flow<Double?>
 
+    /** Melhor carga em sessões concluídas antes de [excludeSessionId]. */
+    @Query(
+        "SELECT MAX(s.weightKg) FROM workout_sets s " +
+            "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
+            "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL " +
+            "AND ws.id != :excludeSessionId"
+    )
+    suspend fun getBestWeightForExerciseExcluding(exerciseId: Long, excludeSessionId: Long): Double?
+
     @Insert
     suspend fun insertSession(session: WorkoutSessionEntity): Long
 

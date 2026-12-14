@@ -484,6 +484,9 @@ class WorkoutRepository(
     fun observeRankingPoints(): Flow<Long> =
         sessionDao.observeRankingPoints().map { (it ?: 0.0).roundToLong() }
 
+    /** Meta semanal de sessões concluídas (padrão 3, configurável). */
+    suspend fun weeklyGoalSessions(): Int = 3
+
     /** Returns one session by id, or null when it does not exist. */
     suspend fun getSessionById(id: Long): WorkoutSession? =
         sessionDao.getSessionById(id)?.toDomain()
@@ -534,6 +537,10 @@ class WorkoutRepository(
         sessionDao.observeExerciseProgress(exerciseId).map { rows ->
             rows.map { ExerciseProgressPoint(it.startedAt, it.bestWeightKg) }
         }
+
+    /** Heaviest set in finished sessions before [excludeSessionId] (recordes do resumo). */
+    suspend fun getBestWeightForExercise(exerciseId: Long, excludeSessionId: Long): Double? =
+        sessionDao.getBestWeightForExerciseExcluding(exerciseId, excludeSessionId)
 
     /** Heaviest set ever logged for [exerciseId] (null when never trained). */
     fun observeBestWeightForExercise(exerciseId: Long): Flow<Double?> =

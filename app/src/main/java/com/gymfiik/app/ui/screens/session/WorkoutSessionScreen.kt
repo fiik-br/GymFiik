@@ -29,6 +29,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -64,7 +71,9 @@ import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.ui.components.describeWorkoutSet
 import com.gymfiik.app.ui.components.formatDateTime
+import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.components.formatElapsedDuration
+import com.gymfiik.app.ui.components.rememberReduceMotion
 import com.gymfiik.app.ui.screens.templates.ExercisePickerDialog
 
 /**
@@ -232,6 +241,13 @@ fun WorkoutSessionScreen(
             dismissButton = {
                 TextButton(onClick = { pendingSetDeletion = null }) { Text("Cancelar") }
             },
+        )
+    }
+
+    state.finishedSummary?.let { summary ->
+        WorkoutCelebrationDialog(
+            summary = summary,
+            onConfirm = viewModel::consumeFinishedSummary,
         )
     }
 
@@ -744,3 +760,97 @@ private fun rememberElapsedMillis(startedAt: Long): Long {
     }
     return elapsed
 }
+
+@Composable
+private fun WorkoutCelebrationDialog(
+    summary: com.gymfiik.app.domain.model.WorkoutSummary,
+    onConfirm: () -> Unit,
+) {
+    val accent = LocalAccentColor.current
+    val reduceMotion = rememberReduceMotion()
+    AlertDialog(
+        onDismissRequest = onConfirm,
+        title = { Text(if (summary.leveledUp) "Parabéns!" else "Treino concluído") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .align(Alignment.CenterHorizontally)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(accent, accent.copy(alpha = 0.55f)),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "+${summary.xpEarned}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+                Text(
+                    text = "XP ganho neste treino",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+                summary.levelUpMessage?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = accent,
+                    )
+                }
+                Text(
+                    text = "Tempo: ${formatElapsedDuration(summary.durationMillis)} · " +
+                        "${summary.setCount} séries · ${formatVolumeKg(summary.volumeKg)} de volume",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (summary.personalRecordExercises.isNotEmpty()) {
+                    Text(
+                        text = "Recorde pessoal: " + summary.personalRecordExercises.joinToString(", "),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = accent,
+                    )
+                }
+                if (summary.helpedWeeklyGoal) {
+                    Text(
+                        text = "Este treino contou para a sua meta semanal. Continue assim!",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                summary.pointsToNextLevel?.let { remaining ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Faltam $remaining pts para ${summary.newRank.label}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        val fraction = com.gymfiik.app.domain.model.rankingProgress(
+                            summary.totalPointsAfter,
+                        ).fraction
+                        LinearProgressIndicator(
+                            progress = { fraction },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = accent,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text("Ver meu histórico") }
+        },
+    )
+}
+
+
+private fun formatVolumeKg(valueKg: Double): String =
+    if (valueKg >= 1000) "${formatDecimalValue(valueKg / 1000)} t"
+    else "${formatDecimalValue(valueKg)} kg"

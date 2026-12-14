@@ -19,6 +19,7 @@ import com.gymfiik.app.repository.WorkoutRepository
 import com.gymfiik.app.ui.components.formatDecimalValue
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -191,6 +192,8 @@ data class WorkoutSessionUiState(
     val restTargets: Map<Long, Int> = emptyMap(),
     /** The user added/removed exercises mid-workout vs. the original ficha. */
     val exercisesChangedFromTemplate: Boolean = false,
+    /** Resumo comemorativo apresentado logo após finalizar (null = nada a mostrar). */
+    val finishedSummary: com.gymfiik.app.domain.model.WorkoutSummary? = null,
 )
 
 /**
@@ -556,12 +559,43 @@ class WorkoutSessionViewModel(
         _state.update { it.copy(finishing = true, restRemainingSeconds = null, restTotalSeconds = 0) }
         viewModelScope.launch {
             try {
+                // Antes de gravar o fim: captura o total de XP anterior e os
+                // recordes — depois de concluir, o próprio treino já contaria.
+                val before = runCatching { workoutRepository.observeRankingPoints().first() }
+                    .getOrDefault(0L)
+                val previousBests = ongoing.exercises.associate { line ->
+                    val best = runCatching {
+                        workoutRepository.getBestWeightForExercise(line.exercise.id, ongoing.sessionId)
+                    }.getOrNull() ?: 0.0
+                    line.exercise.id to best
+                }
+                val weekCount = runCatching {
+                    val sessions = workoutRepository.observeSessions().first()
+                    com.gymfiik.app.domain.model.countSessionsThisWeek(
+                        sessions.filter { it.finishedAt != null }.map { it.startedAt },
+                        java.time.LocalDate.now(),
+                    )
+                }.getOrDefault(0)
+                val weeklyGoal = runCatching {
+                    workoutRepository.weeklyGoalSessions()
+                }.getOrDefault(3)
+
                 workoutRepository.finishSession(
                     ongoing.sessionId,
                     notes?.trim()?.ifBlank { null },
                     applySessionToTemplate = applySessionToTemplate && ongoing.templateId != null,
                 )
-                _state.update { it.copy(finishing = false, finished = true) }
+                val summary = com.gymfiik.app.domain.model.buildWorkoutSummary(
+                    startedAt = ongoing.startedAt,
+                    finishedAt = System.currentTimeMillis(),
+                    exercises = ongoing.exercises.map { it.exercise.name to it.sets },
+                    previousTotalPoints = before,
+                    previousBestByExercise = previousBests,
+                    exerciseIds = ongoing.exercises.associate { it.exercise.name to it.exercise.id },
+                    weeklySessionsBefore = weekCount,
+                    weeklyGoal = weeklyGoal,
+                )
+                _state.update { it.copy(finishing = false, finishedSummary = summary) }
             } catch (e: IllegalArgumentException) {
                 _state.update { it.copy(finishing = false) }
                 _message.value = e.message ?: "Sessão não encontrada"
@@ -570,6 +604,11 @@ class WorkoutSessionViewModel(
                 _message.value = "Erro ao finalizar o treino"
             }
         }
+    }
+
+    /** Dismisses the celebration card and leaves to the history. */
+    fun consumeFinishedSummary() {
+        _state.update { it.copy(finishedSummary = null, finished = true) }
     }
 
     /** Called once when the rest countdown reaches zero (snackbar + haptic). */
