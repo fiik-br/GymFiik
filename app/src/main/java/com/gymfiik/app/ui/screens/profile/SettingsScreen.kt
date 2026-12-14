@@ -53,7 +53,11 @@ import com.gymfiik.app.ui.update.UpdateViewModel
 import com.gymfiik.app.ui.screens.tabs.AccentPickerSheet
 import com.gymfiik.app.ui.screens.tabs.ProfileViewModel
 import com.gymfiik.app.ui.screens.tabs.ThemeModeSheet
+import com.gymfiik.app.domain.model.PROFILE_FRAMES
+import com.gymfiik.app.domain.model.PROFILE_TITLES
 import com.gymfiik.app.domain.model.Sex
+import com.gymfiik.app.domain.model.canShowTitle
+import com.gymfiik.app.domain.model.isFrameUnlocked
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.ThemeMode
@@ -79,6 +83,9 @@ fun SettingsScreen(
     val age by viewModel.age.collectAsState(initialValue = null)
     val sex by viewModel.sex.collectAsState(initialValue = Sex.UNSPECIFIED)
     val weeklyGoal by viewModel.weeklyGoal.collectAsState(initialValue = 3)
+    val profileFrameTier by viewModel.profileFrameTier.collectAsState(initialValue = null)
+    val profileTitle by viewModel.profileTitle.collectAsState(initialValue = null)
+    val rankingLevelIndex = (viewModel.state.value.ranking.current.index)
     val updateChecksEnabled by updateViewModel.checksEnabled.collectAsState(initialValue = true)
     val updateChecksPerDay by updateViewModel.checksPerDay.collectAsState(initialValue = 4)
     val availableUpdate by updateViewModel.availableUpdate.collectAsState(initialValue = null)
@@ -432,6 +439,7 @@ fun SettingsScreen(
     if (showAccentPicker) {
         AccentPickerSheet(
             currentArgb = accentArgb,
+            rankingLevelIndex = rankingLevelIndex,
             onPick = { argb ->
                 viewModel.setAccent(argb)
                 showAccentPicker = false
@@ -452,11 +460,16 @@ fun SettingsScreen(
             initialName = displayName,
             initialAge = age,
             initialSex = sex,
+            initialFrameTier = profileFrameTier,
+            initialTitle = profileTitle,
+            levelIndex = rankingLevelIndex,
             onDismiss = { showProfileDialog = false },
-            onSave = { name, ageValue, sexValue ->
+            onSave = { name, ageValue, sexValue, frameTier, titleId ->
                 viewModel.setDisplayName(name)
                 viewModel.setAge(ageValue)
                 viewModel.setSex(sexValue)
+                viewModel.setProfileFrameTier(frameTier)
+                viewModel.setProfileTitle(titleId)
                 showProfileDialog = false
             },
         )
@@ -479,12 +492,17 @@ private fun ProfileInfoDialog(
     initialName: String,
     initialAge: Int?,
     initialSex: Sex,
+    initialFrameTier: Int?,
+    initialTitle: String?,
+    levelIndex: Int,
     onDismiss: () -> Unit,
-    onSave: (String, Int?, Sex) -> Unit,
+    onSave: (String, Int?, Sex, Int?, String?) -> Unit,
 ) {
     var name by remember { mutableStateOf(initialName) }
     var ageText by remember { mutableStateOf(initialAge?.toString() ?: "") }
     var sex by remember { mutableStateOf(initialSex) }
+    var frameTier by remember { mutableStateOf(initialFrameTier) }
+    var titleId by remember { mutableStateOf(initialTitle) }
 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
@@ -502,9 +520,41 @@ private fun ProfileInfoDialog(
                         androidx.compose.material3.FilterChip(selected = selected, onClick = { sex = option }, label = { Text(option.label) })
                     }
                 }
+                Text("Moldura do perfil", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.material3.FilterChip(
+                        selected = frameTier == null,
+                        onClick = { frameTier = null },
+                        label = { Text("Sem moldura") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    PROFILE_FRAMES.forEach { frame ->
+                        val unlocked = isFrameUnlocked(frame, levelIndex)
+                        androidx.compose.material3.FilterChip(
+                            selected = frameTier == frame.tierIndex,
+                            onClick = { if (unlocked) frameTier = frame.tierIndex },
+                            enabled = unlocked,
+                            label = { Text(if (unlocked) frame.name.removePrefix("Moldura ") else "🔒 ${frame.name.removePrefix("Moldura ")}") },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Text("Título do perfil", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PROFILE_TITLES.forEach { title ->
+                        val unlocked = canShowTitle(title, levelIndex)
+                        androidx.compose.material3.FilterChip(
+                            selected = titleId == title.id,
+                            onClick = { if (unlocked) titleId = if (titleId == title.id) null else title.id },
+                            enabled = unlocked,
+                            label = { Text(if (unlocked) title.label else "🔒 ${title.label}") },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(name.trim(), ageText.trim().toIntOrNull(), sex) }) { Text("Salvar") } },
+        confirmButton = { TextButton(onClick = { onSave(name.trim(), ageText.trim().toIntOrNull(), sex, frameTier, titleId) }) { Text("Salvar") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }

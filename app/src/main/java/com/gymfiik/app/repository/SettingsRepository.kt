@@ -35,6 +35,9 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     private val displayNameKey = stringPreferencesKey("profile_display_name")
     private val profileAgeKey = intPreferencesKey("profile_age")
     private val profileSexKey = stringPreferencesKey("profile_sex")
+    private val profileFrameTierKey = intPreferencesKey("profile_frame_tier")
+    private val profileTitleKey = stringPreferencesKey("profile_title")
+    private val featuredMedalLevelKey = intPreferencesKey("featured_medal_level")
     private val weeklyGoalKey = intPreferencesKey("weekly_goal_sessions")
     private val onboardingCompletedVersionKey = intPreferencesKey("onboarding_completed_version")
     private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
@@ -77,6 +80,18 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     /** Idade em anos; null = não informada. */
     val age: Flow<Int?> = context.appSettingsDataStore.data
         .map { prefs -> prefs[profileAgeKey] }
+
+    /** Moldura de perfil escolhida (índice da faixa); null = sem moldura. */
+    val profileFrameTier: Flow<Int?> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[profileFrameTierKey] }
+
+    /** Título de perfil escolhido; null = nenhum. */
+    val profileTitle: Flow<String?> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[profileTitleKey] }
+
+    /** Medalha fixada no topo da vitrine (índice do nível); null = automática. */
+    val featuredMedalLevel: Flow<Int?> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[featuredMedalLevelKey] }
 
     /** Sexo escolhido; `UNSPECIFIED` quando não informado. */
     val sex: Flow<Sex> = context.appSettingsDataStore.data
@@ -179,6 +194,27 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     suspend fun setAge(age: Int?) {
         context.appSettingsDataStore.edit { prefs ->
             if (age == null || age <= 0) prefs.remove(profileAgeKey) else prefs[profileAgeKey] = age
+        }
+    }
+
+    suspend fun setProfileFrameTier(tierIndex: Int?) {
+        context.appSettingsDataStore.edit { prefs ->
+            if (tierIndex == null) prefs.remove(profileFrameTierKey)
+            else prefs[profileFrameTierKey] = tierIndex
+        }
+    }
+
+    suspend fun setProfileTitle(titleId: String?) {
+        context.appSettingsDataStore.edit { prefs ->
+            if (titleId.isNullOrBlank()) prefs.remove(profileTitleKey)
+            else prefs[profileTitleKey] = titleId
+        }
+    }
+
+    suspend fun setFeaturedMedalLevel(levelIndex: Int?) {
+        context.appSettingsDataStore.edit { prefs ->
+            if (levelIndex == null) prefs.remove(featuredMedalLevelKey)
+            else prefs[featuredMedalLevelKey] = levelIndex
         }
     }
 

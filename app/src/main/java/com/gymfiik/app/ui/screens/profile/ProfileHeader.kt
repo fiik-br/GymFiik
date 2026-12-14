@@ -39,7 +39,13 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.domain.model.Sex
+import com.gymfiik.app.domain.model.frameByTierIndex
+import com.gymfiik.app.domain.model.titleById
+import com.gymfiik.app.ui.screens.tabs.ProfileViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.media.ProfileImageKind
@@ -51,8 +57,13 @@ fun ProfileHeader(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileMediaViewModel = viewModel(factory = ProfileMediaViewModel.Factory),
+    profileViewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
     val state by viewModel.state.collectAsState()
+    val displayName by profileViewModel.displayName.collectAsState()
+    val selectedFrameTier by profileViewModel.profileFrameTier.collectAsState()
+    val selectedTitleId by profileViewModel.profileTitle.collectAsState()
+    val profileState by profileViewModel.state.collectAsState()
     var imageActions by remember { mutableStateOf<ProfileImageKind?>(null) }
 
     val photoPicker = rememberLauncherForActivityResult(
@@ -133,7 +144,15 @@ fun ProfileHeader(
                     .align(Alignment.BottomStart)
                     .padding(start = 20.dp)
                     .size(76.dp)
-                    .border(3.dp, MaterialTheme.colorScheme.background, CircleShape)
+                    .border(
+                        width = 3.dp,
+                        color = selectedFrameTier?.let { tier ->
+                            frameByTierIndex(tier)
+                                ?.takeIf { profileState.ranking.current.index >= it.requiredLevelIndex }
+                                ?.color
+                        } ?: MaterialTheme.colorScheme.background,
+                        shape = CircleShape,
+                    )
                     .clickable(enabled = !state.busy) {
                         imageActions = ProfileImageKind.PHOTO
                     }
@@ -162,6 +181,23 @@ fun ProfileHeader(
                         .semantics { contentDescription = "Atualizando imagem" },
                 )
             }
+        }
+
+        val shownTitle = titleById(selectedTitleId)
+        if (shownTitle != null && profileState.ranking.current.index >= shownTitle.requiredLevelIndex) {
+            Text(
+                text = shownTitle.label,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 10.dp, start = 20.dp),
+            )
+        } else if (displayName.isNotBlank()) {
+            Text(
+                text = displayName,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 10.dp, start = 20.dp),
+            )
         }
 
         state.error?.let { error ->

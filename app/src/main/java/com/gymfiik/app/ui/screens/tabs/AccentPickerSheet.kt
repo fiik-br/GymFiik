@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.domain.model.SPECIAL_ACCENTS
 import com.gymfiik.app.ui.theme.AccentOptions
 
 /**
@@ -30,6 +31,7 @@ import com.gymfiik.app.ui.theme.AccentOptions
 @Composable
 fun AccentPickerSheet(
     currentArgb: Int,
+    rankingLevelIndex: Int = 24,
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -52,6 +54,61 @@ fun AccentPickerSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
+            Text(
+                "Especiais do passe",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+            )
+            SPECIAL_ACCENTS.forEachIndexed { index, special ->
+                if (index > 0) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                }
+                val unlocked = rankingLevelIndex >= special.requiredLevelIndex
+                val selected = special.argb == currentArgb
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = unlocked) { onPick(special.argb) }
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .background(
+                                androidx.compose.ui.graphics.Color(special.argb),
+                                CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (selected) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .background(MaterialTheme.colorScheme.surface, CircleShape),
+                            )
+                        }
+                    }
+                    Text(
+                        text = special.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                        color = if (selected) androidx.compose.ui.graphics.Color(special.argb)
+                        else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = if (unlocked) {
+                            if (selected) "Selecionada" else "Disponível"
+                        } else {
+                            "🔒 Nível ${special.requiredLevelIndex + 1}"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
             AccentOptions.entries.forEachIndexed { index, option ->
                 if (index > 0) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))

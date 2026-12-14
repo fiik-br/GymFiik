@@ -70,7 +70,12 @@ fun ProfileTabScreen(
             RankingCard(progress = state.ranking)
         }
         item(key = "medals") {
-            MedalShowcase(progress = state.ranking)
+            val featured by viewModel.featuredMedalLevel.collectAsState()
+            MedalShowcase(
+                progress = state.ranking,
+                featuredLevelIndex = featured,
+                onToggleFeatured = viewModel::setFeaturedMedalLevel,
+            )
         }
         item(key = "chart") {
             GymFiikPanel(modifier = Modifier.clickable { showChartDetails = true }) {

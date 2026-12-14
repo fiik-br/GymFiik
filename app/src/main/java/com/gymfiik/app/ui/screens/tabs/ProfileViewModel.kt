@@ -324,6 +324,30 @@ class ProfileViewModel(
         viewModelScope.launch { settingsRepository.setSex(sex) }
     }
 
+    /** Índice da faixa da moldura de perfil escolhida; null = sem moldura. */
+    val profileFrameTier: StateFlow<Int?> = settingsRepository.profileFrameTier
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Título de perfil escolhido; null = nenhum. */
+    val profileTitle: StateFlow<String?> = settingsRepository.profileTitle
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Medalha fixada no topo da vitrine; null = automática (nível atual). */
+    val featuredMedalLevel: StateFlow<Int?> = settingsRepository.featuredMedalLevel
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setProfileFrameTier(tierIndex: Int?) {
+        viewModelScope.launch { settingsRepository.setProfileFrameTier(tierIndex) }
+    }
+
+    fun setProfileTitle(titleId: String?) {
+        viewModelScope.launch { settingsRepository.setProfileTitle(titleId) }
+    }
+
+    fun setFeaturedMedalLevel(levelIndex: Int?) {
+        viewModelScope.launch { settingsRepository.setFeaturedMedalLevel(levelIndex) }
+    }
+
     /** Meta semanal de sessões concluídas (2–5). */
     val weeklyGoal: StateFlow<Int> = settingsRepository.weeklyGoalSessions
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 3)

@@ -302,12 +302,15 @@ private fun formatRankingPoints(points: Long): String =
 fun MedalShowcase(
     progress: RankingProgress,
     modifier: Modifier = Modifier,
+    featuredLevelIndex: Int? = null,
+    onToggleFeatured: (Int?) -> Unit = {},
 ) {
     val accent = LocalAccentColor.current
     val rewards = rankingRewards()
     val earned = rewards.count { progress.totalPoints >= it.level.threshold }
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
-    val currentReward = rewards[progress.current.index]
+    val currentReward = rewards.getOrNull(featuredLevelIndex ?: progress.current.index)
+        ?: rewards[progress.current.index]
 
     GymFiikPanel(modifier = modifier) {
         Column(
@@ -453,7 +456,23 @@ fun MedalShowcase(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { selectedIndex = null }) { Text("Fechar") }
+                Row {
+                    TextButton(
+                        onClick = {
+                            onToggleFeatured(
+                                if (reward.level.index == featuredLevelIndex) null
+                                else if (unlocked) reward.level.index else null,
+                            )
+                            selectedIndex = null
+                        },
+                    ) {
+                        Text(
+                            if (reward.level.index == featuredLevelIndex) "Desafixar"
+                            else if (unlocked) "Fixar no topo" else "Fixar",
+                        )
+                    }
+                    TextButton(onClick = { selectedIndex = null }) { Text("Fechar") }
+                }
             },
         )
     }
