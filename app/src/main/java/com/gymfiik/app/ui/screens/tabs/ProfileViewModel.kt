@@ -442,8 +442,10 @@ class ProfileViewModel(
             workoutRepository.observeSessionVolume(),
             dailyRepository?.observeCompletions()
                 ?: kotlinx.coroutines.flow.flowOf(emptyList()),
+            dailyRepository?.observeAllWater()
+                ?: kotlinx.coroutines.flow.flowOf(emptyList()),
             state,
-        ) { sessions, volume, completions, profileState ->
+        ) { sessions, volume, completions, waterLogs, profileState ->
             val bySession = volume.groupBy { it.sessionId }
             val triples = sessions.map { session ->
                 Triple(
@@ -459,16 +461,20 @@ class ProfileViewModel(
                     },
                 )
             }
+            val counts = sessions.filter { it.finishedAt != null }
+                .groupingBy { it.templateName ?: it.templateId?.toString() ?: "Treino livre" }
+                .eachCount()
+            val topTemplate = counts.maxByOrNull { it.value }?.key
             com.gymfiik.app.domain.model.buildMonthlyRecap(
                 month = java.time.YearMonth.now(),
                 sessions = triples,
-                waterByDate = emptyMap(),
+                waterByDate = waterLogs.associate { it.date to it.ml },
                 waterGoalMl = 2_000,
                 tasksCompletedInMonth = completions.count {
                     java.time.YearMonth.from(it.date) == java.time.YearMonth.now()
                 },
                 currentPoints = profileState.ranking.totalPoints,
-            )
+            ).copy(topTemplateName = topTemplate)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     companion object {

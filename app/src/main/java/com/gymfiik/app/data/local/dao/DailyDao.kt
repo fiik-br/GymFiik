@@ -73,6 +73,9 @@ interface DailyDao {
     @Query("SELECT * FROM water_logs ORDER BY id")
     suspend fun getAllWater(): List<WaterLogEntity>
 
+    @Query("SELECT * FROM water_logs ORDER BY date")
+    fun observeAllWater(): Flow<List<WaterLogEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWater(log: WaterLogEntity)
 

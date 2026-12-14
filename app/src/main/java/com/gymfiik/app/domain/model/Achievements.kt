@@ -79,6 +79,16 @@ data class MonthlyRecap(
     val tasksCompleted: Int,
     val currentRankLabel: String,
     val previousMonthSessions: Int,
+    /** Nome da ficha/linha mais treinada no mês (null = sem treinos). */
+    val topTemplateName: String? = null,
+    /** Treinos por semana do mês (até 5 barras, semana 01..05). */
+    val weeklySessions: List<Int> = emptyList(),
+    /** Média diária de água no mês (ml). */
+    val averageWaterMl: Int = 0,
+    /** Maior duração de sessão no mês (ms). */
+    val longestSessionMillis: Long = 0L,
+    /** Melhor carga registrada no mês, por exercício (nome → kg). */
+    val bestLiftByExercise: Map<String, Double> = emptyMap(),
 )
 
 /** Monta a retrospectiva de [month] a partir dos dados já gravados. */
@@ -104,8 +114,27 @@ internal fun buildMonthlyRecap(
         finishedAt != null && YearMonth.from(dateOf(startedAt)) == prevMonth
     }
     val waterDays = waterByDate.entries.count { (date, ml) -> inMonth(date) && ml >= waterGoalMl }
+    val monthWater = waterByDate.entries.filter { inMonth(it.key) }
+    val averageWater = if (monthWater.isEmpty()) 0 else monthWater.sumOf { it.value } / monthWater.size
     val allSets = monthSessions.flatMap { it.third }
     val volume = allSets.sumOf { it.weightKg * it.reps * (1.0 + minOf(it.reps, 20) / 100.0) }
+    val longest = monthSessions.maxOfOrNull { (startedAt, finishedAt, _) ->
+        if (finishedAt == null) 0L else (finishedAt - startedAt).coerceAtLeast(0L)
+    } ?: 0L
+    // Treinos por semana do mês (semana 1 = dias 1–7, ..., última parcial).
+    val weeks = (0 until 5).map { weekIndex ->
+        val from = month.atDay(1).plusDays((weekIndex * 7).toLong())
+        val to = from.plusDays(7)
+        monthSessions.count { (startedAt, _, _) ->
+            val date = dateOf(startedAt)
+            !date.isBefore(from) && date.isBefore(to)
+        }
+    }.dropWhile { it == 0 }
+    val bestLifts = allSets.groupBy { it.sessionExerciseId }
+        .mapValues { (_, sets) -> sets.maxOfOrNull { it.weightKg } ?: 0.0 }
+        .filterValues { it > 0.0 }
+        .entries.sortedByDescending { it.value }.take(3)
+        .associate { it.key.toString() to it.value }
 
     return MonthlyRecap(
         month = month,
@@ -117,5 +146,9 @@ internal fun buildMonthlyRecap(
         tasksCompleted = tasksCompletedInMonth,
         currentRankLabel = rankForPoints(currentPoints).label,
         previousMonthSessions = prevCount,
+        weeklySessions = weeks,
+        averageWaterMl = averageWater,
+        longestSessionMillis = longest,
+        bestLiftByExercise = bestLifts,
     )
 }

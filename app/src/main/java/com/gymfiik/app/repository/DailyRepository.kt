@@ -54,6 +54,10 @@ class DailyRepository(
     fun observeWater(date: LocalDate): Flow<WaterLog?> =
         dailyDao.observeWater(date).map { it?.toDomain() }
 
+    /** Todos os dias com água registrada (para a retrospectiva mensal). */
+    fun observeAllWater(): Flow<List<WaterLog>> =
+        dailyDao.observeAllWater().map { list -> list.map { it.toDomain() } }
+
     /**
      * Cria uma tarefa. [weekdayMask] 0 = todos os dias; [xp] precisa
      * estar entre as opções oferecidas na tela.

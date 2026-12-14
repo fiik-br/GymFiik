@@ -22,6 +22,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
@@ -44,6 +48,7 @@ import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.screens.profile.ProfileHeader
+import com.gymfiik.app.ui.screens.profile.ProfileMediaViewModel
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -342,8 +347,31 @@ private fun AchievementsSection(state: ProfileUiState) {
 @Composable
 private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel) {
     val recap by viewModel.monthlyRecap.collectAsState()
+    val displayName by viewModel.displayName.collectAsState()
+    val selectedTitleId by viewModel.profileTitle.collectAsState()
+    val selectedFrameTier by viewModel.profileFrameTier.collectAsState()
+    val mediaState by androidx.lifecycle.viewmodel.compose.viewModel<ProfileMediaViewModel>(
+        factory = ProfileMediaViewModel.Factory,
+    ).state.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val accent = LocalAccentColor.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var exportError by remember { mutableStateOf<String?>(null) }
+    val saveLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("image/png"),
+    ) { uri ->
+        val pending = pendingRecapBitmap
+        if (uri != null && pending != null) {
+            kotlin.runCatching {
+                context.contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                    pending.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                }
+            }.onFailure {
+                exportError = "Não foi possível salvar a imagem."
+            }
+        }
+    }
+
     GymFiikPanel {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -381,23 +409,98 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                         color = accent,
                     )
                 }
-                TextButton(
-                    onClick = {
-                        val text = buildString {
-                            appendLine("GymFiik — ${r.month}")
-                            appendLine("${r.sessions} treinos · ${r.activeDays} dias ativos")
-                            appendLine("Volume: ${formatVolume(r.totalVolumeKg)} · ${r.totalSets} séries")
-                            appendLine("${r.tasksCompleted} tarefas concluídas")
-                            appendLine("Nível atual: ${r.currentRankLabel}")
-                        }
-                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(android.content.Intent.EXTRA_TEXT, text)
-                        }
-                        context.startActivity(android.content.Intent.createChooser(send, "Compartilhar retrospectiva"))
-                    },
-                ) { Text("Compartilhar resumo") }
+                exportError?.let { error ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            error,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { exportError = null }) { Text("OK") }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            scope.launch(Dispatchers.IO) {
+                                runCatching {
+                                    val identity = RecapIdentity(
+                                        displayName = displayName,
+                                        titleLabel = com.gymfiik.app.domain.model.titleById(selectedTitleId)
+                                            ?.takeIf { state.ranking.current.index >= it.requiredLevelIndex }
+                                            ?.label,
+                                        accentArgb = accent.toArgb(),
+                                        frameColorArgb = selectedFrameTier
+                                            ?.let { com.gymfiik.app.domain.model.frameByTierIndex(it) }
+                                            ?.takeIf { state.ranking.current.index >= it.requiredLevelIndex }
+                                            ?.color?.let { colorToArgb(it) },
+                                        photoPath = mediaState.selectedPhotoPath,
+                                        sexLabel = "Perfil",
+                                    )
+                                    val bitmap = RecapImageFactory.render(r, state.ranking, identity, accent)
+                                    pendingRecapBitmap = bitmap
+                                    val file = RecapImageFactory.writePng(context, bitmap, r.month)
+                                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        file,
+                                    )
+                                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                        type = "image/png"
+                                        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(
+                                        android.content.Intent.createChooser(send, "Compartilhar retrospectiva"),
+                                    )
+                                }.onFailure {
+                                    withContext(Dispatchers.Main) {
+                                        exportError = "Não foi possível gerar a imagem."
+                                    }
+                                }
+                            }
+                        },
+                    ) { Text("Compartilhar PNG") }
+                    TextButton(
+                        onClick = {
+                            scope.launch(Dispatchers.IO) {
+                                runCatching {
+                                    val identity = RecapIdentity(
+                                        displayName = displayName,
+                                        titleLabel = com.gymfiik.app.domain.model.titleById(selectedTitleId)
+                                            ?.takeIf { state.ranking.current.index >= it.requiredLevelIndex }
+                                            ?.label,
+                                        accentArgb = accent.toArgb(),
+                                        frameColorArgb = selectedFrameTier
+                                            ?.let { com.gymfiik.app.domain.model.frameByTierIndex(it) }
+                                            ?.takeIf { state.ranking.current.index >= it.requiredLevelIndex }
+                                            ?.color?.let { colorToArgb(it) },
+                                        photoPath = mediaState.selectedPhotoPath,
+                                        sexLabel = "Perfil",
+                                    )
+                                    pendingRecapBitmap = RecapImageFactory.render(r, state.ranking, identity, accent)
+                                }.onFailure {
+                                    withContext(Dispatchers.Main) {
+                                        exportError = "Não foi possível gerar a imagem."
+                                    }
+                                }
+                            }
+                            saveLauncher.launch(RecapImageFactory.fileName(r.month))
+                        },
+                    ) { Text("Baixar PNG") }
+                }
             }
         }
     }
+}
+
+private var pendingRecapBitmap: android.graphics.Bitmap? = null
+
+private fun colorToArgb(color: androidx.compose.ui.graphics.Color): Int {
+    val a = (color.alpha * 255 + 0.5f).toInt().coerceIn(0, 255)
+    val r = (color.red * 255 + 0.5f).toInt().coerceIn(0, 255)
+    val g = (color.green * 255 + 0.5f).toInt().coerceIn(0, 255)
+    val b = (color.blue * 255 + 0.5f).toInt().coerceIn(0, 255)
+    return (a shl 24) or (r shl 16) or (g shl 8) or b
 }
