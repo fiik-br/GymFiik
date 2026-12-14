@@ -14,6 +14,7 @@ import java.io.FileOutputStream
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.pow
 
 /** Dados pessoais que entram no cartão (nome, foto, moldura, título, cor). */
 data class RecapIdentity(
@@ -34,7 +35,7 @@ data class RecapIdentity(
 object RecapImageFactory {
 
     const val WIDTH = 1080
-    const val HEIGHT = 1350
+    const val HEIGHT = 1500
 
     fun fileName(month: YearMonth): String = "gymfiik-retrospectiva-$month.png"
 
@@ -46,7 +47,9 @@ object RecapImageFactory {
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
-        val accentArgb = accent.toArgb()
+        // Um acento escuro (ex.: grafite) some no fundo: clareia para
+        // um tom legível mantendo a identidade da cor escolhida.
+        val accentArgb = ensureReadableAccent(accent.toArgb())
         val bg = Color(0xFF14151D).toArgb()
         val surface = Color(0xFF1E1F27).toArgb()
         val onSurface = Color(0xFFE2E1ED).toArgb()
@@ -136,15 +139,17 @@ object RecapImageFactory {
         val medalCx = WIDTH - 168f
         val medalCy = cardTop + 128f
         val medalR = 66f
+        val medalColorArgb = ensureReadableAccent(tierColorArgb(progress.current.tier))
         val medalPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = android.graphics.RadialGradient(
                 medalCx - medalR * 0.35f, medalCy - medalR * 0.35f, medalR * 1.4f,
-                intArrayOf(withAlpha(accentArgb, 0xFF), withAlpha(accentArgb, 0x99)),
+                intArrayOf(withAlpha(medalColorArgb, 0xFF), withAlpha(medalColorArgb, 0x99)),
                 null,
                 android.graphics.Shader.TileMode.CLAMP,
             )
         }
         canvas.drawCircle(medalCx, medalCy, medalR, medalPaint)
+        // Anel da faixa + número da divisão em branco forte.
         drawCentered(
             canvas,
             progress.current.division.toString(),
@@ -187,12 +192,12 @@ object RecapImageFactory {
         val barW = slot * 0.55f
         weeks.forEachIndexed { index, count ->
             val left = 96f + index * slot + (slot - barW) / 2f
-            val barH = (72f * count / maxWeek).coerceAtLeast(6f)
+            val barH = (110f * count / maxWeek).coerceAtLeast(6f)
             val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = if (count > 0) accentArgb else withAlpha(accentArgb, 0x44)
             }
             canvas.drawRoundRect(left, cursorY + 84f - barH, left + barW, cursorY + 84f, 10f, 10f, barPaint)
-            drawCentered(canvas, count.toString(), left + barW / 2f, cursorY + 122f, 26f, muted)
+            drawCentered(canvas, count.toString(), left + barW / 2f, cursorY + 84f - barH - 12f, 26f, muted)
         }
         cursorY += 150f
 
@@ -298,4 +303,36 @@ object RecapImageFactory {
         val s = totalSeconds % 60
         return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
     }
+    /** Clareia acentos escuros demais para o fundo do cartão. */
+    private fun ensureReadableAccent(argb: Int): Int {
+        fun luminance(c: Int): Double {
+            fun ch(v: Int): Double {
+                val x = v / 255.0
+                return if (x <= 0.03928) x / 12.92 else ((x + 0.055) / 1.055).pow(2.4)
+            }
+            val r = ch((c shr 16) and 0xFF)
+            val g = ch((c shr 8) and 0xFF)
+            val b = ch(c and 0xFF)
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        if (luminance(argb) >= 0.08) return argb
+        var current = argb
+        repeat(24) {
+            val r = (((current shr 16) and 0xFF) + ((255 - ((current shr 16) and 0xFF)) * 0.08).toInt() + 1).coerceAtMost(255)
+            val g = (((current shr 8) and 0xFF) + ((255 - ((current shr 8) and 0xFF)) * 0.08).toInt() + 1).coerceAtMost(255)
+            val b = ((current and 0xFF) + ((255 - (current and 0xFF)) * 0.08).toInt() + 1).coerceAtMost(255)
+            current = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            if (luminance(current) >= 0.08) return current
+        }
+        return current
+    }
+
+    private fun tierColorArgb(tier: com.gymfiik.app.domain.model.RankTier): Int = when (tier) {
+        com.gymfiik.app.domain.model.RankTier.BRONZE -> 0xFFB08D57.toInt()
+        com.gymfiik.app.domain.model.RankTier.PRATA -> 0xFF9AA3B2.toInt()
+        com.gymfiik.app.domain.model.RankTier.OURO -> 0xFFE3B341.toInt()
+        com.gymfiik.app.domain.model.RankTier.PLATINA -> 0xFF8AD8D0.toInt()
+        com.gymfiik.app.domain.model.RankTier.DIAMANTE -> 0xFF7CC4FF.toInt()
+    }
+
 }

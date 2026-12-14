@@ -54,4 +54,5 @@
 -keep class com.gymfiik.app.repository.WorkoutRepository { *; }
 -keep class com.gymfiik.app.ui.screens.exercises.** { *; }
 -keep class com.gymfiik.app.ui.screens.home.** { *; }
+-keep class com.gymfiik.app.ui.screens.tabs.** { *; }
 -keep class com.gymfiik.app.ui.theme.AccentOptions { *; }
