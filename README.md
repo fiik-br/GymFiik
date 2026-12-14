@@ -94,6 +94,12 @@ Ele foi desenhado para ser **offline-first**:
   de recompensas** com os 25 níveis, medalhas e estado de cada um.
   As medalhas conquistadas também aparecem na **vitrine do Perfil**, com
   molduras, título exibido e medalha favorita desbloqueáveis.
+- **Sequência semanal amigável:** conta semanas batendo a meta (com
+  congelamentos ganhos — uma semana difícil não zera tudo) e um
+  **companheiro evolutivo** que cresce com a sua constância.
+- **Desafios pessoais** de 7, 14 ou 28 dias (treinos, água, tarefas ou
+  volume) com marcos pagos em 25/50/75/100%, e **baú semanal** ao bater
+  a meta da semana.
 - **Sua jornada:** linha do tempo pessoal (primeiro treino, novos níveis,
   retornos) e **retrospectiva do mês** compartilhável, no Perfil.
 - Exportação das métricas em **CSV** (arquivo gerado no aparelho).

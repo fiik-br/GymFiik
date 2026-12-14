@@ -97,6 +97,12 @@ It is designed to be **offline-first**:
   opens the **rewards pass** with all 25 levels, medals and status.
   Earned medals also appear in the **profile medal showcase**, with
   unlockable frames, a shown title and a pinned favorite medal.
+- **Friendly weekly streak:** counts weeks hitting the goal (with
+  earned freezes — a hard week never wipes everything) and an
+  **evolving companion** that grows with your consistency.
+- **Personal challenges** of 7, 14 or 28 days (sessions, water,
+  tasks or volume) with paid milestones at 25/50/75/100%, and a
+  **weekly chest** when you hit the week's goal.
 - **Your journey:** personal timeline (first workout, new levels,
   returns) and a shareable **monthly recap** on the Profile.
 - Export metrics to **CSV** (file generated on the device).
