@@ -2,6 +2,7 @@ package com.gymfiik.app.ui.screens.daily
 
 import com.gymfiik.app.domain.model.DailyTask
 import com.gymfiik.app.domain.model.TaskCompletion
+import com.gymfiik.app.domain.model.WaterLog
 import com.gymfiik.app.domain.model.isScheduledOn
 import com.gymfiik.app.domain.model.withWeekday
 import java.time.DayOfWeek
@@ -46,5 +47,49 @@ class DailyHelpersTest {
         )
 
         assertEquals(setOf(1L), completedTaskIds(completions, today))
+    }
+
+    @Test
+    fun waterBucketsWeekStartsOnMonday() {
+        val today = LocalDate.of(2026, 12, 16) // Wednesday
+        val monday = today.minusDays(2)
+        val history = listOf(
+            WaterLog(date = monday, ml = 1500),
+            WaterLog(date = today, ml = 2500),
+            WaterLog(date = today.minusWeeks(1), ml = 999),
+        )
+
+        val buckets = waterBuckets(history, WaterPeriod.SEMANA, today)
+
+        assertEquals(7, buckets.size)
+        assertEquals(1500, buckets.first().ml)
+        assertEquals(0, buckets[1].ml)
+        assertEquals(2500, buckets[2].ml)
+        assertTrue(buckets[2].isToday)
+        assertEquals(3, waterPeriodDays(WaterPeriod.SEMANA, today))
+    }
+
+    @Test
+    fun waterBucketsMonthAndYearAggregate() {
+        val today = LocalDate.of(2026, 12, 16)
+        val history = listOf(
+            WaterLog(date = LocalDate.of(2026, 12, 1), ml = 2000),
+            WaterLog(date = LocalDate.of(2026, 12, 16), ml = 500),
+            WaterLog(date = LocalDate.of(2026, 1, 10), ml = 1000),
+            WaterLog(date = LocalDate.of(2025, 12, 10), ml = 7777),
+        )
+
+        val month = waterBuckets(history, WaterPeriod.MES, today)
+        assertEquals(31, month.size)
+        assertEquals(2000, month.first().ml)
+        assertEquals(500, month[15].ml)
+
+        val year = waterBuckets(history, WaterPeriod.ANO, today)
+        assertEquals(12, year.size)
+        assertEquals(1000, year[0].ml)
+        assertEquals(2500, year[11].ml)
+
+        assertEquals(1, waterDaysOnGoal(history, WaterPeriod.ANO, today))
+        assertEquals(16, waterPeriodDays(WaterPeriod.MES, today))
     }
 }

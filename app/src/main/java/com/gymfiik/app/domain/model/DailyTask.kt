@@ -11,7 +11,7 @@ val TASK_XP_OPTIONS = listOf(10, 25, 50)
 const val WATER_GOAL_ML = 2_000
 
 /** Atalhos de registro rápido de água (ml). */
-val WATER_PRESETS_ML = listOf(100, 200, 250, 500)
+val WATER_PRESETS_ML = listOf(200, 250, 500)
 
 /**
  * Tarefa diária criada pela pessoa (ex.: "tomar whey", "tomar
