@@ -308,6 +308,12 @@ fun MedalShowcase(
     var selectedIndex by remember { mutableStateOf<Int?>(null) }
     val currentReward = rewards.getOrNull(featuredLevelIndex ?: progress.current.index)
         ?: rewards[progress.current.index]
+    // Vitrine enxuta: por padrão só a faixa de conquistadas; a grade
+    // completa (25 medalhas) fica atrás do "ver todas".
+    var expanded by remember { mutableStateOf(false) }
+    val earnedRewards = rewards.filter { progress.totalPoints >= it.level.threshold }
+    val completedCd = stringResource(R.string.medals_completed)
+    val blockedCd = stringResource(R.string.medals_blocked)
 
     GymFiikPanel(modifier = modifier) {
         Column(
@@ -382,7 +388,44 @@ fun MedalShowcase(
                 }
             }
 
-            rewards.chunked(5).forEach { rowRewards ->
+            Text(
+                text = stringResource(R.string.medals_earned_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(earnedRewards, key = { it.level.index }) { reward ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier
+                            .clickable { selectedIndex = reward.level.index }
+                            .semantics {
+                                contentDescription = "${reward.level.label}, ${reward.medal}. $completedCd"
+                            },
+                    ) {
+                        MedalDisc(
+                            reward = reward,
+                            unlocked = true,
+                            isCurrent = reward.level.index == progress.current.index,
+                            size = 48.dp,
+                        )
+                        Text(
+                            text = reward.level.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(
+                    if (expanded) stringResource(R.string.medals_show_less)
+                    else stringResource(R.string.medals_view_all, rewards.size),
+                )
+            }
+
+            if (expanded) rewards.chunked(5).forEach { rowRewards ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth(),
@@ -399,7 +442,7 @@ fun MedalShowcase(
                                 .semantics {
                                     contentDescription =
                                         "${reward.level.label}, ${reward.medal}. " +
-                                            if (unlocked) "Conquistada." else "Bloqueada."
+                                            if (unlocked) completedCd else blockedCd
                                 },
                         ) {
                             MedalDisc(
@@ -462,8 +505,8 @@ fun MedalShowcase(
                         },
                     ) {
                         Text(
-                            if (reward.level.index == featuredLevelIndex) "Desafixar"
-                            else if (unlocked) "Fixar no topo" else "Fixar",
+                            if (reward.level.index == featuredLevelIndex) stringResource(R.string.medals_unpin)
+                            else if (unlocked) stringResource(R.string.medals_pin_top) else stringResource(R.string.medals_pin),
                         )
                     }
                     TextButton(onClick = { selectedIndex = null }) { Text(stringResource(R.string.common_close)) }
