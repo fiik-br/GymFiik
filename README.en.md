@@ -5,7 +5,7 @@ routines, session execution, loads, history, body metrics and progress —
 everything stored **on the device itself**, with no account, ads or
 own server.
 
-> **Current version:** 0.1.12 (`versionCode 13`) · **Android:** 8.0+ (API 26) ·
+> **Current version:** 0.1.16 (`versionCode 17`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Read in: [English](README.en.md) · [Português](README.md)
@@ -434,6 +434,10 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.10 | Workout of the day by weekday and routine; edit exercises mid-workout and update the routine on finish; balanced light/dark themes and a visible settings button; rebalanced ranking with a rewards pass |
 | 0.1.11 | One-time onboarding; swipeable Water/Tasks tabs in a session with daily tasks that pay XP; medal showcase on the profile |
 | 0.1.12 | Water/Tasks tabs moved to the home Workouts tab; new-look profile medals; Play Protect notice on releases |
+| 0.1.13 | Post-workout celebration summary (XP, personal records, next level) and a configurable weekly mission on the home screen |
+| 0.1.14 | Collection and identity: unlockable frames, titles, pinned medal and special pass colors; personal timeline and monthly recap; animated version log in About |
+| 0.1.15 | Personal challenges with paid milestones; weekly streak with freezes; evolving companion and weekly chest; monthly recap as a PNG card |
+| 0.1.16 | Fix: readable monthly recap PNG card (accent, tier medal, bars and footer) |
 
 ## Known limitations
 

@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.12 (`versionCode 13`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.16 (`versionCode 17`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Leia em: [Português](README.md) · [English](README.en.md)
@@ -422,6 +422,10 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.10 | Treino do dia por dia da semana e ficha; editar exercícios durante o treino e atualizar a ficha ao finalizar; tema claro/escuro equilibrado e botão de configurações visível; ranking mais balanceado com passe de recompensas |
 | 0.1.11 | Onboarding uma única vez; abas deslizáveis Água/Tarefas na sessão com tarefas diárias que pagam XP; vitrine de medalhas no Perfil |
 | 0.1.12 | Abas Água/Tarefas movidas para a aba inicial Treinos; medalhas do Perfil com visual novo; aviso do Play Protect nas releases |
+| 0.1.13 | Resumo comemorativo pós-treino (XP, recorde pessoal, próximo nível) e missão semanal configurável na tela inicial |
+| 0.1.14 | Coleção e identidade: molduras, títulos, medalha fixada e cores especiais do passe; linha do tempo pessoal e retrospectiva mensal; log de versões animado no Sobre |
+| 0.1.15 | Desafios pessoais com marcos pagos; sequência semanal com congelamentos; companheiro evolutivo e baú semanal; retrospectiva mensal como cartão PNG |
+| 0.1.16 | Correção: retrospectiva mensal em PNG legível (acento, medalha da faixa, barras e rodapé) |
 
 ## Limitações conhecidas
 

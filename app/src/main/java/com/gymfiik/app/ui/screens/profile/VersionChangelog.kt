@@ -14,6 +14,14 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.16",
+        highlight = "Correção da retrospectiva em PNG",
+        fixItems = listOf(
+            "Cartão da retrospectiva legível: acento clareado, medalha na cor da faixa, barras semanais visíveis e rodapé sem sobreposição",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.14",
         highlight = "Coleção e identidade: cosméticos, conquistas e retrospectiva mensal",
         newItems = listOf(
