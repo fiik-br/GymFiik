@@ -106,6 +106,8 @@ internal fun waterDaysOnGoal(history: List<WaterLog>, period: WaterPeriod, today
 data class DailyUiState(
     val tasks: List<DailyTask> = emptyList(),
     val completedToday: Set<Long> = emptySet(),
+    /** XP efetivamente pago hoje por tarefa (0 além do teto diário). */
+    val completedXpToday: Map<Long, Int> = emptyMap(),
     val waterMl: Int = 0,
     val waterHistory: List<WaterLog> = emptyList(),
     val message: String? = null,
@@ -130,6 +132,9 @@ class DailyViewModel(
         DailyUiState(
             tasks = tasks,
             completedToday = completedTaskIds(completions, todayDate),
+            completedXpToday = completions
+                .filter { it.date == todayDate }
+                .associate { it.taskId to it.xpAwarded },
             waterMl = water?.ml ?: 0,
             waterHistory = waterHistory,
             message = message,

@@ -1,10 +1,13 @@
 package com.gymfiik.app.ui.screens.daily
 
 import com.gymfiik.app.domain.model.DailyTask
+import com.gymfiik.app.domain.model.MAX_XP_TASKS_PER_DAY
 import com.gymfiik.app.domain.model.TaskCompletion
 import com.gymfiik.app.domain.model.WaterLog
 import com.gymfiik.app.domain.model.isScheduledOn
 import com.gymfiik.app.domain.model.withWeekday
+import com.gymfiik.app.domain.model.xpAwardForNewCompletion
+import com.gymfiik.app.domain.model.xpRouletteSteps
 import java.time.DayOfWeek
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -91,5 +94,24 @@ class DailyHelpersTest {
 
         assertEquals(1, waterDaysOnGoal(history, WaterPeriod.ANO, today))
         assertEquals(16, waterPeriodDays(WaterPeriod.MES, today))
+    }
+
+    @Test
+    fun xpAwardStopsAfterDailyCap() {
+        assertEquals(25, xpAwardForNewCompletion(0, 25))
+        assertEquals(25, xpAwardForNewCompletion(MAX_XP_TASKS_PER_DAY - 1, 25))
+        assertEquals(0, xpAwardForNewCompletion(MAX_XP_TASKS_PER_DAY, 25))
+        assertEquals(0, xpAwardForNewCompletion(MAX_XP_TASKS_PER_DAY + 3, 50))
+    }
+
+    @Test
+    fun rouletteStepsLandOnTargetWithEnoughSpin() {
+        for (target in 0..2) {
+            for (start in 0..2) {
+                val steps = xpRouletteSteps(targetIndex = target, startIndex = start)
+                assertEquals(target, steps.last())
+                assertTrue(steps.size >= 9)
+            }
+        }
     }
 }

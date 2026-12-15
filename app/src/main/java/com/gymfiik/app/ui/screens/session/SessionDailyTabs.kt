@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -46,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,15 +64,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalAppLocale
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.DailyTask
+import com.gymfiik.app.domain.model.MAX_XP_TASKS_PER_DAY
 import com.gymfiik.app.domain.model.TASK_XP_OPTIONS
+import com.gymfiik.app.domain.model.xpRouletteSteps
 import com.gymfiik.app.domain.model.WATER_GOAL_ML
 import com.gymfiik.app.domain.model.WATER_PRESETS_ML
 import com.gymfiik.app.domain.model.hasWeekday
@@ -452,6 +458,14 @@ fun TasksTab(viewModel: DailyViewModel = viewModel(factory = DailyViewModel.Fact
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        val paidToday = state.completedXpToday.values.count { it > 0 }
+                        if (paidToday >= MAX_XP_TASKS_PER_DAY) {
+                            Text(
+                                text = stringResource(R.string.tasks_xp_daily_limit, paidToday, MAX_XP_TASKS_PER_DAY),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                     TextButton(onClick = { showCreate = true }) { Text(stringResource(R.string.session_new_task)) }
                 }
@@ -475,6 +489,7 @@ fun TasksTab(viewModel: DailyViewModel = viewModel(factory = DailyViewModel.Fact
                     TaskRow(
                         task = task,
                         completed = task.id in state.completedToday,
+                        xpAwarded = state.completedXpToday[task.id],
                         onToggle = { checked -> viewModel.toggleTask(task, checked) },
                         onDelete = { viewModel.deleteTask(task) },
                     )
@@ -517,35 +532,90 @@ private fun TaskRow(
     task: DailyTask,
     completed: Boolean,
     enabled: Boolean = true,
+    xpAwarded: Int? = null,
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit,
 ) {
+    val accent = LocalAccentColor.current
+    val rowScale = remember { Animatable(1f) }
+    var justCompleted by remember { mutableStateOf(false) }
+    var wasCompleted by remember { mutableStateOf(completed) }
+    LaunchedEffect(completed) {
+        if (completed && !wasCompleted) {
+            justCompleted = true
+            rowScale.animateTo(1.035f, tween(durationMillis = 90))
+            rowScale.animateTo(1f, tween(durationMillis = 280))
+        }
+        wasCompleted = completed
+    }
+    LaunchedEffect(justCompleted) {
+        if (justCompleted) {
+            delay(1500)
+            justCompleted = false
+        }
+    }
+    val background by animateColorAsState(
+        targetValue = if (completed) accent.copy(alpha = 0.16f)
+        else MaterialTheme.colorScheme.surfaceContainer,
+        label = "taskBackground",
+    )
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = background,
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
             MaterialTheme.colorScheme.outlineVariant,
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                val scale = rowScale.value
+                scaleX = scale
+                scaleY = scale
+            },
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Checkbox(checked = completed, onCheckedChange = onToggle, enabled = enabled)
+            Checkbox(
+                checked = completed,
+                onCheckedChange = { checked ->
+                    if (checked) justCompleted = true
+                    onToggle(checked)
+                },
+                enabled = enabled,
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = task.title,
                     style = MaterialTheme.typography.titleSmall,
                     color = if (completed) MaterialTheme.colorScheme.onSurfaceVariant
                     else MaterialTheme.colorScheme.onSurface,
+                    textDecoration = if (completed) TextDecoration.LineThrough else TextDecoration.None,
                 )
                 Text(
                     text = scheduleLabel(task) + " · +${task.xp} XP",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            AnimatedVisibility(
+                visible = justCompleted && completed && (xpAwarded ?: 0) > 0,
+                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+                exit = fadeOut(),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = accent,
+                ) {
+                    Text(
+                        text = "+$xpAwarded XP",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
             }
             IconButton(onClick = onDelete) {
                 Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.session_delete_task_cd), tint = MaterialTheme.colorScheme.error)
@@ -570,6 +640,29 @@ private fun CreateTaskDialog(
     var title by remember { mutableStateOf("") }
     var mask by remember { mutableStateOf(0) }
     var xp by remember { mutableStateOf(25) }
+    var displayIndex by remember { mutableIntStateOf(TASK_XP_OPTIONS.indexOf(25)) }
+    var spinning by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    fun spinXp() {
+        if (spinning) return
+        spinning = true
+        val target = TASK_XP_OPTIONS.indices.random()
+        val steps = xpRouletteSteps(
+            targetIndex = target,
+            optionCount = TASK_XP_OPTIONS.size,
+            startIndex = displayIndex,
+        )
+        scope.launch {
+            steps.forEachIndexed { stepIndex, index ->
+                displayIndex = index
+                delay(55L + stepIndex * 24L)
+            }
+            xp = TASK_XP_OPTIONS[target]
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            spinning = false
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -600,22 +693,49 @@ private fun CreateTaskDialog(
                     }
                 }
                 Text(stringResource(R.string.session_xp_on_complete), style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TASK_XP_OPTIONS.forEach { option ->
+                val rowShift by animateFloatAsState(
+                    targetValue = if (spinning) {
+                        if (displayIndex % 2 == 0) 7f else -7f
+                    } else {
+                        0f
+                    },
+                    animationSpec = tween(durationMillis = 110),
+                    label = "xpRouletteShift",
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.graphicsLayer { translationX = rowShift },
+                ) {
+                    TASK_XP_OPTIONS.forEachIndexed { index, option ->
+                        val chipScale by animateFloatAsState(
+                            targetValue = if (index == displayIndex) 1.1f else 1f,
+                            animationSpec = spring(dampingRatio = 0.6f),
+                            label = "xpChipScale$index",
+                        )
                         FilterChip(
-                            selected = xp == option,
-                            onClick = { xp = option },
+                            selected = index == displayIndex,
+                            onClick = { spinXp() },
                             label = { Text("+$option XP") },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .graphicsLayer {
+                                    scaleX = chipScale
+                                    scaleY = chipScale
+                                },
                         )
                     }
                 }
+                Text(
+                    text = stringResource(R.string.task_xp_roulette_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         },
         confirmButton = {
             TextButton(
                 onClick = { onCreate(title, mask, xp) },
-                enabled = title.isNotBlank(),
+                enabled = title.isNotBlank() && !spinning,
             ) { Text(stringResource(R.string.session_create_task)) }
         },
         dismissButton = {

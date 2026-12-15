@@ -7,6 +7,36 @@ import java.time.LocalDate
 const val DEFAULT_TASK_XP = 25
 val TASK_XP_OPTIONS = listOf(10, 25, 50)
 
+/**
+ * Máximo de tarefas pagando XP por dia (calendário local da pessoa):
+ * concluir além disso continua valendo o hábito, mas paga 0 XP até a
+ * virada do dia, quando a contagem zera sozinha.
+ */
+const val MAX_XP_TASKS_PER_DAY = 5
+
+/** XP de uma conclusão nova dado quantas já pagaram hoje. */
+fun xpAwardForNewCompletion(paidCompletionsToday: Int, taskXp: Int): Int =
+    if (paidCompletionsToday >= MAX_XP_TASKS_PER_DAY) 0 else taskXp
+
+/**
+ * Sequência de destaques da roleta de XP: ciclos pelas [optionCount]
+ * opções terminando exatamente em [targetIndex] (pelo menos
+ * [minSteps] paradas, para o giro ter tempo de acelerar/frear).
+ */
+fun xpRouletteSteps(
+    targetIndex: Int,
+    optionCount: Int = TASK_XP_OPTIONS.size,
+    startIndex: Int = 0,
+    minSteps: Int = 9,
+): List<Int> {
+    require(optionCount > 0) { "Sem opções para girar" }
+    val target = targetIndex.mod(optionCount)
+    val start = startIndex.mod(optionCount)
+    val advance = (target - start).mod(optionCount)
+    val totalSteps = minSteps + (advance - minSteps).mod(optionCount)
+    return (1..totalSteps).map { step -> (start + step).mod(optionCount) }
+}
+
 /** Meta diária de água em mililitros. */
 const val WATER_GOAL_ML = 2_000
 

@@ -9,6 +9,7 @@ import com.gymfiik.app.domain.model.DailyTask
 import com.gymfiik.app.domain.model.TASK_XP_OPTIONS
 import com.gymfiik.app.domain.model.TaskCompletion
 import com.gymfiik.app.domain.model.WaterLog
+import com.gymfiik.app.domain.model.xpAwardForNewCompletion
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -83,7 +84,10 @@ class DailyRepository(
 
     /**
      * Marca/desmarca a conclusão de [task] em [date]. Concluir paga o
-     * XP da tarefa uma única vez naquele dia; desmarcar remove a linha.
+     * XP da tarefa uma única vez naquele dia — só até
+     * [MAX_XP_TASKS_PER_DAY] tarefas pagarem no dia (calendário local);
+     * as demais concluem com 0 XP e a virada do dia libera de novo.
+     * Desmarcar remove a linha (e o XP derivado some junto).
      */
     suspend fun setTaskCompleted(task: DailyTask, date: LocalDate, completed: Boolean) =
         database.withTransaction {
@@ -93,7 +97,10 @@ class DailyRepository(
                         TaskCompletion(
                             taskId = task.id,
                             date = date,
-                            xpAwarded = task.xp,
+                            xpAwarded = xpAwardForNewCompletion(
+                                paidCompletionsToday = dailyDao.countPaidCompletionsOn(date),
+                                taskXp = task.xp,
+                            ),
                         ).toEntity(),
                     )
                 }

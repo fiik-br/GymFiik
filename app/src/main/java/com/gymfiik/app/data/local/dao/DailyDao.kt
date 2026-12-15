@@ -48,6 +48,9 @@ interface DailyDao {
     @Query("SELECT * FROM task_completions WHERE taskId = :taskId AND date = :date LIMIT 1")
     suspend fun getCompletion(taskId: Long, date: LocalDate): TaskCompletionEntity?
 
+    @Query("SELECT COUNT(*) FROM task_completions WHERE date = :date AND xpAwarded > 0")
+    suspend fun countPaidCompletionsOn(date: LocalDate): Int
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertCompletion(completion: TaskCompletionEntity): Long
 
