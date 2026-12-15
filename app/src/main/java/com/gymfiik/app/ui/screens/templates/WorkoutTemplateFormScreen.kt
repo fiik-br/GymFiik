@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPanelDivider
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
@@ -31,6 +32,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
@@ -80,11 +82,11 @@ fun WorkoutTemplateFormScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(if (templateId == 0L) "Nova ficha" else "Editar ficha")
+                    Text(if (templateId == 0L) stringResource(R.string.template_new) else stringResource(R.string.template_edit))
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -107,11 +109,11 @@ fun WorkoutTemplateFormScreen(
                     .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                GymFiikSectionHeader(title = "Informações")
+                GymFiikSectionHeader(title = stringResource(R.string.template_info))
                 OutlinedTextField(
                     value = state.name,
                     onValueChange = viewModel::updateName,
-                    label = { Text("Nome *") },
+                    label = { Text(stringResource(R.string.exercise_name_required)) },
                     isError = state.nameError != null,
                     supportingText = state.nameError?.let { error -> { Text(error) } },
                     singleLine = true,
@@ -120,18 +122,17 @@ fun WorkoutTemplateFormScreen(
                 OutlinedTextField(
                     value = state.notes,
                     onValueChange = viewModel::updateNotes,
-                    label = { Text("Observações") },
+                    label = { Text(stringResource(R.string.exercise_notes)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Dias da semana",
+                        text = stringResource(R.string.template_weekdays),
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        text = "Toque para repetir esta ficha só nestes dias. " +
-                            "Nenhum dia marcado = qualquer dia.",
+                        text = stringResource(R.string.template_weekdays_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -152,8 +153,8 @@ fun WorkoutTemplateFormScreen(
                 }
 
                 GymFiikSectionHeader(
-                    title = "Exercícios",
-                    action = "Adicionar",
+                    title = stringResource(R.string.template_exercises),
+                    action = stringResource(R.string.template_add),
                     onAction = { pickerOpen = true },
                 )
                 state.linesError?.let { error ->
@@ -165,7 +166,7 @@ fun WorkoutTemplateFormScreen(
                 }
                 if (state.lines.isEmpty()) {
                     Text(
-                        text = "Adicione pelo menos um exercício para montar a ficha.",
+                        text = stringResource(R.string.template_add_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -204,7 +205,7 @@ fun WorkoutTemplateFormScreen(
                     )
                 }
                 GymFiikPrimaryButton(
-                    text = "Salvar ficha",
+                    text = stringResource(R.string.template_save),
                     onClick = { viewModel.save() },
                     enabled = canSubmitTemplateForm(state),
                 )
@@ -268,13 +269,13 @@ private fun TemplateExerciseLine(
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onMoveUp, enabled = enabled && !isFirst) {
-                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Mover para cima")
+                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.template_move_up))
             }
             IconButton(onClick = onMoveDown, enabled = enabled && !isLast) {
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Mover para baixo")
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.template_move_down))
             }
             IconButton(onClick = onRemove, enabled = enabled) {
-                Icon(Icons.Filled.Delete, contentDescription = "Remover exercício")
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.template_remove_exercise))
             }
         }
         Text(
@@ -290,14 +291,14 @@ private fun TemplateExerciseLine(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TargetTextField(
                 value = draft.targetSets,
-                label = "Séries",
+                label = stringResource(R.string.template_sets),
                 onValueChange = { onTargetChange(TargetField.SETS, it) },
                 modifier = Modifier.weight(1f),
                 enabled = enabled,
             )
             TargetTextField(
                 value = draft.restSeconds,
-                label = "Descanso (s)",
+                label = stringResource(R.string.template_rest_seconds),
                 onValueChange = { onTargetChange(TargetField.REST, it) },
                 modifier = Modifier.weight(1f),
                 enabled = enabled,
@@ -306,14 +307,14 @@ private fun TemplateExerciseLine(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TargetTextField(
                 value = draft.targetRepsMin,
-                label = "Reps mín",
+                label = stringResource(R.string.template_reps_min),
                 onValueChange = { onTargetChange(TargetField.REPS_MIN, it) },
                 modifier = Modifier.weight(1f),
                 enabled = enabled,
             )
             TargetTextField(
                 value = draft.targetRepsMax,
-                label = "Reps máx",
+                label = stringResource(R.string.template_reps_max),
                 onValueChange = { onTargetChange(TargetField.REPS_MAX, it) },
                 modifier = Modifier.weight(1f),
                 enabled = enabled,

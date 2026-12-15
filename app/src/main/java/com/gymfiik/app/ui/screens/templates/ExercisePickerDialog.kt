@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.MUSCLE_GROUPS
 import com.gymfiik.app.ui.components.ExercisePhoto
@@ -117,13 +119,13 @@ fun ExercisePickerDialog(
                 OutlinedTextField(
                     value = filter,
                     onValueChange = { filter = it },
-                    label = { Text("Buscar") },
+                    label = { Text(stringResource(R.string.exercises_search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (visible.isEmpty()) {
                     Text(
-                        text = "Nenhum exercício encontrado",
+                        text = stringResource(R.string.exercises_none_found),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -162,7 +164,7 @@ fun ExercisePickerDialog(
                 // Ação fixa: a criação continua acessível mesmo quando a
                 // busca encontra exercícios (e também no estado vazio).
                 TextButton(onClick = { openCustomForm("") }) {
-                    Text("+ Criar exercício personalizado")
+                    Text(stringResource(R.string.exercise_create_custom))
                 }
             }
         },
@@ -179,12 +181,12 @@ fun ExercisePickerDialog(
                 },
                 enabled = selectedIds.isNotEmpty(),
             ) {
-                Text("Adicionar (${selectedIds.size})")
+                Text(stringResource(R.string.template_add) + " (${selectedIds.size})")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.common_cancel))
             }
         },
     )
@@ -199,7 +201,7 @@ fun ExercisePickerDialog(
     if (customOpen) {
         AlertDialog(
             onDismissRequest = { if (!creating) customOpen = false },
-            title = { Text("Criar exercício") },
+            title = { Text(stringResource(R.string.exercises_new)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -208,7 +210,7 @@ fun ExercisePickerDialog(
                             customName = it
                             customError = null
                         },
-                        label = { Text("Nome *") },
+                        label = { Text(stringResource(R.string.exercise_name_required)) },
                         isError = customError != null,
                         singleLine = true,
                         enabled = !creating,
@@ -223,7 +225,7 @@ fun ExercisePickerDialog(
                         OutlinedTextField(
                             value = customGroup.orEmpty(),
                             onValueChange = {},
-                            label = { Text("Grupo muscular *") },
+                            label = { Text(stringResource(R.string.exercise_muscle_group)) },
                             readOnly = true,
                             enabled = !creating,
                             trailingIcon = {
@@ -259,7 +261,7 @@ fun ExercisePickerDialog(
                         )
                     }
                     Text(
-                        text = "O exercício entra no catálogo e já vem selecionado para a ficha.",
+                        text = stringResource(R.string.exercise_create_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -308,7 +310,7 @@ fun ExercisePickerDialog(
             },
             dismissButton = {
                 TextButton(onClick = { customOpen = false }, enabled = !creating) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         )
@@ -335,7 +337,7 @@ private fun PickerExerciseRow(
         ExercisePhoto(
             photoPath = exercise.photoUri,
             fallbackLabel = exercise.name.firstOrNull()?.uppercase().orEmpty().ifEmpty { "?" },
-            contentDescription = "Foto de ${exercise.name}",
+            contentDescription = stringResource(R.string.exercise_photo_cd),
             maxDecodeDimension = 128,
             muscleGroup = exercise.primaryMuscleGroup,
             modifier = Modifier.size(40.dp),
@@ -357,7 +359,7 @@ private fun PickerExerciseRow(
             )
         }
         IconButton(onClick = onInfo) {
-            Icon(Icons.Filled.Info, contentDescription = "Detalhes de ${exercise.name}")
+            Icon(Icons.Filled.Info, contentDescription = stringResource(R.string.exercises_actions))
         }
     }
 }
@@ -381,7 +383,7 @@ private fun ExerciseDetailsDialog(
                 ExercisePhoto(
                     photoPath = exercise.photoUri,
                     fallbackLabel = "Sem foto",
-                    contentDescription = "Foto de ${exercise.name}",
+                    contentDescription = stringResource(R.string.exercise_photo_cd),
                     shape = RoundedCornerShape(12.dp),
                     muscleGroup = exercise.primaryMuscleGroup,
                     modifier = Modifier
@@ -397,7 +399,7 @@ private fun ExerciseDetailsDialog(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "Observações",
+                    text = stringResource(R.string.exercise_notes),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
@@ -410,7 +412,7 @@ private fun ExerciseDetailsDialog(
         },
         confirmButton = {
             TextButton(onClick = onClose) {
-                Text("Fechar")
+                Text(stringResource(R.string.common_close))
             }
         },
     )

@@ -32,6 +32,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
@@ -44,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.ExercisePhoto
 
 /**
@@ -110,7 +112,7 @@ fun ExerciseFormScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -136,7 +138,7 @@ fun ExerciseFormScreen(
                 OutlinedTextField(
                     value = state.name,
                     onValueChange = viewModel::updateName,
-                    label = { Text("Nome *") },
+                    label = { Text(stringResource(R.string.exercise_name_required)) },
                     isError = state.nameError != null,
                     supportingText = state.nameError?.let { error -> { Text(error) } },
                     singleLine = true,
@@ -145,28 +147,28 @@ fun ExerciseFormScreen(
                 OutlinedTextField(
                     value = state.primaryMuscleGroup,
                     onValueChange = viewModel::updateMuscleGroup,
-                    label = { Text("Grupo muscular") },
+                    label = { Text(stringResource(R.string.exercise_muscle_group)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = state.equipment,
                     onValueChange = viewModel::updateEquipment,
-                    label = { Text("Equipamento") },
+                    label = { Text(stringResource(R.string.exercise_equipment)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = state.notes,
                     onValueChange = viewModel::updateNotes,
-                    label = { Text("Observações") },
+                    label = { Text(stringResource(R.string.exercise_notes)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
                 ExercisePhoto(
                     photoPath = state.photoPath,
                     fallbackLabel = "Sem foto",
-                    contentDescription = "Foto do exercício",
+                    contentDescription = stringResource(R.string.exercise_photo_cd),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -175,7 +177,7 @@ fun ExerciseFormScreen(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(onClick = { launchCamera() }, enabled = !state.saving) {
-                        Text("Tirar foto")
+                        Text(stringResource(R.string.exercise_take_photo))
                     }
                     OutlinedButton(
                         onClick = {
@@ -187,13 +189,13 @@ fun ExerciseFormScreen(
                         },
                         enabled = !state.saving,
                     ) {
-                        Text("Galeria")
+                        Text(stringResource(R.string.exercise_gallery))
                     }
                 }
 
                 if (state.photoPath != null) {
                     TextButton(onClick = { viewModel.removePhoto() }, enabled = !state.saving) {
-                        Text("Remover foto")
+                        Text(stringResource(R.string.exercise_remove_photo))
                     }
                 }
 
@@ -228,7 +230,7 @@ fun ExerciseFormScreen(
                         .fillMaxWidth()
                         .height(48.dp),
                 ) {
-                    Text("Salvar")
+                    Text(stringResource(R.string.common_save))
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))

@@ -33,6 +33,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
@@ -49,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.ui.components.gymFiikPanelItemShape
 import java.time.Instant
@@ -106,11 +108,11 @@ fun WorkoutTemplatesScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Fichas") },
+                title = { Text(stringResource(R.string.routines_title)) },
                 navigationIcon = {
                     onBack?.let { navigateBack ->
                         IconButton(onClick = navigateBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                         }
                     }
                 },
@@ -119,7 +121,7 @@ fun WorkoutTemplatesScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddTemplate) {
-                Icon(Icons.Filled.Add, contentDescription = "Nova ficha")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.routines_new))
             }
         },
     ) { padding ->
@@ -139,7 +141,7 @@ fun WorkoutTemplatesScreen(
                     if (active.isNotEmpty()) {
                         item(key = "header-active") {
                             Box(modifier = Modifier.padding(bottom = 12.dp)) {
-                                GymFiikSectionHeader(title = "Ativas")
+                                GymFiikSectionHeader(title = stringResource(R.string.routines_active))
                             }
                         }
                         itemsIndexed(active, key = { _, template -> template.id }) { index, template ->
@@ -176,7 +178,7 @@ fun WorkoutTemplatesScreen(
                     if (archived.isNotEmpty()) {
                         item(key = "header-archived") {
                             Box(modifier = Modifier.padding(bottom = 12.dp)) {
-                                GymFiikSectionHeader(title = "Arquivadas")
+                                GymFiikSectionHeader(title = stringResource(R.string.routines_archived))
                             }
                         }
                         itemsIndexed(archived, key = { _, template -> template.id }) { index, template ->
@@ -201,7 +203,7 @@ fun WorkoutTemplatesScreen(
     pendingArchive?.let { template ->
         AlertDialog(
             onDismissRequest = { pendingArchive = null },
-            title = { Text("Arquivar ficha?") },
+            title = { Text(stringResource(R.string.routines_archive_question)) },
             text = {
                 Text(
                     "\"${template.name}\" sai da lista de fichas ativas, mas o " +
@@ -215,12 +217,12 @@ fun WorkoutTemplatesScreen(
                         pendingArchive = null
                     }
                 ) {
-                    Text("Arquivar")
+                    Text(stringResource(R.string.routines_archived))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingArchive = null }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         )
@@ -229,7 +231,7 @@ fun WorkoutTemplatesScreen(
     pendingDelete?.let { template ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Excluir ficha?") },
+            title = { Text(stringResource(R.string.routines_delete_question)) },
             text = {
                 Text(
                     "\"${template.name}\" será excluída permanentemente. " +
@@ -243,12 +245,12 @@ fun WorkoutTemplatesScreen(
                         pendingDelete = null
                     }
                 ) {
-                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDelete = null }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         )
@@ -307,7 +309,7 @@ private fun ActiveTemplateRow(
             ) {
                 Icon(
                     Icons.Filled.Menu,
-                    contentDescription = "Arrastar para reordenar ${template.name}",
+                    contentDescription = stringResource(R.string.routines_drag_reorder, template.name),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -337,32 +339,32 @@ private fun ActiveTemplateRow(
                 )
             }
             Text(
-                text = "Iniciar",
+                text = stringResource(R.string.common_start),
                 style = MaterialTheme.typography.labelLarge,
                 color = accent,
                 modifier = Modifier.padding(end = 4.dp),
             )
             Box {
                 IconButton(onClick = { menuOpen = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "Ações da ficha")
+                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.routines_actions))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("Editar") },
+                        text = { Text(stringResource(R.string.common_edit)) },
                         onClick = {
                             menuOpen = false
                             onEdit()
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Arquivar") },
+                        text = { Text(stringResource(R.string.routines_archived)) },
                         onClick = {
                             menuOpen = false
                             onArchive()
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Excluir", color = MaterialTheme.colorScheme.error) },
+                        text = { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
                         onClick = {
                             menuOpen = false
                             onDelete()
@@ -400,16 +402,16 @@ private fun ArchivedTemplateRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "Arquivada",
+                    text = stringResource(R.string.common_archived),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             TextButton(onClick = onReactivate) {
-                Text("Reativar")
+                Text(stringResource(R.string.common_active))
             }
             TextButton(onClick = onDelete) {
-                Text("Excluir", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -422,12 +424,12 @@ private fun EmptyTemplatesList(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Nenhuma ficha criada",
+            text = stringResource(R.string.routines_empty_title),
             style = MaterialTheme.typography.titleMedium,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Monte uma ficha com seus exercícios para começar a treinar.",
+            text = stringResource(R.string.routines_empty_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

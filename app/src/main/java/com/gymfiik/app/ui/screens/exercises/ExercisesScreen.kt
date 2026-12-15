@@ -37,6 +37,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.ui.components.ExercisePhoto
 
@@ -92,10 +94,10 @@ fun ExercisesScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Exercícios") },
+                title = { Text(stringResource(R.string.exercises_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -103,7 +105,7 @@ fun ExercisesScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(onClick = onAddExercise) {
-                Icon(Icons.Filled.Add, contentDescription = "Novo exercício")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.exercises_new))
             }
         },
     ) { padding ->
@@ -148,7 +150,7 @@ fun ExercisesScreen(
     pendingDeactivation?.let { exercise ->
         AlertDialog(
             onDismissRequest = { pendingDeactivation = null },
-            title = { Text("Desativar exercício?") },
+            title = { Text(stringResource(R.string.exercises_disable_question)) },
             text = {
                 Text(
                     "\"${exercise.name}\" sai do catálogo ativo, mas o histórico " +
@@ -162,12 +164,12 @@ fun ExercisesScreen(
                         pendingDeactivation = null
                     }
                 ) {
-                    Text("Desativar")
+                    Text(stringResource(R.string.exercises_disable))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeactivation = null }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         )
@@ -176,7 +178,7 @@ fun ExercisesScreen(
     pendingDeletion?.let { exercise ->
         AlertDialog(
             onDismissRequest = { pendingDeletion = null },
-            title = { Text("Excluir exercício personalizado?") },
+            title = { Text(stringResource(R.string.exercises_delete_custom)) },
             text = {
                 Text(
                     "\"${exercise.name}\" será excluído se nunca foi usado. " +
@@ -195,7 +197,7 @@ fun ExercisesScreen(
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeletion = null }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         )
@@ -219,12 +221,12 @@ private fun ExerciseSearchField(
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, top = 8.dp),
         singleLine = true,
-        placeholder = { Text("Buscar por nome") },
+        placeholder = { Text(stringResource(R.string.exercises_search)) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) {
             {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Filled.Clear, contentDescription = "Limpar busca")
+                    Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.exercises_clear_search))
                 }
             }
         } else {
@@ -291,7 +293,7 @@ private fun FacetChipRow(
             FilterChip(
                 selected = selected == null,
                 onClick = { onSelect(null) },
-                label = { Text("Todos") },
+                label = { Text(stringResource(R.string.exercises_all)) },
             )
             options.forEach { option ->
                 FilterChip(
@@ -315,17 +317,17 @@ private fun FilteredEmptyExercisesList(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Nenhum exercício encontrado",
+            text = stringResource(R.string.exercises_none_found),
             style = MaterialTheme.typography.titleMedium,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Ajuste a busca ou os filtros para ver mais exercícios.",
+            text = stringResource(R.string.exercises_adjust_filters),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         TextButton(onClick = onClearFilter) {
-            Text("Limpar busca e filtros")
+            Text(stringResource(R.string.exercises_clear_filters))
         }
     }
 }
@@ -337,12 +339,12 @@ private fun EmptyExercisesList(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Nenhum exercício cadastrado",
+            text = stringResource(R.string.exercises_none_registered),
             style = MaterialTheme.typography.titleMedium,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Cadastre o primeiro exercício para montar suas fichas de treino.",
+            text = stringResource(R.string.exercises_first_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -370,7 +372,7 @@ private fun ExerciseListItem(
         ExercisePhoto(
             photoPath = exercise.photoUri,
             fallbackLabel = exercise.name.firstOrNull()?.toString() ?: "?",
-            contentDescription = "Foto do exercício ${exercise.name}",
+            contentDescription = stringResource(R.string.exercise_photo_cd),
             maxDecodeDimension = 192,
             muscleGroup = exercise.primaryMuscleGroup,
             modifier = Modifier.size(48.dp),
@@ -399,11 +401,11 @@ private fun ExerciseListItem(
         }
         Box {
             IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Filled.MoreVert, contentDescription = "Ações do exercício")
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.exercises_actions))
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("Editar") },
+                    text = { Text(stringResource(R.string.common_edit)) },
                     onClick = {
                         menuOpen = false
                         onClick()
@@ -419,7 +421,7 @@ private fun ExerciseListItem(
                     )
                 } else {
                     DropdownMenuItem(
-                        text = { Text("Desativar") },
+                        text = { Text(stringResource(R.string.exercises_disable)) },
                         onClick = {
                             menuOpen = false
                             onDeactivate()
