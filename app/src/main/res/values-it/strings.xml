@@ -12,4 +12,27 @@
     <string name="language_japanese">日本語</string>
     <string name="onboarding_language_title">Lingua dell’app</string>
     <string name="onboarding_language_subtitle">Scegli una lingua o segui quella del dispositivo (inglese se non disponibile).</string>
+    <string name="nav_workouts">Allenamenti</string>
+    <string name="nav_routines">Schede</string>
+    <string name="nav_progress">Progressi</string>
+    <string name="nav_profile">Profilo</string>
+    <string name="common_back">Indietro</string>
+    <string name="common_cancel">Annulla</string>
+    <string name="common_ok">OK</string>
+    <string name="common_save">Salva</string>
+    <string name="common_close">Chiudi</string>
+    <string name="common_delete">Elimina</string>
+    <string name="common_remove">Rimuovi</string>
+    <string name="common_edit">Modifica</string>
+    <string name="common_active">Attiva</string>
+    <string name="common_archived">Archiviata</string>
+    <string name="common_create">Crea</string>
+    <string name="common_continue">Continua</string>
+    <string name="common_start">Inizia</string>
+    <string name="units_kg">kg</string>
+    <string name="units_ml">ml</string>
+    <string name="units_cm">cm</string>
+    <string name="units_min">min</string>
+    <string name="units_reps">ripetizioni</string>
+    <string name="units_seconds_short">s</string>
 </resources>

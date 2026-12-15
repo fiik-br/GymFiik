@@ -12,4 +12,27 @@
     <string name="language_japanese">日本語</string>
     <string name="onboarding_language_title">アプリの言語</string>
     <string name="onboarding_language_subtitle">言語を選ぶか端末に従ってください（なければ英語）。</string>
+    <string name="nav_workouts">トレーニング</string>
+    <string name="nav_routines">ルーティン</string>
+    <string name="nav_progress">経過</string>
+    <string name="nav_profile">プロフィール</string>
+    <string name="common_back">戻る</string>
+    <string name="common_cancel">キャンセル</string>
+    <string name="common_ok">OK</string>
+    <string name="common_save">保存</string>
+    <string name="common_close">閉じる</string>
+    <string name="common_delete">削除</string>
+    <string name="common_remove">削除</string>
+    <string name="common_edit">編集</string>
+    <string name="common_active">有効化</string>
+    <string name="common_archived">アーカイブ済み</string>
+    <string name="common_create">作成</string>
+    <string name="common_continue">続ける</string>
+    <string name="common_start">開始</string>
+    <string name="units_kg">kg</string>
+    <string name="units_ml">ml</string>
+    <string name="units_cm">cm</string>
+    <string name="units_min">分</string>
+    <string name="units_reps">回</string>
+    <string name="units_seconds_short">秒</string>
 </resources>

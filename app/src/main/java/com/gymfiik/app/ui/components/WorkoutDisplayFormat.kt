@@ -1,9 +1,11 @@
 package com.gymfiik.app.ui.components
 
 import com.gymfiik.app.domain.model.WorkoutSet
+import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Shared display formatting for recorded workout data (session
@@ -12,11 +14,18 @@ import java.time.format.DateTimeFormatter
  */
 
 /**
- * Formats a number the pt-BR way: whole numbers lose the decimal part
- * (`20`), fractions use a comma (`82,5`).
+ * Formats a number in [locale]'s convention: whole numbers lose the
+ * decimal part (`20`), fractions use the locale separator (`82,5` in
+ * pt-BR, `82.5` in en-US).
  */
-fun formatDecimalValue(value: Double): String =
-    if (value % 1.0 == 0.0) value.toLong().toString() else value.toString().replace('.', ',')
+fun formatDecimalValue(value: Double, locale: Locale = Locale.getDefault()): String {
+    val format = NumberFormat.getNumberInstance(locale).apply {
+        maximumFractionDigits = 2
+        minimumFractionDigits = 0
+        isGroupingUsed = false
+    }
+    return format.format(value)
+}
 
 /**
  * One-line description of a logged set, e.g.
@@ -31,10 +40,17 @@ fun describeWorkoutSet(set: WorkoutSet): String = buildString {
     set.notes?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
 }
 
-/** Epoch millis as `dd/MM/yyyy HH:mm` in [zoneId] (device zone by default). */
-fun formatDateTime(epochMillis: Long, zoneId: ZoneId = ZoneId.systemDefault()): String =
+/**
+ * Epoch millis formatted in [locale] (`dd/MM/yyyy HH:mm` in pt-BR,
+ * `MM/dd/yyyy HH:mm` in en-US, ...) in [zoneId].
+ */
+fun formatDateTime(
+    epochMillis: Long,
+    zoneId: ZoneId = ZoneId.systemDefault(),
+    locale: Locale = Locale.getDefault(),
+): String =
     Instant.ofEpochMilli(epochMillis).atZone(zoneId)
-        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+        .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", locale))
 
 /**
  * Tempo decorrido formatado `MM:SS`, ou `HH:MM:SS` a partir de 1 hora.

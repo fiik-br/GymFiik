@@ -57,14 +57,15 @@ fun GymFiikBottomBar(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
+                        val label = androidx.compose.ui.res.stringResource(tab.labelRes)
                         Icon(
                             painter = painterResource(if (selected) tab.selectedIcon else tab.icon),
-                            contentDescription = tab.label,
+                            contentDescription = label,
                             tint = if (selected) LocalAccentColor.current else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = tab.label,
+                            text = label,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (selected) LocalAccentColor.current else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,

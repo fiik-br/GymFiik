@@ -5,7 +5,7 @@ import com.gymfiik.app.R
 
 data class AppTabDestination(
     val route: String,
-    val label: String,
+    @androidx.annotation.StringRes val labelRes: Int,
     @DrawableRes val icon: Int,
     @DrawableRes val selectedIcon: Int,
 )
@@ -21,25 +21,25 @@ object AppDestinations {
     val bottomTabs = listOf(
         AppTabDestination(
             route = ROUTE_TREINOS,
-            label = "Treinos",
+            labelRes = R.string.nav_workouts,
             icon = R.drawable.ms_exercise,
             selectedIcon = R.drawable.ms_exercise_filled,
         ),
         AppTabDestination(
             route = ROUTE_FICHAS,
-            label = "Fichas",
+            labelRes = R.string.nav_routines,
             icon = R.drawable.ms_assignment,
             selectedIcon = R.drawable.ms_assignment_filled,
         ),
         AppTabDestination(
             route = ROUTE_EVOLUCAO,
-            label = "Evolução",
+            labelRes = R.string.nav_progress,
             icon = R.drawable.ms_monitoring,
             selectedIcon = R.drawable.ms_monitoring,
         ),
         AppTabDestination(
             route = ROUTE_PERFIL,
-            label = "Perfil",
+            labelRes = R.string.nav_profile,
             icon = R.drawable.ms_person,
             selectedIcon = R.drawable.ms_person_filled,
         ),
