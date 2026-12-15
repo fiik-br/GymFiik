@@ -52,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,17 +84,20 @@ import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
 
-private enum class OnboardingStep(val title: String, val subtitle: String) {
-    WELCOME("Bem-vindo ao GymFiik", "Vamos configurar o app em poucos segundos."),
-    LANGUAGE("Idioma do app", "Escolha o idioma ou siga o do aparelho (inglês se não houver tradução)."),
-    NAME("Como podemos te chamar?", "Pode pular; você altera depois no Perfil."),
-    AGE("Qual a sua idade?", "Opcional. Usada só para personalizar suas métricas."),
-    SEX("Qual o seu sexo?", "Define a figura das métricas. Opcional."),
-    PHOTO("Sua foto de perfil", "Opcional. Adicione agora ou depois no Perfil."),
-    BANNER("Seu banner", "Opcional. Uma imagem de fundo para seu perfil."),
-    THEME("Tema", "Claro, escuro ou seguir o aparelho."),
-    ACCENT("Cor do app", "Escolha a cor de destaque."),
-    DONE("Tudo pronto!", "Você pode alterar tudo depois em Configurações ou Perfil."),
+private enum class OnboardingStep(
+    @androidx.annotation.StringRes val titleRes: Int,
+    @androidx.annotation.StringRes val subtitleRes: Int,
+) {
+    WELCOME(R.string.onboarding_welcome, R.string.onboarding_welcome_sub),
+    LANGUAGE(R.string.onboarding_language_title, R.string.onboarding_language_subtitle),
+    NAME(R.string.onboarding_name_title, R.string.onboarding_name_sub),
+    AGE(R.string.onboarding_age_title, R.string.onboarding_age_sub),
+    SEX(R.string.onboarding_sex_title, R.string.onboarding_sex_sub),
+    PHOTO(R.string.onboarding_photo_title, R.string.onboarding_photo_sub),
+    BANNER(R.string.onboarding_banner_title, R.string.onboarding_banner_sub),
+    THEME(R.string.onboarding_theme_title, R.string.onboarding_theme_sub),
+    ACCENT(R.string.onboarding_accent_title, R.string.onboarding_accent_sub),
+    DONE(R.string.onboarding_done_title, R.string.onboarding_done_sub),
 }
 
 /** Configuração inicial animada; ao final, salva o que foi escolhido. */
@@ -184,7 +188,7 @@ fun OnboardingScreen(
                 }
             }
             Spacer(Modifier.height(20.dp))
-            TextButton(onClick = { stepIndex = steps.lastIndex; finish() }) { Text("Pular configuração") }
+            TextButton(onClick = { stepIndex = steps.lastIndex; finish() }) { Text(stringResource(R.string.onboarding_skip)) }
             Spacer(Modifier.height(8.dp))
 
             Box(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
@@ -213,24 +217,24 @@ fun OnboardingScreen(
                             )
                             OnboardingStep.NAME -> OutlinedTextField(
                                 value = name, onValueChange = { name = it }, singleLine = true,
-                                label = { Text("Seu nome") }, modifier = Modifier.fillMaxWidth(),
+                                label = { Text(stringResource(R.string.onboarding_name)) }, modifier = Modifier.fillMaxWidth(),
                             )
                             OnboardingStep.AGE -> OutlinedTextField(
                                 value = ageText, onValueChange = { ageText = it.filter(Char::isDigit).take(3) }, singleLine = true,
-                                label = { Text("Idade") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                label = { Text(stringResource(R.string.onboarding_age)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             OnboardingStep.SEX -> SexPicker(sex) { sex = it }
                             OnboardingStep.PHOTO -> ImagePick(
-                                label = "Adicionar foto", icon = Icons.Filled.Person,
+                                label = stringResource(R.string.onboarding_add_photo), icon = Icons.Filled.Person,
                                 imagePath = media.selectedPhotoPath, kind = ProfileImageKind.PHOTO,
-                                fallbackLabel = "Foto",
+                                fallbackLabel = stringResource(R.string.common_photo_fallback),
                                 onPick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             )
                             OnboardingStep.BANNER -> ImagePick(
-                                label = "Adicionar banner", icon = Icons.Filled.Add,
+                                label = stringResource(R.string.onboarding_add_banner), icon = Icons.Filled.Add,
                                 imagePath = media.selectedBannerPath, kind = ProfileImageKind.BANNER,
-                                fallbackLabel = "Banner",
+                                fallbackLabel = stringResource(R.string.common_banner_fallback),
                                 onPick = { bannerPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                             )
                             OnboardingStep.THEME -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -250,11 +254,11 @@ fun OnboardingScreen(
 
             AnimatedVisibility(visible = true) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    TextButton(onClick = { if (stepIndex > 0) stepIndex-- }, enabled = stepIndex > 0) { Text("Voltar") }
+                    TextButton(onClick = { if (stepIndex > 0) stepIndex-- }, enabled = stepIndex > 0) { Text(stringResource(R.string.onboarding_back)) }
                     Button(
                         onClick = { if (isLast) finish() else stepIndex++ },
                         modifier = Modifier.scale(if (isLast) pulse else 1f),
-                    ) { Text(if (isLast) "Começar" else "Continuar") }
+                    ) { Text(if (isLast) stringResource(R.string.onboarding_start) else stringResource(R.string.onboarding_continue)) }
                 }
             }
         }
@@ -280,8 +284,8 @@ private fun OnboardingHeader(step: OnboardingStep, pulse: Float, accent: Color) 
                 )
             }
         }
-        Text(step.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Text(step.subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(stringResource(step.titleRes), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(stringResource(step.subtitleRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
@@ -291,7 +295,7 @@ private fun SexPicker(selected: Sex, onPick: (Sex) -> Unit) {
         SexCard("Homem", Icons.Filled.Person, selected == Sex.HOMEM, Modifier.weight(1f)) { onPick(Sex.HOMEM) }
         SexCard("Mulher", Icons.Filled.Person, selected == Sex.MULHER, Modifier.weight(1f)) { onPick(Sex.MULHER) }
     }
-    TextButton(onClick = { onPick(Sex.UNSPECIFIED) }) { Text("Pular") }
+    TextButton(onClick = { onPick(Sex.UNSPECIFIED) }) { Text(stringResource(R.string.onboarding_skip)) }
 }
 
 @Composable

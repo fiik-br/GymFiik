@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.MonthlyRecap
 import com.gymfiik.app.domain.model.RankingProgress
 import com.gymfiik.app.ui.components.formatDecimalValue
@@ -44,7 +45,11 @@ object RecapImageFactory {
         progress: RankingProgress,
         identity: RecapIdentity,
         accent: Color,
+        locale: Locale = Locale.getDefault(),
+        context: Context? = null,
     ): Bitmap {
+        fun tr(id: Int, fallback: String): String =
+            context?.getString(id) ?: fallback
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
         // Um acento escuro (ex.: grafite) some no fundo: clareia para
@@ -56,7 +61,7 @@ object RecapImageFactory {
         val muted = Color(0xFFC4C5D7).toArgb()
         val white = Color.White.toArgb()
 
-        val pt = Locale.forLanguageTag("pt-BR")
+        val pt = locale
         val monthLabel = recap.month.format(DateTimeFormatter.ofPattern("MMMM yyyy", pt))
             .replaceFirstChar { it.titlecase(pt) }
 
@@ -75,7 +80,7 @@ object RecapImageFactory {
         // Cabeçalho.
         text(canvas, "GYMFIIK", x = 72f, y = 120f, size = 34f, color = accentArgb, bold = true, spacing = 6f)
         text(canvas, monthLabel, x = 72f, y = 196f, size = 64f, color = white, bold = true)
-        text(canvas, "Retrospectiva do mês", x = 72f, y = 248f, size = 32f, color = muted)
+        text(canvas, tr(R.string.recap_title_suffix, "Retrospectiva do mês"), x = 72f, y = 248f, size = 32f, color = muted)
 
         // Cartão principal.
         val cardTop = 300f
@@ -123,14 +128,18 @@ object RecapImageFactory {
             drawCentered(canvas, initials, photoCx, photoCy, 56f, white, bold = true)
         }
 
-        val name = identity.displayName.ifBlank { "Atleta" }
+        val name = identity.displayName.ifBlank { tr(R.string.recap_athlete_fallback, "Atleta") }
         text(canvas, name, x = 292f, y = photoCy - 18f, size = 52f, color = white, bold = true)
         identity.titleLabel?.let { title ->
             text(canvas, title, x = 292f, y = photoCy + 30f, size = 30f, color = accentArgb, bold = true)
         }
         text(
             canvas,
-            "Nível ${progress.current.label} · ${identity.sexLabel}",
+            if (context != null) {
+                context.getString(R.string.recap_level_line, progress.current.label, identity.sexLabel)
+            } else {
+                "Nível ${progress.current.label} · ${identity.sexLabel}"
+            },
             x = 292f, y = photoCy + if (identity.titleLabel != null) 74f else 34f,
             size = 30f, color = muted,
         )
@@ -165,12 +174,12 @@ object RecapImageFactory {
         val gridTop = cardTop + 300f
         val colX = listOf(96f, (WIDTH / 2).toFloat() + 8f)
         val stats = listOf(
-            "Treinos" to recap.sessions.toString(),
-            "Dias ativos" to recap.activeDays.toString(),
-            "Volume" to formatVolume(recap.totalVolumeKg),
-            "Séries" to recap.totalSets.toString(),
-            "Tarefas" to recap.tasksCompleted.toString(),
-            "Água (média/dia)" to "${recap.averageWaterMl} ml",
+            tr(R.string.recap_workouts, "Treinos") to recap.sessions.toString(),
+            tr(R.string.recap_active_days, "Dias ativos") to recap.activeDays.toString(),
+            tr(R.string.recap_volume, "Volume") to formatVolume(recap.totalVolumeKg, pt),
+            tr(R.string.recap_sets, "Séries") to recap.totalSets.toString(),
+            tr(R.string.recap_tasks, "Tarefas") to recap.tasksCompleted.toString(),
+            tr(R.string.recap_water_avg, "Água (média/dia)") to "${recap.averageWaterMl} ml",
         )
         stats.forEachIndexed { index, (label, value) ->
             val col = index % 2
@@ -183,7 +192,7 @@ object RecapImageFactory {
 
         // Barras semanais.
         var cursorY = gridTop + 3 * 108f + 44f
-        text(canvas, "TREINOS POR SEMANA", x = 96f, y = cursorY, size = 24f, color = muted, bold = true, spacing = 2f)
+        text(canvas, tr(R.string.recap_weekly, "TREINOS POR SEMANA").uppercase(pt), x = 96f, y = cursorY, size = 24f, color = muted, bold = true, spacing = 2f)
         cursorY += 26f
         val weeks = recap.weeklySessions.ifEmpty { listOf(0) }
         val maxWeek = weeks.maxOrNull()?.coerceAtLeast(1) ?: 1
@@ -204,18 +213,41 @@ object RecapImageFactory {
         // Água + ficha mais treinada + comparação.
         val detailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = muted; textSize = 30f }
         canvas.drawText(
-            "Água: ${recap.waterDaysOnGoal} ${if (recap.waterDaysOnGoal == 1) "dia" else "dias"} na meta · média ${recap.averageWaterMl} ml/dia",
+            tr(
+                R.string.recap_water_line,
+                "Água: ${recap.waterDaysOnGoal} ${if (recap.waterDaysOnGoal == 1) "dia" else "dias"} na meta · média ${recap.averageWaterMl} ml/dia",
+            ).let { template ->
+                if (context != null) {
+                    context.getString(
+                        R.string.recap_water_line,
+                        recap.waterDaysOnGoal,
+                        if (recap.waterDaysOnGoal == 1) tr(R.string.recap_day_word, "dia") else tr(R.string.recap_days_word, "dias"),
+                        recap.averageWaterMl,
+                    )
+                } else {
+                    template
+                }
+            },
             96f, cursorY, detailPaint,
         )
         cursorY += 48f
         recap.topTemplateName?.let { top ->
-            canvas.drawText("Ficha mais treinada: $top", 96f, cursorY, detailPaint)
+            canvas.drawText(
+                if (context != null) context.getString(R.string.recap_top_routine, top)
+                else "Ficha mais treinada: $top",
+                96f, cursorY, detailPaint,
+            )
             cursorY += 48f
         }
         if (recap.previousMonthSessions > 0) {
             val delta = recap.sessions - recap.previousMonthSessions
             val arrow = if (delta >= 0) "↑" else "↓"
-            val line = if (delta >= 0) {
+            val line = if (context != null) {
+                context.getString(
+                    if (delta >= 0) R.string.recap_vs_up else R.string.recap_vs_down,
+                    if (delta >= 0) delta else -delta,
+                )
+            } else if (delta >= 0) {
                 "$arrow $delta vs. mês anterior"
             } else {
                 "$arrow ${-delta} vs. mês anterior — mês que vem você retoma!"
@@ -225,13 +257,17 @@ object RecapImageFactory {
         }
         if (recap.longestSessionMillis > 0) {
             canvas.drawText(
-                "Treino mais longo: ${formatDuration(recap.longestSessionMillis)}",
+                if (context != null) {
+                    context.getString(R.string.recap_longest, formatDuration(recap.longestSessionMillis))
+                } else {
+                    "Treino mais longo: ${formatDuration(recap.longestSessionMillis)}"
+                },
                 96f, cursorY, detailPaint,
             )
         }
 
         // Rodapé.
-        text(canvas, "GymFiik — seus treinos, no seu aparelho", x = 72f, y = HEIGHT - 48f, size = 26f, color = muted)
+        text(canvas, tr(R.string.recap_footer, "GymFiik — seus treinos, no seu aparelho"), x = 72f, y = HEIGHT - 48f, size = 26f, color = muted)
         return bitmap
     }
 
@@ -292,9 +328,9 @@ object RecapImageFactory {
         canvas.drawText(value, cx, cy - (fm.ascent + fm.descent) / 2f, paint)
     }
 
-    private fun formatVolume(valueKg: Double): String =
-        if (valueKg >= 1000) "${formatDecimalValue(valueKg / 1000)} t"
-        else "${formatDecimalValue(valueKg)} kg"
+    private fun formatVolume(valueKg: Double, locale: Locale = Locale.getDefault()): String =
+        if (valueKg >= 1000) "${formatDecimalValue(valueKg / 1000, locale)} t"
+        else "${formatDecimalValue(valueKg, locale)} kg"
 
     private fun formatDuration(millis: Long): String {
         val totalSeconds = millis / 1000

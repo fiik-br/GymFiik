@@ -376,6 +376,7 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
     val context = androidx.compose.ui.platform.LocalContext.current
     val accent = LocalAccentColor.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val appLocale = LocalAppLocale.current
     var exportError by remember { mutableStateOf<String?>(null) }
     val saveLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("image/png"),
@@ -411,20 +412,19 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                 )
             } else {
                 Text(
-                    text = "${r.sessions} treinos · ${r.activeDays} dias ativos · " +
-                        "${formatVolume(r.totalVolumeKg)} de volume",
+                    text = stringResource(R.string.profile_recap_line1, r.sessions, r.activeDays, formatVolume(r.totalVolumeKg)),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Text(
-                    text = "${r.totalSets} séries · ${r.tasksCompleted} tarefas · " +
-                        "nível ${r.currentRankLabel}",
+                    text = stringResource(R.string.profile_recap_line2, r.totalSets, r.tasksCompleted, r.currentRankLabel),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (r.previousMonthSessions > 0) {
                     val delta = r.sessions - r.previousMonthSessions
                     Text(
-                        text = if (delta >= 0) "↑ $delta vs. mês anterior" else "↓ ${-delta} vs. mês anterior — mês que vem você retoma!",
+                        text = if (delta >= 0) stringResource(R.string.profile_recap_up, delta)
+                        else stringResource(R.string.profile_recap_down, -delta),
                         style = MaterialTheme.typography.bodySmall,
                         color = accent,
                     )
@@ -437,7 +437,7 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                             color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { exportError = null }) { Text("OK") }
+                        TextButton(onClick = { exportError = null }) { Text(stringResource(R.string.common_ok)) }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -458,7 +458,7 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                                         photoPath = mediaState.selectedPhotoPath,
                                         sexLabel = "Perfil",
                                     )
-                                    val bitmap = RecapImageFactory.render(r, state.ranking, identity, accent)
+                                    val bitmap = RecapImageFactory.render(r, state.ranking, identity, accent, locale = appLocale, context = context)
                                     pendingRecapBitmap = bitmap
                                     val file = RecapImageFactory.writePng(context, bitmap, r.month)
                                     val uri = androidx.core.content.FileProvider.getUriForFile(
@@ -499,7 +499,7 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                                         photoPath = mediaState.selectedPhotoPath,
                                         sexLabel = "Perfil",
                                     )
-                                    pendingRecapBitmap = RecapImageFactory.render(r, state.ranking, identity, accent)
+                                    pendingRecapBitmap = RecapImageFactory.render(r, state.ranking, identity, accent, locale = appLocale, context = context)
                                 }.onFailure {
                                     withContext(Dispatchers.Main) {
                                         exportError = "Não foi possível gerar a imagem."
@@ -543,35 +543,34 @@ private fun StreakCompanionCard(state: ProfileUiState, viewModel: ProfileViewMod
                 CompanionAvatar(stage = stage, accessoryLabel = accessory, modifier = Modifier.size(72.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Sequência semanal",
+                        text = stringResource(R.string.profile_weekly_streak),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
                         text = when {
-                            streak.weeksInStreak == 0 ->
-                                "Complete sua meta nesta semana para começar sua sequência."
-                            streak.weeksInStreak == 1 -> "1 semana seguida batendo a meta."
-                            else -> "${streak.weeksInStreak} semanas seguidas batendo a meta."
+                            streak.weeksInStreak == 0 -> stringResource(R.string.profile_streak_none)
+                            streak.weeksInStreak == 1 -> stringResource(R.string.profile_streak_one)
+                            else -> stringResource(R.string.profile_streak_many, streak.weeksInStreak)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = "Companheiro: ${stage.label}" +
-                            (accessory?.let { " · acessório: $it" } ?: ""),
+                        text = stringResource(R.string.profile_companion, companionStageLabel(stage)) +
+                            (accessory?.let { " · " + stringResource(R.string.profile_accessory, it) } ?: ""),
                         style = MaterialTheme.typography.labelLarge,
                         color = accent,
                     )
                     if (streak.freezesAvailable > 0) {
                         Text(
-                            text = "Congelamentos guardados: ${streak.freezesAvailable} (uma semana difícil não zera tudo).",
+                            text = stringResource(R.string.profile_freezes_saved, streak.freezesAvailable),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (streak.lastMissedWeekProtected) {
                         Text(
-                            text = "Sua sequência foi protegida por um congelamento. Segue o jogo!",
+                            text = stringResource(R.string.profile_streak_protected),
                             style = MaterialTheme.typography.bodySmall,
                             color = accent,
                         )
@@ -587,14 +586,14 @@ private fun StreakCompanionCard(state: ProfileUiState, viewModel: ProfileViewMod
                 color = accent,
             )
             Text(
-                text = "${streak.currentWeekSessions} de ${viewModel.weeklyGoalValue()} treinos nesta semana" +
-                    if (streak.currentWeekGoalMet) " — meta batida!" else ".",
+                text = stringResource(R.string.home_weekly_progress, streak.currentWeekSessions, viewModel.weeklyGoalValue()) +
+                    if (streak.currentWeekGoalMet) " ✓" else ".",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             chestReward?.let { chest ->
                 Text(
-                    text = "${chest.rewardLabel} aberto: +${chest.rewardXp} XP!",
+                    text = stringResource(R.string.profile_chest_opened, chest.rewardLabel, chest.rewardXp),
                     style = MaterialTheme.typography.titleSmall,
                     color = accent,
                 )
@@ -606,7 +605,7 @@ private fun StreakCompanionCard(state: ProfileUiState, viewModel: ProfileViewMod
                 },
                 enabled = streak.currentWeekGoalMet,
             ) {
-                Text(if (streak.currentWeekGoalMet) "Abrir baú da semana" else "Baú da semana (bata a meta para abrir)")
+                Text(if (streak.currentWeekGoalMet) stringResource(R.string.profile_open_weekly_chest) else stringResource(R.string.profile_chest_locked_hint))
             }
         }
     }
@@ -665,12 +664,12 @@ private fun ChallengesSection(viewModel: ProfileViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("DESAFIOS PESSOAIS", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = { showCreate = true }) { Text("Novo desafio") }
+                Text(stringResource(R.string.profile_personal_challenges), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { showCreate = true }) { Text(stringResource(R.string.profile_new_challenge)) }
             }
             if (challenges.isEmpty()) {
                 Text(
-                    text = "Nenhum desafio ativo. Crie um de 7, 14 ou 28 dias — treinos, água, tarefas ou volume.",
+                    text = stringResource(R.string.profile_no_active_challenge),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -690,7 +689,7 @@ private fun ChallengesSection(viewModel: ProfileViewModel) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(challenge.title, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    text = "${challenge.type.label} · faltam ${challenge.daysRemaining(java.time.LocalDate.now())} dias",
+                                    text = "${challenge.type.label} · " + stringResource(R.string.profile_days_left, challenge.daysRemaining(java.time.LocalDate.now())),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -729,10 +728,10 @@ private fun ChallengesSection(viewModel: ProfileViewModel) {
                         )
                         Row {
                             TextButton(onClick = { viewModel.claimChallengeMilestones(challenge.id) }) {
-                                Text("Resgatar marcos")
+                                Text(stringResource(R.string.profile_claim_milestones))
                             }
                             TextButton(onClick = { viewModel.deleteChallenge(challenge.id) }) {
-                                Text("Excluir", color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -765,13 +764,13 @@ private fun CreateChallengeDialog(
 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Novo desafio") },
+        title = { Text(stringResource(R.string.profile_new_challenge)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Nome do desafio") },
+                    label = { Text(stringResource(R.string.profile_challenge_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -814,9 +813,21 @@ private fun CreateChallengeDialog(
         },
         confirmButton = {
             TextButton(onClick = { onCreate(title, type, target, days) }, enabled = title.isNotBlank()) {
-                Text("Criar desafio")
+                Text(stringResource(R.string.profile_create_challenge))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
+
+@Composable
+private fun companionStageLabel(stage: com.gymfiik.app.domain.model.CompanionStage): String =
+    stringResource(
+        when (stage) {
+            com.gymfiik.app.domain.model.CompanionStage.SEED -> R.string.companion_seed
+            com.gymfiik.app.domain.model.CompanionStage.SPROUT -> R.string.companion_sprout
+            com.gymfiik.app.domain.model.CompanionStage.FLAME -> R.string.companion_flame
+            com.gymfiik.app.domain.model.CompanionStage.BLAZE -> R.string.companion_blaze
+            com.gymfiik.app.domain.model.CompanionStage.LEGEND -> R.string.companion_legend
+        },
+    )

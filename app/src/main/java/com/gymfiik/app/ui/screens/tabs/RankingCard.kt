@@ -133,7 +133,7 @@ fun RankingCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "${formatRankingPoints(progress.totalPoints)} pontos",
+                    text = stringResource(R.string.ranking_points_total, formatRankingPoints(progress.totalPoints)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(stringResource(R.string.ranking_view_pass), color = accent)
@@ -167,9 +167,7 @@ private fun RankingPassSheet(
         ) {
             Text(stringResource(R.string.ranking_pass_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                text = "Progressão pessoal por volume treinado. Cada nível libera uma " +
-                    "recompensa visual (medalha e moldura) — o topo é conquista de " +
-                    "constância ao longo de meses, não de umas poucas sessões.",
+                text = stringResource(R.string.ranking_progress_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -179,12 +177,12 @@ private fun RankingPassSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "${progress.current.label} · ${formatRankingPoints(progress.totalPoints)} pontos",
+                    text = stringResource(R.string.ranking_current_line, progress.current.label, formatRankingPoints(progress.totalPoints)),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 if (progress.next != null) {
                     Text(
-                        text = "Faltam ${formatRankingPoints(progress.pointsToNext ?: 0)}",
+                        text = stringResource(R.string.ranking_missing, formatRankingPoints(progress.pointsToNext ?: 0)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -196,10 +194,7 @@ private fun RankingPassSheet(
                 color = accent,
             )
             Text(
-                text = "Como ganhar pontos: cada série soma 10% do volume " +
-                    "(carga × repetições), com bônus de até 20% conforme as " +
-                    "repetições. Só sessões concluídas contam, e o total é " +
-                    "recalculado do histórico — abrir o app nunca duplica pontos.",
+                text = stringResource(R.string.ranking_how_work),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -244,7 +239,7 @@ private fun RankingPassSheet(
                             if (state == "Concluído") {
                                 Icon(
                                     Icons.Filled.Check,
-                                    contentDescription = "Concluído",
+                                    contentDescription = stringResource(R.string.medals_completed),
                                     tint = tierColor(level.tier),
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -285,7 +280,7 @@ private fun RankingPassSheet(
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.align(Alignment.End),
-            ) { Text("Fechar") }
+            ) { Text(stringResource(R.string.common_close)) }
         }
     }
 }
@@ -334,7 +329,7 @@ fun MedalShowcase(
                     color = accent.copy(alpha = 0.14f),
                 ) {
                     Text(
-                        text = "$earned de ${rewards.size} conquistadas",
+                        text = stringResource(R.string.medals_count_short, earned, rewards.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = accent,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -375,8 +370,7 @@ fun MedalShowcase(
                     progress.next?.let { next ->
                         val nextReward = rewards[next.index]
                         Text(
-                            text = "Próxima: ${nextReward.medal} " +
-                                "(${formatRankingPoints(progress.pointsToNext ?: 0)} pts)",
+                            text = stringResource(R.string.medals_next_short, nextReward.medal, formatRankingPoints(progress.pointsToNext ?: 0)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -440,7 +434,7 @@ fun MedalShowcase(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "${reward.level.label} · ${formatRankingPoints(reward.level.threshold)} pontos",
+                        text = stringResource(R.string.medals_level_points, reward.level.label, formatRankingPoints(reward.level.threshold)),
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(reward.perk)
@@ -473,7 +467,7 @@ fun MedalShowcase(
                             else if (unlocked) "Fixar no topo" else "Fixar",
                         )
                     }
-                    TextButton(onClick = { selectedIndex = null }) { Text("Fechar") }
+                    TextButton(onClick = { selectedIndex = null }) { Text(stringResource(R.string.common_close)) }
                 }
             },
         )
@@ -555,7 +549,7 @@ private fun MedalDisc(
             } else {
                 Icon(
                     Icons.Filled.Lock,
-                    contentDescription = "Bloqueada",
+                    contentDescription = stringResource(R.string.medals_blocked),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                     modifier = Modifier.size(size * 0.34f),
                 )
