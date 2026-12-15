@@ -3,7 +3,8 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Retrospectiva mensal em PNG legível: acento clareado, medalha na cor da faixa e barras semanais visíveis.",
+    "Idioma do app: escolha na configuração inicial ou em Configurações → Aparência. Sem escolha, o app segue o idioma do aparelho (inglês quando não houver tradução).",
+    "Português, inglês, espanhol, francês, alemão, italiano e japonês — com datas e números no formato do idioma escolhido.",
     "Aviso: se o Play Protect marcar o APK como nocivo, é falso positivo — o app só usa a biblioteca padrão do Android para buscar a atualização e a instalação só ocorre com a sua permissão.",
 )
 
