@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.BuildConfig
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.Sex
 import com.gymfiik.app.media.ProfileImageKind
 import com.gymfiik.app.repository.SettingsRepository
@@ -84,6 +85,7 @@ import kotlinx.coroutines.launch
 
 private enum class OnboardingStep(val title: String, val subtitle: String) {
     WELCOME("Bem-vindo ao GymFiik", "Vamos configurar o app em poucos segundos."),
+    LANGUAGE("Idioma do app", "Escolha o idioma ou siga o do aparelho (inglês se não houver tradução)."),
     NAME("Como podemos te chamar?", "Pode pular; você altera depois no Perfil."),
     AGE("Qual a sua idade?", "Opcional. Usada só para personalizar suas métricas."),
     SEX("Qual o seu sexo?", "Define a figura das métricas. Opcional."),
@@ -107,6 +109,9 @@ fun OnboardingScreen(
     var name by remember { mutableStateOf("") }
     var ageText by remember { mutableStateOf("") }
     var sex by remember { mutableStateOf(Sex.UNSPECIFIED) }
+    val appLanguageState by repository.appLanguage.collectAsStateWithLifecycle(
+        initialValue = com.gymfiik.app.ui.theme.AppLanguage.AUTO,
+    )
 
     val accentArgb by repository.accentArgb.collectAsStateWithLifecycle(initialValue = AccentOptions.GRAFITE.argb)
     val themeMode by repository.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.LIGHT)
@@ -200,6 +205,12 @@ fun OnboardingScreen(
                         OnboardingHeader(s, pulse, animatedAccent)
                         when (s) {
                             OnboardingStep.WELCOME, OnboardingStep.DONE -> Unit
+                            OnboardingStep.LANGUAGE -> LanguageStep(
+                                current = appLanguageState,
+                                onPick = { picked ->
+                                    scope.launch { repository.setAppLanguage(picked) }
+                                },
+                            )
                             OnboardingStep.NAME -> OutlinedTextField(
                                 value = name, onValueChange = { name = it }, singleLine = true,
                                 label = { Text("Seu nome") }, modifier = Modifier.fillMaxWidth(),
@@ -352,3 +363,53 @@ private fun ImagePick(label: String, icon: androidx.compose.ui.graphics.vector.I
         Button(onClick = onPick) { Icon(icon, contentDescription = null); Spacer(Modifier.width(6.dp)); Text(label) }
     }
 }
+
+@Composable
+private fun LanguageStep(
+    current: com.gymfiik.app.ui.theme.AppLanguage,
+    onPick: (com.gymfiik.app.ui.theme.AppLanguage) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        com.gymfiik.app.ui.theme.AppLanguage.entries.forEach { language ->
+            val selected = language == current
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onPick(language) }
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.RadioButton(
+                    selected = selected,
+                    onClick = { onPick(language) },
+                )
+                Text(
+                    text = when (language) {
+                        com.gymfiik.app.ui.theme.AppLanguage.AUTO ->
+                            stringResourceCompat(R.string.app_language_auto)
+                        com.gymfiik.app.ui.theme.AppLanguage.ENGLISH ->
+                            stringResourceCompat(R.string.language_english)
+                        com.gymfiik.app.ui.theme.AppLanguage.PORTUGUESE ->
+                            stringResourceCompat(R.string.language_portuguese)
+                        com.gymfiik.app.ui.theme.AppLanguage.SPANISH ->
+                            stringResourceCompat(R.string.language_spanish)
+                        com.gymfiik.app.ui.theme.AppLanguage.FRENCH ->
+                            stringResourceCompat(R.string.language_french)
+                        com.gymfiik.app.ui.theme.AppLanguage.GERMAN ->
+                            stringResourceCompat(R.string.language_german)
+                        com.gymfiik.app.ui.theme.AppLanguage.ITALIAN ->
+                            stringResourceCompat(R.string.language_italian)
+                        com.gymfiik.app.ui.theme.AppLanguage.JAPANESE ->
+                            stringResourceCompat(R.string.language_japanese)
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun stringResourceCompat(@androidx.annotation.StringRes id: Int): String =
+    androidx.compose.ui.res.stringResource(id)

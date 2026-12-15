@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Idioma do app -->
+    <string name="app_language">Idioma do app</string>
+    <string name="app_language_auto">Automático (sistema)</string>
+    <string name="app_language_note">Segue o idioma do aparelho até você escolher um idioma específico.</string>
+    <string name="language_english">English</string>
+    <string name="language_portuguese">Português</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_french">Français</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_italian">Italiano</string>
+    <string name="language_japanese">日本語</string>
+    <string name="onboarding_language_title">Idioma do app</string>
+    <string name="onboarding_language_subtitle">Escolha o idioma ou siga o do aparelho (inglês se não houver tradução).</string>
+</resources>

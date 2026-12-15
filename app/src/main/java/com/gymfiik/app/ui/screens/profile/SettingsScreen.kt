@@ -83,6 +83,7 @@ fun SettingsScreen(
     val age by viewModel.age.collectAsState(initialValue = null)
     val sex by viewModel.sex.collectAsState(initialValue = Sex.UNSPECIFIED)
     val weeklyGoal by viewModel.weeklyGoal.collectAsState(initialValue = 3)
+    val appLanguage by viewModel.appLanguage.collectAsState(initialValue = com.gymfiik.app.ui.theme.AppLanguage.AUTO)
     val profileFrameTier by viewModel.profileFrameTier.collectAsState(initialValue = null)
     val profileTitle by viewModel.profileTitle.collectAsState(initialValue = null)
     val profileUiState by viewModel.state.collectAsState(initialValue = com.gymfiik.app.ui.screens.tabs.ProfileUiState())
@@ -97,6 +98,7 @@ fun SettingsScreen(
     var showVersionLog by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
     var showThemeModePicker by remember { mutableStateOf(false) }
+    var showLanguagePicker by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -138,6 +140,31 @@ fun SettingsScreen(
                         }
                         Text(
                             text = themeMode.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+                GymFiikPanelDivider()
+                GymFiikPanelRow(onClick = { showLanguagePicker = true }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                androidx.compose.ui.res.stringResource(com.gymfiik.app.R.string.app_language),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                androidx.compose.ui.res.stringResource(com.gymfiik.app.R.string.app_language_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Text(
+                            text = appLanguage.nativeLabel,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -435,6 +462,17 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showLanguagePicker) {
+        AppLanguageSheet(
+            current = appLanguage,
+            onPick = { language ->
+                viewModel.setAppLanguage(language)
+                showLanguagePicker = false
+            },
+            onDismiss = { showLanguagePicker = false },
+        )
     }
 
     if (showAccentPicker) {

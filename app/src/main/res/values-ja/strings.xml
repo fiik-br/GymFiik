@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_language">アプリの言語</string>
+    <string name="app_language_auto">自動（システム）</string>
+    <string name="app_language_note">特定の言語を選ぶまで端末の言語に従います。</string>
+    <string name="language_english">English</string>
+    <string name="language_portuguese">Português</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_french">Français</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_italian">Italiano</string>
+    <string name="language_japanese">日本語</string>
+    <string name="onboarding_language_title">アプリの言語</string>
+    <string name="onboarding_language_subtitle">言語を選ぶか端末に従ってください（なければ英語）。</string>
+</resources>

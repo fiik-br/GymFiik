@@ -363,6 +363,15 @@ class ProfileViewModel(
         viewModelScope.launch { settingsRepository.setWeeklyGoalSessions(goal) }
     }
 
+    /** Idioma do app (AUTO = seguir o sistema a cada abertura). */
+    val appLanguage: StateFlow<com.gymfiik.app.ui.theme.AppLanguage> =
+        settingsRepository.appLanguage
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.gymfiik.app.ui.theme.AppLanguage.AUTO)
+
+    fun setAppLanguage(language: com.gymfiik.app.ui.theme.AppLanguage) {
+        viewModelScope.launch { settingsRepository.setAppLanguage(language) }
+    }
+
     fun setBlockScreenCapture(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setBlockScreenCapture(enabled) }
     }
