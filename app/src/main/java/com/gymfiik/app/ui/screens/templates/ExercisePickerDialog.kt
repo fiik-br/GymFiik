@@ -72,6 +72,7 @@ fun ExercisePickerDialog(
     onCreateExercise: (name: String, muscleGroup: String, onComplete: (Result<Long>) -> Unit) -> Unit,
 ) {
     var filter by remember { mutableStateOf("") }
+    val pickerCreateFailedMessage = stringResource(R.string.picker_create_failed)
     var selectedIds by remember { mutableStateOf(emptySet<Long>()) }
     // Exercícios criados aqui podem ser confirmados antes de o Flow do Room
     // emitir a nova linha; guardamos uma cópia leve para não perder a seleção.
@@ -108,9 +109,9 @@ fun ExercisePickerDialog(
         title = {
             Text(
                 if (selectedIds.isEmpty()) {
-                    "Adicionar exercícios"
+                    stringResource(R.string.picker_add_exercises)
                 } else {
-                    "Adicionar exercícios (${selectedIds.size})"
+                    stringResource(R.string.picker_add_exercises_count, selectedIds.size)
                 },
             )
         },
@@ -132,9 +133,9 @@ fun ExercisePickerDialog(
                     TextButton(onClick = { openCustomForm(filter.trim()) }) {
                         Text(
                             if (filter.isBlank()) {
-                                "Criar exercício"
+                                stringResource(R.string.picker_create_exercise)
                             } else {
-                                "Criar \"${filter.trim()}\""
+                                stringResource(R.string.picker_create_named, filter.trim())
                             },
                         )
                     }
@@ -299,7 +300,7 @@ fun ExercisePickerDialog(
                                 },
                                 onFailure = { error ->
                                     // Nome e grupo permanecem para nova tentativa.
-                                    customError = error.message ?: "Não foi possível criar o exercício"
+                                    customError = error.message ?: pickerCreateFailedMessage
                                 },
                             )
                         }
@@ -351,7 +352,7 @@ private fun PickerExerciseRow(
             )
             Text(
                 text = exercise.primaryMuscleGroup?.takeIf { it.isNotBlank() }
-                    ?: "Sem grupo muscular",
+                    ?: stringResource(R.string.exercise_no_muscle_group),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -382,7 +383,7 @@ private fun ExerciseDetailsDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExercisePhoto(
                     photoPath = exercise.photoUri,
-                    fallbackLabel = "Sem foto",
+                    fallbackLabel = stringResource(R.string.exercise_no_photo),
                     contentDescription = stringResource(R.string.exercise_photo_cd),
                     shape = RoundedCornerShape(12.dp),
                     muscleGroup = exercise.primaryMuscleGroup,
@@ -391,11 +392,11 @@ private fun ExerciseDetailsDialog(
                         .height(160.dp),
                 )
                 Text(
-                    text = "Grupo: ${exercise.primaryMuscleGroup?.takeIf { it.isNotBlank() } ?: "Não informado"}",
+                    text = stringResource(R.string.exercise_group_line, exercise.primaryMuscleGroup?.takeIf { it.isNotBlank() } ?: stringResource(R.string.exercise_not_informed)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "Equipamento: ${exercise.equipment?.takeIf { it.isNotBlank() } ?: "Não informado"}",
+                    text = stringResource(R.string.exercise_equipment_line, exercise.equipment?.takeIf { it.isNotBlank() } ?: stringResource(R.string.exercise_not_informed)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
@@ -404,7 +405,7 @@ private fun ExerciseDetailsDialog(
                 )
                 Text(
                     text = exercise.notes?.takeIf { it.isNotBlank() }
-                        ?: "Nenhuma instrução cadastrada para este exercício.",
+                        ?: stringResource(R.string.exercise_no_instructions),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

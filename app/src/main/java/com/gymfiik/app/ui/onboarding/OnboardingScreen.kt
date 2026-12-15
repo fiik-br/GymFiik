@@ -292,8 +292,8 @@ private fun OnboardingHeader(step: OnboardingStep, pulse: Float, accent: Color) 
 @Composable
 private fun SexPicker(selected: Sex, onPick: (Sex) -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SexCard("Homem", Icons.Filled.Person, selected == Sex.HOMEM, Modifier.weight(1f)) { onPick(Sex.HOMEM) }
-        SexCard("Mulher", Icons.Filled.Person, selected == Sex.MULHER, Modifier.weight(1f)) { onPick(Sex.MULHER) }
+        SexCard(stringResource(R.string.sex_male), Icons.Filled.Person, selected == Sex.HOMEM, Modifier.weight(1f)) { onPick(Sex.HOMEM) }
+        SexCard(stringResource(R.string.sex_female), Icons.Filled.Person, selected == Sex.MULHER, Modifier.weight(1f)) { onPick(Sex.MULHER) }
     }
     TextButton(onClick = { onPick(Sex.UNSPECIFIED) }) { Text(stringResource(R.string.onboarding_skip)) }
 }

@@ -133,7 +133,7 @@ fun UpdateGate(
                         exit = if (reduceMotion) fadeOut() else shrinkVertically(),
                     ) {
                         Text(
-                            text = current.notes.ifBlank { "Sem notas nesta versão." },
+                            text = current.notes.ifBlank { stringResource(R.string.update_no_notes) },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
@@ -189,7 +189,7 @@ fun UpdateGate(
             },
             confirmButton = {
                 TextButton(onClick = viewModel::openInstallPermissionSettings) {
-                    Text("Abrir configurações", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.update_open_settings), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {

@@ -74,6 +74,27 @@ fun BodyMetricFormScreen(
 ) {
     val state by viewModel.formState.collectAsState()
     var showDatePicker by remember { mutableStateOf(false) }
+    val errorStrings = BodyMetricErrorStrings(
+        fieldLabels = mapOf(
+            BodyMetricField.WEIGHT_KG to stringResource(R.string.metrics_field_weight_kg),
+            BodyMetricField.BODY_FAT_PERCENT to stringResource(R.string.metrics_field_body_fat_percent),
+            BodyMetricField.CHEST_CM to stringResource(R.string.metrics_field_chest_cm),
+            BodyMetricField.WAIST_CM to stringResource(R.string.metrics_field_waist_cm),
+            BodyMetricField.HIP_CM to stringResource(R.string.metrics_field_hip_cm),
+            BodyMetricField.LEFT_ARM_CM to stringResource(R.string.metrics_field_left_arm_cm),
+            BodyMetricField.RIGHT_ARM_CM to stringResource(R.string.metrics_field_right_arm_cm),
+            BodyMetricField.LEFT_THIGH_CM to stringResource(R.string.metrics_field_left_thigh_cm),
+            BodyMetricField.RIGHT_THIGH_CM to stringResource(R.string.metrics_field_right_thigh_cm),
+            BodyMetricField.NOTES to stringResource(R.string.exercise_notes),
+        ),
+        mustBeNumber = stringResource(R.string.metrics_error_must_be_number),
+        mustBeFinite = stringResource(R.string.metrics_error_must_be_finite),
+        mustBePositive = stringResource(R.string.metrics_error_must_be_positive),
+        mustBeAtMost = stringResource(R.string.metrics_error_must_be_at_most),
+        atLeastOne = stringResource(R.string.metrics_error_at_least_one),
+        invalidEntry = stringResource(R.string.metrics_error_invalid_entry),
+        saveFailed = stringResource(R.string.metrics_error_save_failed),
+    )
 
     // A completed save pops the form; the list updates reactively.
     LaunchedEffect(state.saved) {
@@ -195,7 +216,7 @@ fun BodyMetricFormScreen(
             OutlinedTextField(
                 value = state.draft.notes,
                 onValueChange = { viewModel.updateField(BodyMetricField.NOTES, it) },
-                label = { Text(BodyMetricField.NOTES.label) },
+                label = { Text(bodyMetricFieldLabel(BodyMetricField.NOTES)) },
                 enabled = !state.saving,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -208,7 +229,7 @@ fun BodyMetricFormScreen(
             }
             GymFiikPrimaryButton(
                 text = stringResource(R.string.common_save),
-                onClick = { viewModel.save() },
+                onClick = { viewModel.save(errorStrings) },
                 enabled = canSubmitBodyMetricForm(state),
             )
 
@@ -256,10 +277,27 @@ private fun MetricTextField(
     OutlinedTextField(
         value = value,
         onValueChange = { onValueChange(field, it) },
-        label = { Text(field.label) },
+        label = { Text(bodyMetricFieldLabel(field)) },
         singleLine = true,
         enabled = enabled,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         modifier = modifier,
     )
 }
+
+@Composable
+private fun bodyMetricFieldLabel(field: BodyMetricField): String =
+    stringResource(
+        when (field) {
+            BodyMetricField.WEIGHT_KG -> R.string.metrics_field_weight_kg
+            BodyMetricField.BODY_FAT_PERCENT -> R.string.metrics_field_body_fat_percent
+            BodyMetricField.CHEST_CM -> R.string.metrics_field_chest_cm
+            BodyMetricField.WAIST_CM -> R.string.metrics_field_waist_cm
+            BodyMetricField.HIP_CM -> R.string.metrics_field_hip_cm
+            BodyMetricField.LEFT_ARM_CM -> R.string.metrics_field_left_arm_cm
+            BodyMetricField.RIGHT_ARM_CM -> R.string.metrics_field_right_arm_cm
+            BodyMetricField.LEFT_THIGH_CM -> R.string.metrics_field_left_thigh_cm
+            BodyMetricField.RIGHT_THIGH_CM -> R.string.metrics_field_right_thigh_cm
+            BodyMetricField.NOTES -> R.string.exercise_notes
+        },
+    )

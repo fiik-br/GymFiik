@@ -85,6 +85,7 @@ fun ExerciseFormScreen(
         if (uri != null) viewModel.onGalleryResult(uri)
     }
 
+    val cameraUnavailableMessage = stringResource(R.string.camera_unavailable)
     fun launchCamera() {
         val uri = viewModel.prepareCapture() ?: run {
             actionError = "Falha ao abrir a câmera"
@@ -99,7 +100,7 @@ fun ExerciseFormScreen(
             cameraLauncher.launch(cameraIntent)
         } catch (e: ActivityNotFoundException) {
             viewModel.onCaptureResult(success = false)
-            actionError = "Nenhum app de câmera disponível"
+            actionError = cameraUnavailableMessage
         }
     }
 
@@ -108,7 +109,7 @@ fun ExerciseFormScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(if (exerciseId == 0L) "Novo exercício" else "Editar exercício")
+                    Text(if (exerciseId == 0L) stringResource(R.string.exercises_new) else stringResource(R.string.exercise_edit_title))
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -167,7 +168,7 @@ fun ExerciseFormScreen(
 
                 ExercisePhoto(
                     photoPath = state.photoPath,
-                    fallbackLabel = "Sem foto",
+                    fallbackLabel = stringResource(R.string.exercise_no_photo),
                     contentDescription = stringResource(R.string.exercise_photo_cd),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier

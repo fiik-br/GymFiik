@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -26,9 +27,11 @@ import com.gymfiik.app.ui.theme.LocalAccentColor
 fun GitHubLink(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val accent = LocalAccentColor.current
+    val noBrowserMessage = stringResource(R.string.github_no_browser)
+    val openBrowserLabel = stringResource(R.string.github_open_browser)
     Row(
         modifier = modifier
-            .clickable(onClickLabel = "Abrir GitHub no navegador") { openGitHubProfile(context) }
+            .clickable(onClickLabel = openBrowserLabel) { openGitHubProfile(context, noBrowserMessage) }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -47,11 +50,11 @@ fun GitHubLink(modifier: Modifier = Modifier) {
     }
 }
 
-private fun openGitHubProfile(context: Context) {
+private fun openGitHubProfile(context: Context, noBrowserMessage: String) {
     val intent = Intent(Intent.ACTION_VIEW, "https://github.com/fiik-br".toUri())
     try {
         context.startActivity(intent)
     } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, "Nenhum navegador encontrado", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, noBrowserMessage, Toast.LENGTH_SHORT).show()
     }
 }

@@ -115,7 +115,8 @@ fun ProfileTabScreen(
                     ) {
                         Text(stringResource(R.string.profile_workouts_loads), style = MaterialTheme.typography.titleMedium)
                         val sessionCountLabel =
-                            if (sessionsInPeriod == 1) "1 treino" else "$sessionsInPeriod treinos"
+                            if (sessionsInPeriod == 1) stringResource(R.string.profile_workouts_one)
+                            else stringResource(R.string.profile_workouts_many, sessionsInPeriod)
                         Text(
                             text = "$sessionCountLabel · ${formatVolume(totalVolume)}",
                             style = MaterialTheme.typography.labelLarge,
@@ -186,7 +187,7 @@ fun ProfileTabScreen(
                 period = period,
                 now = now,
             ),
-            periodLabel = period.label.lowercase(),
+            periodLabel = chartPeriodLabel(period).lowercase(LocalAppLocale.current),
             onDismiss = { showChartDetails = false },
         )
     }
@@ -215,7 +216,7 @@ private fun PeriodSelector(
                     border = BorderStroke(1.dp, if (isSelected) LocalAccentColor.current else MaterialTheme.colorScheme.outlineVariant),
                 ) {
                     Text(
-                        text = entry.label,
+                        text = chartPeriodLabel(entry),
                         style = MaterialTheme.typography.labelLarge,
                         color = if (isSelected) LocalAccentColor.current else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -377,6 +378,8 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
     val accent = LocalAccentColor.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val appLocale = LocalAppLocale.current
+    val recapSaveFailedMessage = stringResource(R.string.profile_recap_save_failed)
+    val recapGenerateFailedMessage = stringResource(R.string.profile_recap_generate_failed)
     var exportError by remember { mutableStateOf<String?>(null) }
     val saveLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("image/png"),
@@ -388,7 +391,7 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                     pending.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
                 }
             }.onFailure {
-                exportError = "Não foi possível salvar a imagem."
+                exportError = recapSaveFailedMessage
             }
         }
     }
@@ -476,7 +479,7 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                                     )
                                 }.onFailure {
                                     withContext(Dispatchers.Main) {
-                                        exportError = "Não foi possível gerar a imagem."
+                                        exportError = recapGenerateFailedMessage
                                     }
                                 }
                             }
@@ -502,7 +505,7 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                                     pendingRecapBitmap = RecapImageFactory.render(r, state.ranking, identity, accent, locale = appLocale, context = context)
                                 }.onFailure {
                                     withContext(Dispatchers.Main) {
-                                        exportError = "Não foi possível gerar a imagem."
+                                        exportError = recapGenerateFailedMessage
                                     }
                                 }
                             }
@@ -689,7 +692,7 @@ private fun ChallengesSection(viewModel: ProfileViewModel) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(challenge.title, style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    text = "${challenge.type.label} · " + stringResource(R.string.profile_days_left, challenge.daysRemaining(java.time.LocalDate.now())),
+                                    text = "${challengeTypeLabel(challenge.type)} · " + stringResource(R.string.profile_days_left, challenge.daysRemaining(java.time.LocalDate.now())),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -721,8 +724,7 @@ private fun ChallengesSection(viewModel: ProfileViewModel) {
                             }
                         }
                         Text(
-                            text = "${progress.current} / ${challenge.target} · marco de 100% paga " +
-                                "+150 XP no ranking",
+                            text = stringResource(R.string.profile_challenge_progress_line, progress.current, challenge.target),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -782,12 +784,12 @@ private fun CreateChallengeDialog(
                                 type = option
                                 target = com.gymfiik.app.domain.model.challengeTargetOptions(option).first()
                             },
-                            label = { Text(option.label.take(12)) },
+                            label = { Text(challengeTypeLabel(option).take(12)) },
                             modifier = Modifier.weight(1f),
                         )
                     }
                 }
-                Text("Alvo", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.profile_target), style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     com.gymfiik.app.domain.model.challengeTargetOptions(type).forEach { option ->
                         FilterChip(
@@ -798,13 +800,13 @@ private fun CreateChallengeDialog(
                         )
                     }
                 }
-                Text("Duração", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.profile_duration), style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     com.gymfiik.app.domain.model.CHALLENGE_DURATION_OPTIONS.forEach { option ->
                         FilterChip(
                             selected = days == option,
                             onClick = { days = option },
-                            label = { Text("${option} dias") },
+                            label = { Text(stringResource(R.string.profile_days, option)) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -830,4 +832,21 @@ private fun companionStageLabel(stage: com.gymfiik.app.domain.model.CompanionSta
             com.gymfiik.app.domain.model.CompanionStage.BLAZE -> R.string.companion_blaze
             com.gymfiik.app.domain.model.CompanionStage.LEGEND -> R.string.companion_legend
         },
+    )
+
+@Composable
+private fun challengeTypeLabel(type: com.gymfiik.app.domain.model.ChallengeType): String =
+    stringResource(
+        when (type) {
+            com.gymfiik.app.domain.model.ChallengeType.SESSIONS -> R.string.challenge_type_sessions
+            com.gymfiik.app.domain.model.ChallengeType.WATER_GOAL_DAYS -> R.string.challenge_type_water_days
+            com.gymfiik.app.domain.model.ChallengeType.TASKS -> R.string.challenge_type_tasks
+            com.gymfiik.app.domain.model.ChallengeType.VOLUME_KG -> R.string.challenge_type_volume
+        },
+    )
+
+@Composable
+private fun chartPeriodLabel(period: ChartPeriod): String =
+    stringResource(
+        if (period == ChartPeriod.SEMANA) R.string.profile_period_week else R.string.profile_period_month,
     )

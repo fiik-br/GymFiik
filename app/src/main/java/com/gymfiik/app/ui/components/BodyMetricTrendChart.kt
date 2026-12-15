@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -17,9 +18,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.screens.body.BodyMetricKind
 import com.gymfiik.app.ui.screens.body.BodyMetricTrend
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalAppLocale
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -30,16 +33,33 @@ fun BodyMetricTrendChart(
 ) {
     if (trend.points.isEmpty()) return
     val accent = LocalAccentColor.current
+    val chartContext = LocalContext.current
+    val appLocale = LocalAppLocale.current
+    val kindLabel = chartContext.getString(
+        when (kind) {
+            com.gymfiik.app.ui.screens.body.BodyMetricKind.WEIGHT -> R.string.metrics_weight
+            com.gymfiik.app.ui.screens.body.BodyMetricKind.BODY_FAT -> R.string.metrics_body_fat
+            com.gymfiik.app.ui.screens.body.BodyMetricKind.CHEST -> R.string.metrics_chest
+            com.gymfiik.app.ui.screens.body.BodyMetricKind.WAIST -> R.string.metrics_waist
+            com.gymfiik.app.ui.screens.body.BodyMetricKind.HIP -> R.string.metrics_hips
+            com.gymfiik.app.ui.screens.body.BodyMetricKind.LEFT_ARM -> R.string.metrics_left_arm
+            com.gymfiik.app.ui.screens.body.BodyMetricKind.RIGHT_ARM -> R.string.metrics_right_arm
+            com.gymfiik.app.ui.screens.body.BodyMetricKind.LEFT_THIGH -> R.string.metrics_left_thigh
+            com.gymfiik.app.ui.screens.body.BodyMetricKind.RIGHT_THIGH -> R.string.metrics_right_thigh
+        },
+    )
     val current = trend.points.last().value
     val description = buildString {
-        append(kind.label)
+        append(kindLabel)
         append(": ")
-        append(formatDecimalValue(current))
+        append(formatDecimalValue(current, appLocale))
         append(' ')
         append(kind.unit)
         if (trend.points.size > 1) {
-            append(". Variação ")
-            append(formatDecimalValue(trend.delta))
+            append(". ")
+            append(chartContext.getString(R.string.body_trend_variation))
+            append(' ')
+            append(formatDecimalValue(trend.delta, appLocale))
             append(' ')
             append(kind.unit)
         }
@@ -87,7 +107,7 @@ fun BodyMetricTrendChart(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val formatter = DateTimeFormatter.ofPattern("dd/MM/yy")
+            val formatter = DateTimeFormatter.ofPattern("dd/MM/yy", appLocale)
             Text(
                 text = trend.points.first().date.format(formatter),
                 style = MaterialTheme.typography.bodySmall,

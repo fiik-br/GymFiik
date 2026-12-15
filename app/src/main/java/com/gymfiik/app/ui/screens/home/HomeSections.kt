@@ -422,7 +422,7 @@ internal fun ActiveTemplatesSection(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = if (target > 0) "$completed de $target séries" else "$completed séries registradas",
+                                        text = if (target > 0) stringResource(R.string.home_sets_progress, completed, target) else stringResource(R.string.home_sets_registered, completed),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

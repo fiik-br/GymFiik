@@ -136,7 +136,7 @@ fun AutoBackupScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(R.string.autobackup_drive_folder), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                state.folderLabel ?: "Nenhuma pasta escolhida",
+                                state.folderLabel ?: stringResource(R.string.autobackup_no_folder),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -151,7 +151,7 @@ fun AutoBackupScreen(
                         ) {
                             Text(stringResource(R.string.autobackup_frequency), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                autoBackupIntervalLabel(state.intervalDays),
+                                autoBackupIntervalLabelLocalized(state.intervalDays),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = accent,
                             )
@@ -209,13 +209,11 @@ fun AutoBackupScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        state.lastRunLabel ?: "Nenhum backup automático ainda.",
+                        state.lastRunLabel ?: stringResource(R.string.autobackup_none_yet),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        "O app mantém os ${AutoBackupFiles.MAX_FILES} arquivos " +
-                            "mais recentes na pasta. Outros arquivos lá " +
-                            "nunca são apagados.",
+                        stringResource(R.string.autobackup_retention_note, AutoBackupFiles.MAX_FILES),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -290,7 +288,7 @@ fun AutoBackupScreen(
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(autoBackupIntervalLabel(days))
+                            Text(autoBackupIntervalLabelLocalized(days))
                         }
                     }
                 }
@@ -301,3 +299,13 @@ fun AutoBackupScreen(
         )
     }
 }
+
+@Composable
+private fun autoBackupIntervalLabelLocalized(days: Int): String =
+    stringResource(
+        when (days) {
+            1 -> R.string.autobackup_daily
+            3 -> R.string.autobackup_every_3_days
+            else -> R.string.autobackup_weekly
+        },
+    )

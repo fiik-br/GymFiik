@@ -72,6 +72,7 @@ fun RankingCard(
 ) {
     var showPass by remember { mutableStateOf(false) }
     val accent = LocalAccentColor.current
+    val rankingCd = stringResource(R.string.ranking_personal_cd, progress.current.label)
 
     GymFiikPanel(modifier = modifier) {
         Column(
@@ -79,8 +80,7 @@ fun RankingCard(
                 .clickable { showPass = true }
                 .semantics {
                     role = Role.Button
-                    contentDescription = "Ranking pessoal ${progress.current.label}. " +
-                        "Toque para ver o passe de recompensas."
+                    contentDescription = rankingCd
                 }
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -120,9 +120,9 @@ fun RankingCard(
             )
             Text(
                 text = if (progress.next == null) {
-                    "Você chegou ao nível máximo."
+                    stringResource(R.string.ranking_max_level)
                 } else {
-                    "${formatRankingPoints(progress.pointsToNext ?: 0)} pontos para ${progress.next.label}"
+                    stringResource(R.string.ranking_points_to_next, formatRankingPoints(progress.pointsToNext ?: 0), progress.next.label)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -207,9 +207,9 @@ private fun RankingPassSheet(
                 items(rewards, key = { it.level.index }) { reward ->
                     val level = reward.level
                     val state = when {
-                        progress.totalPoints >= level.threshold -> "Concluído"
-                        level.index == progress.current.index -> "Você está aqui"
-                        else -> "Em breve"
+                        progress.totalPoints >= level.threshold -> stringResource(R.string.ranking_state_done)
+                        level.index == progress.current.index -> stringResource(R.string.ranking_state_here)
+                        else -> stringResource(R.string.ranking_state_soon)
                     }
                     val isCurrent = level.index == progress.current.index
                     Row(
@@ -441,10 +441,9 @@ fun MedalShowcase(
                     Text(
                         text = when {
                             unlocked && reward.level.index == progress.current.index ->
-                                "Sua medalha atual. Continue treinando para a próxima."
-                            unlocked -> "Já conquistada. Ela fica na sua vitrine para sempre."
-                            else -> "Faltam ${formatRankingPoints(reward.level.threshold - progress.totalPoints)} pontos. " +
-                                "Some séries concluídas e tarefas diárias ao seu ranking."
+                                stringResource(R.string.ranking_medal_current)
+                            unlocked -> stringResource(R.string.ranking_medal_earned)
+                            else -> stringResource(R.string.ranking_medal_locked, formatRankingPoints(reward.level.threshold - progress.totalPoints))
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

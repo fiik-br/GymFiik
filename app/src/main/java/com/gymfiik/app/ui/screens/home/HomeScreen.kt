@@ -111,7 +111,7 @@ fun HomeScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            listOf("Treino", "Água", "Tarefas").forEachIndexed { index, label ->
+            listOf(stringResource(R.string.home_tab_workout), stringResource(R.string.home_tab_water), stringResource(R.string.home_tab_tasks)).forEachIndexed { index, label ->
                 FilterChip(
                     selected = pagerState.currentPage == index,
                     onClick = { pagerScope.launch { pagerState.animateScrollToPage(index) } },

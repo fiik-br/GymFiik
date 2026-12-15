@@ -205,10 +205,7 @@ fun WorkoutTemplatesScreen(
             onDismissRequest = { pendingArchive = null },
             title = { Text(stringResource(R.string.routines_archive_question)) },
             text = {
-                Text(
-                    "\"${template.name}\" sai da lista de fichas ativas, mas o " +
-                        "histórico de treinos continua preservado."
-                )
+                Text(stringResource(R.string.routines_archive_desc_named, template.name))
             },
             confirmButton = {
                 TextButton(
@@ -233,10 +230,7 @@ fun WorkoutTemplatesScreen(
             onDismissRequest = { pendingDelete = null },
             title = { Text(stringResource(R.string.routines_delete_question)) },
             text = {
-                Text(
-                    "\"${template.name}\" será excluída permanentemente. " +
-                        "Os treinos já registrados continuam no histórico."
-                )
+                Text(stringResource(R.string.routines_delete_desc_named, template.name))
             },
             confirmButton = {
                 TextButton(
@@ -333,7 +327,7 @@ private fun ActiveTemplateRow(
                     )
                 }
                 Text(
-                    text = lastWorkoutLabel(lastWorkoutAt),
+                    text = lastWorkoutLabel(lastWorkoutAt, context = androidx.compose.ui.platform.LocalContext.current),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -458,23 +452,30 @@ internal fun lastWorkoutLabel(
     lastStartedAtMillis: Long?,
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault(),
+    context: android.content.Context? = null,
+    locale: java.util.Locale = java.util.Locale.getDefault(),
 ): String {
-    if (lastStartedAtMillis == null) return "Ainda não treinada"
+    fun tr(id: Int, fallback: String): String = context?.getString(id) ?: fallback
+    fun trFmt(id: Int, fallback: String, vararg args: Any): String =
+        context?.getString(id, *args) ?: fallback.format(*args)
+    if (lastStartedAtMillis == null) return tr(R.string.last_workout_never, "Ainda não treinada")
     val date = Instant.ofEpochMilli(lastStartedAtMillis).atZone(zone).toLocalDate()
     val days = ChronoUnit.DAYS.between(date, today)
     val whenText = when {
-        days <= 0L -> "hoje"
-        days == 1L -> "ontem"
-        days < 7L -> "há $days dias"
+        days <= 0L -> tr(R.string.last_workout_today, "hoje")
+        days == 1L -> tr(R.string.last_workout_yesterday, "ontem")
+        days < 7L -> trFmt(R.string.last_workout_days_ago, "há %d dias", days)
         days < 30L -> {
             val weeks = days / 7
-            if (weeks == 1L) "há 1 semana" else "há $weeks semanas"
+            if (weeks == 1L) tr(R.string.last_workout_week_ago, "há 1 semana")
+            else trFmt(R.string.last_workout_weeks_ago, "há %d semanas", weeks)
         }
         days < 60L -> {
             val months = (days / 30).coerceAtLeast(1)
-            if (months == 1L) "há 1 mês" else "há $months meses"
+            if (months == 1L) tr(R.string.last_workout_month_ago, "há 1 mês")
+            else trFmt(R.string.last_workout_months_ago, "há %d meses", months)
         }
-        else -> date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        else -> date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))
     }
-    return "Último treino · $whenText"
+    return trFmt(R.string.last_workout_prefix, "Último treino · %s", whenText)
 }

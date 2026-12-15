@@ -152,10 +152,7 @@ fun ExercisesScreen(
             onDismissRequest = { pendingDeactivation = null },
             title = { Text(stringResource(R.string.exercises_disable_question)) },
             text = {
-                Text(
-                    "\"${exercise.name}\" sai do catálogo ativo, mas o histórico " +
-                        "de treinos continua preservado."
-                )
+                Text(stringResource(R.string.exercises_disable_desc, exercise.name))
             },
             confirmButton = {
                 TextButton(
@@ -180,10 +177,7 @@ fun ExercisesScreen(
             onDismissRequest = { pendingDeletion = null },
             title = { Text(stringResource(R.string.exercises_delete_custom)) },
             text = {
-                Text(
-                    "\"${exercise.name}\" será excluído se nunca foi usado. " +
-                        "Se já houver treino registrado, ele será desativado e o histórico será preservado."
-                )
+                Text(stringResource(R.string.exercises_delete_desc, exercise.name))
             },
             confirmButton = {
                 TextButton(
@@ -192,7 +186,7 @@ fun ExercisesScreen(
                         pendingDeletion = null
                     }
                 ) {
-                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -251,7 +245,7 @@ private fun ExerciseFacetFilters(
         Column(modifier = Modifier.padding(top = 8.dp)) {
             if (state.muscleGroupOptions.isNotEmpty()) {
                 FacetChipRow(
-                    label = "Grupo muscular",
+                    label = stringResource(R.string.exercise_muscle_group),
                     options = state.muscleGroupOptions,
                     selected = state.filter.muscleGroup,
                     onSelect = onSelectMuscleGroup,
@@ -259,7 +253,7 @@ private fun ExerciseFacetFilters(
             }
             if (state.equipmentOptions.isNotEmpty()) {
                 FacetChipRow(
-                    label = "Equipamento",
+                    label = stringResource(R.string.exercise_equipment),
                     options = state.equipmentOptions,
                     selected = state.filter.equipment,
                     onSelect = onSelectEquipment,
@@ -413,7 +407,7 @@ private fun ExerciseListItem(
                 )
                 if (exercise.custom && exercise.active) {
                     DropdownMenuItem(
-                        text = { Text("Excluir", color = MaterialTheme.colorScheme.error) },
+                        text = { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
                         onClick = {
                             menuOpen = false
                             onDelete()

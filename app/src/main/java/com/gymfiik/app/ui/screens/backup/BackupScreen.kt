@@ -119,10 +119,7 @@ fun BackupScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                "Seus dados vivem neste aparelho. Um backup criptografado leva " +
-                    "tudo — fichas, treinos, métricas e fotos — para outro aparelho, " +
-                    "e só abre com a senha que você escolher. A senha não é salva " +
-                    "em lugar nenhum: se esquecer, o arquivo não abre.",
+                stringResource(R.string.backup_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -40,6 +40,18 @@ enum class BodyMetricField(val label: String) {
     NOTES("Observações"),
 }
 
+/** Localized validation copy; defaults keep the historical Portuguese messages (tests). */
+data class BodyMetricErrorStrings(
+    val fieldLabels: Map<BodyMetricField, String> = BodyMetricField.entries.associateWith { it.label },
+    val mustBeNumber: String = "%1\$s deve ser um número",
+    val mustBeFinite: String = "%1\$s deve ser um número finito",
+    val mustBePositive: String = "%1\$s deve ser maior que zero",
+    val mustBeAtMost: String = "%1\$s deve ser no máximo %2\$s",
+    val atLeastOne: String = "Informe pelo menos uma medida ou peso",
+    val invalidEntry: String = "Registro corporal inválido",
+    val saveFailed: String = "Erro ao salvar a medida",
+)
+
 /**
  * Raw body metric form text. Values stay raw while typing and are
  * only parsed/validated on "Salvar" (invalid numeric fields surface
@@ -102,7 +114,7 @@ internal fun canSubmitBodyMetricForm(state: BodyMetricFormState): Boolean =
  * form), at least one physical field must be filled — notes alone
  * are not enough.
  */
-internal fun parseBodyMetricDraft(date: LocalDate, draft: BodyMetricDraft): BodyMetricDraftParse {
+internal fun parseBodyMetricDraft(date: LocalDate, draft: BodyMetricDraft, errorStrings: BodyMetricErrorStrings = BodyMetricErrorStrings()): BodyMetricDraftParse {
     var error: String? = null
 
     // Blank → null ("not measured"); the first invalid field wins.
@@ -111,20 +123,21 @@ internal fun parseBodyMetricDraft(date: LocalDate, draft: BodyMetricDraft): Body
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return null
         val value = trimmed.replace(',', '.').toDoubleOrNull()
+        val label = errorStrings.fieldLabels[field] ?: field.label
         if (value == null) {
-            error = "${field.label} deve ser um número"
+            error = errorStrings.mustBeNumber.format(label)
             return null
         }
         if (!value.isFinite()) {
-            error = "${field.label} deve ser um número finito"
+            error = errorStrings.mustBeFinite.format(label)
             return null
         }
         if (value <= 0.0) {
-            error = "${field.label} deve ser maior que zero"
+            error = errorStrings.mustBePositive.format(label)
             return null
         }
         if (maximum != null && value > maximum) {
-            error = "${field.label} deve ser no máximo ${formatDecimalValue(maximum)}"
+            error = errorStrings.mustBeAtMost.format(label, formatDecimalValue(maximum))
             return null
         }
         return value
@@ -152,7 +165,13 @@ internal fun parseBodyMetricDraft(date: LocalDate, draft: BodyMetricDraft): Body
     return if (validation.valid) {
         BodyMetricDraftParse.Valid(entry)
     } else {
-        BodyMetricDraftParse.Invalid(validation.message ?: "Registro corporal inválido")
+        BodyMetricDraftParse.Invalid(
+            when (validation.message) {
+                null -> errorStrings.invalidEntry
+                "Informe pelo menos uma medida ou peso" -> errorStrings.atLeastOne
+                else -> validation.message
+            },
+        )
     }
 }
 
@@ -213,10 +232,10 @@ class BodyMetricsViewModel(
      * completed (see [canSubmitBodyMetricForm]), so the pop
      * transition can never duplicate the entry.
      */
-    fun save() {
+    fun save(errorStrings: BodyMetricErrorStrings = BodyMetricErrorStrings()) {
         val state = _formState.value
         if (!canSubmitBodyMetricForm(state)) return
-        when (val parsed = parseBodyMetricDraft(state.date, state.draft)) {
+        when (val parsed = parseBodyMetricDraft(state.date, state.draft, errorStrings)) {
             is BodyMetricDraftParse.Invalid ->
                 _formState.update { it.copy(formError = parsed.message) }
             is BodyMetricDraftParse.Valid -> {
@@ -229,12 +248,12 @@ class BodyMetricsViewModel(
                         _formState.update {
                             it.copy(
                                 saving = false,
-                                formError = e.message ?: "Registro corporal inválido",
+                                formError = e.message ?: errorStrings.invalidEntry,
                             )
                         }
                     } catch (e: Exception) {
                         _formState.update {
-                            it.copy(saving = false, formError = "Erro ao salvar a medida")
+                            it.copy(saving = false, formError = errorStrings.saveFailed)
                         }
                     }
                 }

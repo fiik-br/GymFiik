@@ -110,7 +110,7 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -205,8 +205,8 @@ fun SettingsScreen(
                         Text(
                             buildList {
                                 if (displayName.isNotBlank()) add(displayName)
-                                age?.let { add("$it anos") }
-                                add(sex.label)
+                                age?.let { add(stringResource(R.string.settings_years_old, it)) }
+                                add(sexLabel(sex))
                             }.joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -372,7 +372,7 @@ fun SettingsScreen(
                                     selected = updateChecksPerDay == option,
                                     onClick = { updateViewModel.setChecksPerDay(option) },
                                     enabled = updateChecksEnabled,
-                                    label = { Text("$option×/dia") },
+                                    label = { Text(stringResource(R.string.settings_checks_per_day_option, option)) },
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -389,7 +389,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = updateViewModel::consumeManualMessage) { Text("OK") }
+                            TextButton(onClick = updateViewModel::consumeManualMessage) { Text(stringResource(R.string.common_ok)) }
                         }
                     }
                 }
@@ -419,7 +419,7 @@ fun SettingsScreen(
                                     )
                                     Icon(
                                         Icons.Filled.Warning,
-                                        contentDescription = "Nova versão disponível",
+                                        contentDescription = stringResource(R.string.settings_update_available_cd),
                                         tint = accentColor,
                                         modifier = Modifier.size(14.dp).padding(start = 2.dp),
                                     )
@@ -453,7 +453,7 @@ fun SettingsScreen(
                             painter = androidx.compose.ui.res.painterResource(
                                 com.gymfiik.app.R.drawable.ms_history,
                             ),
-                            contentDescription = "Abrir log de versões",
+                            contentDescription = stringResource(R.string.settings_open_version_log_cd),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(22.dp),
                         )
@@ -548,26 +548,26 @@ private fun ProfileInfoDialog(
 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Perfil") },
+        title = { Text(stringResource(R.string.settings_profile)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nome") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.common_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
-                    value = ageText, onValueChange = { ageText = it.filter(Char::isDigit).take(3) }, label = { Text("Idade") },
+                    value = ageText, onValueChange = { ageText = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.onboarding_age)) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Sex.entries.forEach { option ->
                         val selected = option == sex
-                        androidx.compose.material3.FilterChip(selected = selected, onClick = { sex = option }, label = { Text(option.label) })
+                        androidx.compose.material3.FilterChip(selected = selected, onClick = { sex = option }, label = { Text(sexLabel(option)) })
                     }
                 }
-                Text("Moldura do perfil", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.profile_frame_title), style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     androidx.compose.material3.FilterChip(
                         selected = frameTier == null,
                         onClick = { frameTier = null },
-                        label = { Text("Sem moldura") },
+                        label = { Text(stringResource(R.string.profile_no_frame)) },
                         modifier = Modifier.weight(1f),
                     )
                     PROFILE_FRAMES.forEach { frame ->
@@ -581,7 +581,7 @@ private fun ProfileInfoDialog(
                         )
                     }
                 }
-                Text("Título do perfil", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.profile_title_field), style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PROFILE_TITLES.forEach { title ->
                         val unlocked = canShowTitle(title, levelIndex)
@@ -596,7 +596,17 @@ private fun ProfileInfoDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(name.trim(), ageText.trim().toIntOrNull(), sex, frameTier, titleId) }) { Text("Salvar") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        confirmButton = { TextButton(onClick = { onSave(name.trim(), ageText.trim().toIntOrNull(), sex, frameTier, titleId) }) { Text(stringResource(R.string.common_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
+
+@Composable
+private fun sexLabel(sex: Sex): String =
+    stringResource(
+        when (sex) {
+            Sex.HOMEM -> R.string.sex_male
+            Sex.MULHER -> R.string.sex_female
+            Sex.UNSPECIFIED -> R.string.sex_unspecified
+        },
+    )

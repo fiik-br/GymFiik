@@ -153,7 +153,7 @@ fun WorkoutSessionScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text(state.ongoing?.templateName ?: "Iniciar treino") },
+                title = { Text(state.ongoing?.templateName ?: stringResource(R.string.session_start_workout)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
@@ -350,9 +350,9 @@ private fun RestBar(
             ) {
                 Text(
                     text = if (done) {
-                        "Descanso concluído"
+                        stringResource(R.string.session_rest_done)
                     } else {
-                        "Descanso %d:%02d".format(remainingSeconds / 60, remainingSeconds % 60)
+                        stringResource(R.string.session_rest_countdown, "%d:%02d".format(remainingSeconds / 60, remainingSeconds % 60))
                     },
                     style = MaterialTheme.typography.titleSmall,
                     fontFamily = LocalMonoFontFamily.current,
@@ -360,7 +360,7 @@ private fun RestBar(
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = onSkip) {
-                    Text("Pular", color = accent)
+                    Text(stringResource(R.string.session_skip), color = accent)
                 }
             }
         }

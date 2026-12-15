@@ -278,12 +278,15 @@ private fun TemplateExerciseLine(
                 Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.template_remove_exercise))
             }
         }
+        val restTemplate = stringResource(R.string.template_rest_summary)
         Text(
             text = targetSummary(
                 sets = draft.targetSets,
                 repsMin = draft.targetRepsMin,
                 repsMax = draft.targetRepsMax,
                 restSeconds = draft.restSeconds,
+                restFormatter = { restTemplate.format(it) },
+                freeTargetLabel = stringResource(R.string.template_free_target),
             ),
             style = MaterialTheme.typography.labelLarge,
             color = if (hasAnyTarget(draft)) accent else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -339,6 +342,8 @@ internal fun targetSummary(
     repsMin: String?,
     repsMax: String?,
     restSeconds: String?,
+    restFormatter: (String) -> String = { "descanso ${it}s" },
+    freeTargetLabel: String = "Alvo livre",
 ): String = buildList {
     if (!sets.isNullOrBlank()) {
         val reps = when {
@@ -354,8 +359,8 @@ internal fun targetSummary(
             .joinToString("–")
             .let { "$it reps" })
     }
-    restSeconds?.takeIf { it.isNotBlank() }?.let { add("descanso ${it}s") }
-}.joinToString(" · ").ifBlank { "Alvo livre" }
+    restSeconds?.takeIf { it.isNotBlank() }?.let { add(restFormatter(it)) }
+}.joinToString(" · ").ifBlank { freeTargetLabel }
 
 @Composable
 private fun TargetTextField(

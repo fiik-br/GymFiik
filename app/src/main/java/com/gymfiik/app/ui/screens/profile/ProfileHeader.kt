@@ -68,6 +68,11 @@ fun ProfileHeader(
     val profileState by profileViewModel.state.collectAsState()
     var imageActions by remember { mutableStateOf<ProfileImageKind?>(null) }
     val bannerLabel = stringResource(R.string.profile_banner)
+    val noBannerLabel = stringResource(R.string.profile_no_banner)
+    val bannerSelectedLabel = stringResource(R.string.profile_banner_selected)
+    val noPhotoLabel = stringResource(R.string.exercise_no_photo)
+    val photoSelectedLabel = stringResource(R.string.profile_photo_selected)
+    val bannerActionsLabel = stringResource(R.string.profile_banner_actions)
     val photoLabel = stringResource(R.string.home_profile_photo_cd)
     val photoActionsLabel = stringResource(R.string.profile_photo_actions)
     val updatingImageLabel = stringResource(R.string.profile_updating_image)
@@ -91,7 +96,7 @@ fun ProfileHeader(
         ) {
             ExercisePhoto(
                 photoPath = state.selectedBannerPath,
-                fallbackLabel = "Sem banner",
+                fallbackLabel = noBannerLabel,
                 contentDescription = null,
                 shape = RoundedCornerShape(20.dp),
                 maxDecodeDimension = ProfileImageKind.BANNER.maxDimension,
@@ -104,13 +109,13 @@ fun ProfileHeader(
                     .clearAndSetSemantics {
                         contentDescription = bannerLabel
                         stateDescription = if (state.selectedBannerPath == null) {
-                            "Sem banner"
+                            noBannerLabel
                         } else {
-                            "Banner selecionado"
+                            bannerSelectedLabel
                         }
                         role = Role.Button
                         if (!state.busy) {
-                            onClick(label = "Ações do banner") {
+                            onClick(label = bannerActionsLabel) {
                                 imageActions = ProfileImageKind.BANNER
                                 true
                             }
@@ -143,7 +148,7 @@ fun ProfileHeader(
 
             ExercisePhoto(
                 photoPath = state.selectedPhotoPath,
-                fallbackLabel = "Sem foto",
+                fallbackLabel = noPhotoLabel,
                 contentDescription = null,
                 shape = CircleShape,
                 modifier = Modifier
@@ -165,9 +170,9 @@ fun ProfileHeader(
                     .clearAndSetSemantics {
                         contentDescription = photoLabel
                         stateDescription = if (state.selectedPhotoPath == null) {
-                            "Sem foto"
+                            noPhotoLabel
                         } else {
-                            "Foto selecionada"
+                            photoSelectedLabel
                         }
                         role = Role.Button
                         if (!state.busy) {

@@ -14,12 +14,15 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.BodyMetricEntry
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalAppLocale
 
 private data class Callout(
     val label: String,
@@ -153,10 +156,19 @@ fun BodyMapFigure(
 ) {
     val accent = LocalAccentColor.current
     val isFemale = sex == com.gymfiik.app.domain.model.Sex.MULHER
+    val figureContext = LocalContext.current
+    val appLocale = LocalAppLocale.current
+    val chestLabel = figureContext.getString(R.string.metrics_chest)
+    val waistLabel = figureContext.getString(R.string.metrics_waist)
+    val hipsLabel = figureContext.getString(R.string.metrics_hips)
+    val leftArmLabel = figureContext.getString(R.string.metrics_left_arm)
+    val rightArmLabel = figureContext.getString(R.string.metrics_right_arm)
+    val leftThighLabel = figureContext.getString(R.string.metrics_left_thigh)
+    val rightThighLabel = figureContext.getString(R.string.metrics_right_thigh)
     val summary = buildString {
-        append(if (isFemale) "Figura corporal mulher" else "Figura corporal homem")
-        entry?.let { append("; medidas de hoje") } ?: append("; sem medidas")
-        append("; 7 partes medidas: ")
+        append(if (isFemale) figureContext.getString(R.string.body_figure_female) else figureContext.getString(R.string.body_figure_male))
+        entry?.let { append(figureContext.getString(R.string.body_figure_today)) } ?: append(figureContext.getString(R.string.body_figure_no_measures))
+        append(figureContext.getString(R.string.body_figure_parts))
         append(
             listOfNotNull(
                 entry?.chestCm, entry?.waistCm, entry?.hipCm,
@@ -262,13 +274,13 @@ fun BodyMapFigure(
 
         val prev = previous
         val callouts = listOf(
-            Callout("Peito", entry?.chestCm, prev?.chestCm, Offset(cx + 6.5f * u, 29.5f * u), Offset(rightTextX, 10f * u), alignLeft = true),
-            Callout("Braço D", entry?.rightArmCm, prev?.rightArmCm, Offset(cx + 16.6f * u, 28.5f * u), Offset(rightTextX, 26f * u), alignLeft = true),
-            Callout("Quadril", entry?.hipCm, prev?.hipCm, Offset(cx + 11.2f * u, 52f * u), Offset(rightTextX, 50f * u), alignLeft = true),
-            Callout("Coxa D", entry?.rightThighCm, prev?.rightThighCm, Offset(cx + 6.8f * u, 60f * u), Offset(rightTextX, 66f * u), alignLeft = true),
-            Callout("Braço E", entry?.leftArmCm, prev?.leftArmCm, Offset(cx - 16.6f * u, 28.5f * u), Offset(leftTextX, 26f * u), alignLeft = false),
-            Callout("Cintura", entry?.waistCm, prev?.waistCm, Offset(cx - 8.5f * u, 45f * u), Offset(leftTextX, 40f * u), alignLeft = false),
-            Callout("Coxa E", entry?.leftThighCm, prev?.leftThighCm, Offset(cx - 6.8f * u, 60f * u), Offset(leftTextX, 66f * u), alignLeft = false),
+            Callout(chestLabel, entry?.chestCm, prev?.chestCm, Offset(cx + 6.5f * u, 29.5f * u), Offset(rightTextX, 10f * u), alignLeft = true),
+            Callout(rightArmLabel, entry?.rightArmCm, prev?.rightArmCm, Offset(cx + 16.6f * u, 28.5f * u), Offset(rightTextX, 26f * u), alignLeft = true),
+            Callout(hipsLabel, entry?.hipCm, prev?.hipCm, Offset(cx + 11.2f * u, 52f * u), Offset(rightTextX, 50f * u), alignLeft = true),
+            Callout(rightThighLabel, entry?.rightThighCm, prev?.rightThighCm, Offset(cx + 6.8f * u, 60f * u), Offset(rightTextX, 66f * u), alignLeft = true),
+            Callout(leftArmLabel, entry?.leftArmCm, prev?.leftArmCm, Offset(cx - 16.6f * u, 28.5f * u), Offset(leftTextX, 26f * u), alignLeft = false),
+            Callout(waistLabel, entry?.waistCm, prev?.waistCm, Offset(cx - 8.5f * u, 45f * u), Offset(leftTextX, 40f * u), alignLeft = false),
+            Callout(leftThighLabel, entry?.leftThighCm, prev?.leftThighCm, Offset(cx - 6.8f * u, 60f * u), Offset(leftTextX, 66f * u), alignLeft = false),
         )
 
         val namePaint = Paint().apply {
@@ -287,13 +299,13 @@ fun BodyMapFigure(
             val labelTop = callout.textTop
             val measured = callout.valueCm != null
             val valueText = callout.valueCm?.let { current ->
-                val base = "${formatDecimalValue(current)} cm"
+                val base = "${formatDecimalValue(current, appLocale)} cm"
                 callout.previousCm?.let { before ->
                     val delta = current - before
                     when {
                         kotlin.math.abs(delta) < 0.05 -> base
-                        delta > 0 -> "$base ↑ +${formatDecimalValue(delta)}"
-                        else -> "$base ↓ ${formatDecimalValue(delta)}"
+                        delta > 0 -> "$base ↑ +${formatDecimalValue(delta, appLocale)}"
+                        else -> "$base ↓ ${formatDecimalValue(delta, appLocale)}"
                     }
                 } ?: base
             } ?: "—"

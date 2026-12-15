@@ -1,5 +1,7 @@
 package com.gymfiik.app.ui.screens.body
 
+import android.content.Context
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -57,17 +59,22 @@ internal fun formatBodyMetricDate(
 internal fun describeBodyMetricEntry(
     entry: BodyMetricEntry,
     includeWeight: Boolean = true,
-): String = buildList {
-    if (includeWeight) entry.weightKg?.let { add("${formatDecimalValue(it)} kg") }
-    entry.bodyFatPercent?.let { add("BF ${formatDecimalValue(it)}%") }
-    entry.chestCm?.let { add("Peito ${formatDecimalValue(it)} cm") }
-    entry.waistCm?.let { add("Cintura ${formatDecimalValue(it)} cm") }
-    entry.hipCm?.let { add("Quadril ${formatDecimalValue(it)} cm") }
-    entry.leftArmCm?.let { add("Braço E ${formatDecimalValue(it)} cm") }
-    entry.rightArmCm?.let { add("Braço D ${formatDecimalValue(it)} cm") }
-    entry.leftThighCm?.let { add("Coxa E ${formatDecimalValue(it)} cm") }
-    entry.rightThighCm?.let { add("Coxa D ${formatDecimalValue(it)} cm") }
-}.joinToString(" · ")
+    locale: java.util.Locale = java.util.Locale.getDefault(),
+    context: Context? = null,
+): String {
+    fun tr(id: Int, fallback: String): String = context?.getString(id) ?: fallback
+    return buildList {
+        if (includeWeight) entry.weightKg?.let { add("${formatDecimalValue(it, locale)} kg") }
+        entry.bodyFatPercent?.let { add("BF ${formatDecimalValue(it, locale)}%") }
+        entry.chestCm?.let { add("${tr(R.string.metrics_chest, "Peito")} ${formatDecimalValue(it, locale)} cm") }
+        entry.waistCm?.let { add("${tr(R.string.metrics_waist, "Cintura")} ${formatDecimalValue(it, locale)} cm") }
+        entry.hipCm?.let { add("${tr(R.string.metrics_hips, "Quadril")} ${formatDecimalValue(it, locale)} cm") }
+        entry.leftArmCm?.let { add("${tr(R.string.metrics_left_arm, "Braço E")} ${formatDecimalValue(it, locale)} cm") }
+        entry.rightArmCm?.let { add("${tr(R.string.metrics_right_arm, "Braço D")} ${formatDecimalValue(it, locale)} cm") }
+        entry.leftThighCm?.let { add("${tr(R.string.metrics_left_thigh, "Coxa E")} ${formatDecimalValue(it, locale)} cm") }
+        entry.rightThighCm?.let { add("${tr(R.string.metrics_right_thigh, "Coxa D")} ${formatDecimalValue(it, locale)} cm") }
+    }.joinToString(" · ")
+}
 
 @Composable
 fun BodyMetricsScreen(
@@ -187,7 +194,7 @@ private fun BodyMetricTrendPanel(
                 Text(stringResource(R.string.metrics_evolution), style = MaterialTheme.typography.titleMedium)
                 trend.points.lastOrNull()?.let { point ->
                     Text(
-                        text = "${formatDecimalValue(point.value)} ${kind.unit}",
+                        text = "${formatDecimalValue(point.value, LocalAppLocale.current)} ${kind.unit}",
                         style = MaterialTheme.typography.titleMedium,
                         color = LocalAccentColor.current,
                     )
@@ -198,7 +205,7 @@ private fun BodyMetricTrendPanel(
                     FilterChip(
                         selected = option == kind,
                         onClick = { onKindSelected(option) },
-                        label = { Text(option.label) },
+                        label = { Text(bodyMetricKindLabel(option)) },
                     )
                 }
             }
@@ -257,14 +264,14 @@ private fun BodyMapPanel(latest: BodyMetricEntry?, sex: com.gymfiik.app.domain.m
         GymFiikPanelDivider()
         Row(modifier = Modifier.fillMaxWidth()) {
             BodyStatHalf(
-                label = "Peso",
-                value = latest?.weightKg?.let { "${formatDecimalValue(it)} kg" } ?: "—",
+                label = stringResource(R.string.metrics_weight),
+                value = latest?.weightKg?.let { "${formatDecimalValue(it, LocalAppLocale.current)} kg" } ?: "—",
                 modifier = Modifier.weight(1f),
             )
             VerticalDivider(color = MaterialTheme.colorScheme.outline)
             BodyStatHalf(
-                label = "Gordura corporal",
-                value = latest?.bodyFatPercent?.let { "${formatDecimalValue(it)}%" } ?: "—",
+                label = stringResource(R.string.metrics_body_fat),
+                value = latest?.bodyFatPercent?.let { "${formatDecimalValue(it, LocalAppLocale.current)}%" } ?: "—",
                 modifier = Modifier.weight(1f),
             )
         }
@@ -304,13 +311,13 @@ private fun BodyMetricListRow(entry: BodyMetricEntry) {
                 )
                 entry.weightKg?.let {
                     Text(
-                        text = "${formatDecimalValue(it)} kg",
+                        text = "${formatDecimalValue(it, LocalAppLocale.current)} kg",
                         style = MaterialTheme.typography.titleMedium,
                         color = LocalAccentColor.current,
                     )
                 }
             }
-            describeBodyMetricEntry(entry, includeWeight = false).takeIf { it.isNotBlank() }?.let { summary ->
+            describeBodyMetricEntry(entry, includeWeight = false, locale = LocalAppLocale.current, context = LocalContext.current).takeIf { it.isNotBlank() }?.let { summary ->
                 Text(
                     text = summary,
                     style = MaterialTheme.typography.bodyMedium,
@@ -359,3 +366,19 @@ fun bodyMetricsCsv(entries: List<BodyMetricEntry>): String {
     }
     return (listOf(header.joinToString(",")) + rows).joinToString("\n")
 }
+
+@Composable
+private fun bodyMetricKindLabel(kind: BodyMetricKind): String =
+    stringResource(
+        when (kind) {
+            BodyMetricKind.WEIGHT -> R.string.metrics_weight
+            BodyMetricKind.BODY_FAT -> R.string.metrics_body_fat
+            BodyMetricKind.CHEST -> R.string.metrics_chest
+            BodyMetricKind.WAIST -> R.string.metrics_waist
+            BodyMetricKind.HIP -> R.string.metrics_hips
+            BodyMetricKind.LEFT_ARM -> R.string.metrics_left_arm
+            BodyMetricKind.RIGHT_ARM -> R.string.metrics_right_arm
+            BodyMetricKind.LEFT_THIGH -> R.string.metrics_left_thigh
+            BodyMetricKind.RIGHT_THIGH -> R.string.metrics_right_thigh
+        },
+    )

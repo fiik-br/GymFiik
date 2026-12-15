@@ -38,6 +38,7 @@ fun OneRmScreen(onBack: () -> Unit) {
     var reps by remember { mutableStateOf("") }
     var result by remember { mutableStateOf<Double?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    val invalidInputMessage = stringResource(R.string.onerm_invalid_input)
 
     Scaffold(
         topBar = {
@@ -77,7 +78,7 @@ fun OneRmScreen(onBack: () -> Unit) {
                     val parsedReps = reps.trim().toIntOrNull()
                     when {
                         parsedWeight == null || parsedReps == null -> {
-                            error = "Informe carga e repetições com números válidos"
+                            error = invalidInputMessage
                             result = null
                         }
                         else -> try {

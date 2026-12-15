@@ -12,14 +12,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPanelDivider
 import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalAppLocale
 
 /**
  * "Detalhes — {período}": everything about the workouts and loads of the
@@ -34,6 +37,7 @@ fun ChartDetailsSheet(
     onDismiss: () -> Unit,
 ) {
     val accent = LocalAccentColor.current
+    val appLocale = LocalAppLocale.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -44,9 +48,9 @@ fun ChartDetailsSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Detalhes — $periodLabel", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.chart_details_title, periodLabel), style = MaterialTheme.typography.titleLarge)
                 Text(
-                    "Tudo sobre seus treinos e cargas neste período.",
+                    stringResource(R.string.chart_details_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -55,12 +59,12 @@ fun ChartDetailsSheet(
             GymFiikPanel {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     DetailStat(
-                        label = "Volume total",
-                        value = formatVolumeShort(detail.totalVolumeKg),
+                        label = stringResource(R.string.chart_total_volume),
+                        value = formatVolumeShort(detail.totalVolumeKg, appLocale),
                         modifier = Modifier.weight(1f),
                     )
                     DetailStat(
-                        label = "Treinos",
+                        label = stringResource(R.string.chart_workouts),
                         value = detail.sessionCount.toString(),
                         modifier = Modifier.weight(1f),
                     )
@@ -68,16 +72,16 @@ fun ChartDetailsSheet(
                 GymFiikPanelDivider()
                 Row(modifier = Modifier.fillMaxWidth()) {
                     DetailStat(
-                        label = "Duração média",
+                        label = stringResource(R.string.chart_avg_duration),
                         value = if (detail.avgSessionMinutes > 0) {
-                            "${formatDecimalValue(kotlin.math.round(detail.avgSessionMinutes * 10) / 10)} min"
+                            "${formatDecimalValue(kotlin.math.round(detail.avgSessionMinutes * 10) / 10, appLocale)} min"
                         } else "—",
                         modifier = Modifier.weight(1f),
                     )
                     DetailStat(
-                        label = "Pico",
+                        label = stringResource(R.string.chart_peak),
                         value = detail.bestBucket?.let { bucket ->
-                            "${bucket.label} · ${formatVolumeShort(bucket.valueKg)}"
+                            "${bucket.label} · ${formatVolumeShort(bucket.valueKg, appLocale)}"
                         } ?: "—",
                         modifier = Modifier.weight(1f),
                     )
@@ -87,7 +91,7 @@ fun ChartDetailsSheet(
             if (detail.topExercises.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Cargas por exercício",
+                        stringResource(R.string.chart_loads_by_exercise),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     GymFiikPanel {
@@ -100,7 +104,7 @@ fun ChartDetailsSheet(
                                     modifier = Modifier.weight(1f),
                                 )
                                 Text(
-                                    formatVolumeShort(volume),
+                                    formatVolumeShort(volume, appLocale),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = accent,
                                     fontWeight = FontWeight.Bold,
@@ -114,7 +118,7 @@ fun ChartDetailsSheet(
             if (detail.sessions.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Treinos do período",
+                        stringResource(R.string.chart_period_workouts),
                         style = MaterialTheme.typography.titleMedium,
                     )
                     GymFiikPanel {
@@ -130,7 +134,7 @@ fun ChartDetailsSheet(
                                     )
                                 }
                                 Text(
-                                    formatVolumeShort(line.volumeKg),
+                                    formatVolumeShort(line.volumeKg, appLocale),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = accent,
                                     fontWeight = FontWeight.Bold,
@@ -143,7 +147,7 @@ fun ChartDetailsSheet(
 
             if (detail.sessions.isEmpty()) {
                 Text(
-                    "Nenhum treino concluído neste período ainda.",
+                    stringResource(R.string.chart_no_workouts),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -177,6 +181,6 @@ private fun DetailStat(
     }
 }
 
-private fun formatVolumeShort(valueKg: Double): String =
-    if (valueKg >= 1000) "${formatDecimalValue(valueKg / 1000)} t"
-    else "${formatDecimalValue(valueKg)} kg"
+private fun formatVolumeShort(valueKg: Double, locale: java.util.Locale = java.util.Locale.getDefault()): String =
+    if (valueKg >= 1000) "${formatDecimalValue(valueKg / 1000, locale)} t"
+    else "${formatDecimalValue(valueKg, locale)} kg"
