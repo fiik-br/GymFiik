@@ -48,10 +48,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.ExercisePhoto
+import com.gymfiik.app.ui.theme.LocalAppLocale
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.screens.session.TasksTab
@@ -200,8 +202,8 @@ private fun HomeContent(
 
 @Composable
 private fun HomeTopBar(photoPath: String?, streakDays: Int?, displayName: String) {
-    val locale = Locale.forLanguageTag("pt-BR")
-    val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d 'de' MMM", locale))
+    val locale = LocalAppLocale.current
+    val date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE, d MMM", locale))
         .replaceFirstChar { it.titlecase(locale) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -218,7 +220,7 @@ private fun HomeTopBar(photoPath: String?, streakDays: Int?, displayName: String
             ExercisePhoto(
                 photoPath = photoPath,
                 fallbackLabel = "GF",
-                contentDescription = "Foto de perfil",
+                contentDescription = stringResource(R.string.home_profile_photo_cd),
                 shape = CircleShape,
                 modifier = Modifier
                     .size(40.dp)
@@ -232,7 +234,7 @@ private fun HomeTopBar(photoPath: String?, streakDays: Int?, displayName: String
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = if (displayName.isBlank()) "Olá, atleta" else "Olá, $displayName",
+                    text = if (displayName.isBlank()) stringResource(R.string.home_greeting_athlete) else stringResource(R.string.home_greeting_name, displayName),
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -254,7 +256,7 @@ private fun HomeTopBar(photoPath: String?, streakDays: Int?, displayName: String
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            text = "${streakDays}d",
+                            text = stringResource(R.string.home_streak_days, streakDays),
                             style = MaterialTheme.typography.labelMedium,
                             fontFamily = LocalMonoFontFamily.current,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -289,24 +291,24 @@ private fun HeroSection(
     }
     val preview = previewState.value.take(3)
     val badgeText = when {
-        ongoing != null -> "Em andamento"
-        template != null && template.isScheduledOn(selectedDay) -> "Ficha do dia"
-        else -> "Ficha ativa"
+        ongoing != null -> stringResource(R.string.home_in_progress)
+        template != null && template.isScheduledOn(selectedDay) -> stringResource(R.string.home_routine_of_day)
+        else -> stringResource(R.string.home_active_routine)
     }
     val title = when {
-        ongoing != null -> "Continue sua sessão"
+        ongoing != null -> stringResource(R.string.home_continue_session)
         template != null -> template.name
-        else -> "Comece sua primeira sessão"
+        else -> stringResource(R.string.home_start_first_session)
     }
     val meta = when {
         ongoing != null -> null
-        template != null -> "${previewState.value.size} exercícios"
+        template != null -> stringResource(R.string.home_exercise_count, previewState.value.size)
         else -> null
     }
     val buttonText = when {
-        ongoing != null -> "Continuar treino"
-        template != null -> "Iniciar treino"
-        else -> "Criar ficha"
+        ongoing != null -> stringResource(R.string.home_continue_workout)
+        template != null -> stringResource(R.string.home_start_workout)
+        else -> stringResource(R.string.home_create_routine)
     }
     val buttonAction: () -> Unit = when {
         ongoing != null -> { { onStartWorkout(ongoing.templateId ?: template?.id ?: TEMPLATE_CHOOSER) } }
@@ -321,7 +323,7 @@ private fun HeroSection(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "Treino do dia",
+                text = stringResource(R.string.home_workout_of_day),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -338,12 +340,12 @@ private fun HeroSection(
                         ) {
                             Icon(
                                 Icons.Filled.KeyboardArrowLeft,
-                                contentDescription = "Ficha anterior",
+                                contentDescription = stringResource(R.string.home_previous_routine),
                             )
                         }
                     }
                     Text(
-                        text = "Ficha ${templateIndex + 1} de ${state.activeTemplates.size}",
+                        text = stringResource(R.string.home_routine_counter, templateIndex + 1, state.activeTemplates.size),
                         style = MaterialTheme.typography.labelMedium,
                         fontFamily = LocalMonoFontFamily.current,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -359,7 +361,7 @@ private fun HeroSection(
                         ) {
                             Icon(
                                 Icons.Filled.KeyboardArrowRight,
-                                contentDescription = "Próxima ficha",
+                                contentDescription = stringResource(R.string.home_next_routine),
                             )
                         }
                     }
@@ -426,8 +428,11 @@ private fun HeroSection(
                 )
                 template?.takeIf { it.hasWeekdaySchedule }?.let { scheduled ->
                     Text(
-                        text = "Dias: " + scheduled.weekdayMask.weekdays()
-                            .joinToString(", ") { weekdayShortLabel(it) },
+                        text = stringResource(
+                            R.string.home_days_label,
+                            scheduled.weekdayMask.weekdays()
+                                .joinToString(", ") { weekdayShortLabel(it) },
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         fontFamily = LocalMonoFontFamily.current,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
@@ -435,7 +440,7 @@ private fun HeroSection(
                 }
                 if (ongoing != null && template == null) {
                     Text(
-                        text = "Sessão livre em andamento.",
+                        text = stringResource(R.string.home_free_session_ongoing),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
                     )
@@ -474,13 +479,13 @@ private fun HeroSection(
                     }
                 } else if (template != null) {
                     Text(
-                        text = "Ficha pronta para iniciar.",
+                        text = stringResource(R.string.home_routine_ready),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
                     )
                 } else {
                     Text(
-                        text = "Crie uma ficha com seus exercícios para registrar séries e cargas.",
+                        text = stringResource(R.string.home_create_routine_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f),
                     )
@@ -514,7 +519,7 @@ private fun HeroSection(
                     if (template != null && ongoing == null) {
                         TextButton(onClick = { onEditTemplate(template.id) }) {
                             Text(
-                                text = "Ver lista",
+                                text = stringResource(R.string.home_view_list),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
@@ -543,11 +548,11 @@ private fun WeeklyGoalCard(state: HomeUiState) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Missão semanal",
+                    text = stringResource(R.string.home_weekly_mission),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    text = "$done de $goal treinos",
+                    text = stringResource(R.string.home_weekly_progress, done, goal),
                     style = MaterialTheme.typography.labelLarge,
                     color = accent,
                 )
@@ -559,10 +564,11 @@ private fun WeeklyGoalCard(state: HomeUiState) {
             )
             Text(
                 text = if (complete) {
-                    "Meta da semana concluída. Semana que vem tem mais!"
+                    stringResource(R.string.home_weekly_complete)
+                } else if (goal - done == 1) {
+                    stringResource(R.string.home_weekly_remaining_one)
                 } else {
-                    "Faltam ${goal - done} ${if (goal - done == 1) "treino" else "treinos"} " +
-                        "para completar a semana."
+                    stringResource(R.string.home_weekly_remaining_many, goal - done)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

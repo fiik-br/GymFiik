@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.R
@@ -33,6 +34,7 @@ import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalAppLocale
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
 import com.gymfiik.app.ui.theme.GymOutlineVariant
 import com.gymfiik.app.ui.theme.GymSurfaceContainerHigh
@@ -55,7 +57,7 @@ internal fun QuickAreasSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Áreas rápidas",
+            text = stringResource(R.string.quick_areas),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -63,15 +65,15 @@ internal fun QuickAreasSection(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 QuickAreaCard(
                     iconRes = R.drawable.ms_timer,
-                    title = "Cronômetro",
-                    subtitle = "Descanso e presets",
+                    title = stringResource(R.string.quick_stopwatch),
+                    subtitle = stringResource(R.string.quick_rest_presets),
                     onClick = onOpenStopwatch,
                     modifier = Modifier.weight(1f),
                 )
                 QuickAreaCard(
                     iconRes = R.drawable.ms_fitness_center,
-                    title = "Carga 1RM",
-                    subtitle = "Estimativa de 1RM",
+                    title = stringResource(R.string.quick_1rm_load),
+                    subtitle = stringResource(R.string.quick_1rm_estimate),
                     onClick = onOpenOneRm,
                     modifier = Modifier.weight(1f),
                 )
@@ -79,15 +81,15 @@ internal fun QuickAreasSection(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 QuickAreaCard(
                     iconRes = R.drawable.ms_history,
-                    title = "Histórico",
-                    subtitle = if (sessionsThisMonth > 0) "$sessionsThisMonth sessões no mês" else "Nenhuma sessão no mês",
+                    title = stringResource(R.string.quick_history),
+                    subtitle = if (sessionsThisMonth == 1) stringResource(R.string.quick_sessions_month_one) else if (sessionsThisMonth > 1) stringResource(R.string.quick_sessions_month_many, sessionsThisMonth) else stringResource(R.string.quick_no_session_month),
                     onClick = onOpenHistory,
                     modifier = Modifier.weight(1f),
                 )
                 QuickAreaCard(
                     iconRes = R.drawable.ms_menu_book,
-                    title = "Exercícios",
-                    subtitle = "Catálogo com fotos",
+                    title = stringResource(R.string.quick_exercises),
+                    subtitle = stringResource(R.string.quick_catalog_photos),
                     onClick = onOpenExercises,
                     modifier = Modifier.weight(1f),
                 )
@@ -171,13 +173,13 @@ internal fun LatestMetricSection(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "Última métrica",
+                text = stringResource(R.string.home_last_metric),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             TextButton(onClick = onOpenBodyMetrics) {
                 Text(
-                    text = "Ver evolução",
+                    text = stringResource(R.string.home_view_progress),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -189,7 +191,7 @@ internal fun LatestMetricSection(
             GymFiikPanelRow(onClick = onOpenBodyMetrics) {
                 if (lastSession == null) {
                     Text(
-                        text = "Registre um treino para ver seu volume.",
+                        text = stringResource(R.string.home_log_workout_volume),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -217,7 +219,7 @@ private fun MetricHeaderRow(
     lastSession: WorkoutSession,
     volume: Double,
 ) {
-    val title = state.lastSessionTitle ?: "Treino"
+    val title = state.lastSessionTitle ?: stringResource(R.string.home_workout_fallback)
     val date = Instant.ofEpochMilli(lastSession.startedAt)
         .atZone(ZoneId.systemDefault())
         .toLocalDate()
@@ -231,7 +233,7 @@ private fun MetricHeaderRow(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Volume total • $title",
+                text = stringResource(R.string.home_total_volume, title),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -250,7 +252,7 @@ private fun MetricHeaderRow(
                         color = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                         Text(
-                            text = "${if (variation >= 0) "+" else ""}${"%.1f".format(Locale("pt", "BR"), variation)}%",
+                            text = "${if (variation >= 0) "+" else ""}${"%.1f".format(LocalAppLocale.current, variation)}%",
                             style = MaterialTheme.typography.labelMedium,
                             fontFamily = LocalMonoFontFamily.current,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -284,7 +286,7 @@ private fun MetricSubRow(
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Peso atual",
+                text = stringResource(R.string.home_current_weight),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -296,7 +298,7 @@ private fun MetricSubRow(
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Duração",
+                text = stringResource(R.string.home_duration),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -308,7 +310,7 @@ private fun MetricSubRow(
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Séries",
+                text = stringResource(R.string.home_sets),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -334,13 +336,13 @@ internal fun ActiveTemplatesSection(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = "Fichas ativas",
+                text = stringResource(R.string.home_active_routines),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             TextButton(onClick = onOpenTemplates) {
                 Text(
-                    text = "Gerenciar",
+                    text = stringResource(R.string.home_manage),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -351,9 +353,9 @@ internal fun ActiveTemplatesSection(
         if (templates.isEmpty()) {
             GymFiikEmptyState(
                 state = com.gymfiik.app.ui.components.EmptyStateUi(
-                    title = "Nenhuma ficha ativa",
-                    description = "Monte sua primeira ficha para começar um treino estruturado.",
-                    actionLabel = "Criar ficha",
+                    title = stringResource(R.string.home_no_active_routine),
+                    description = stringResource(R.string.home_first_routine_hint),
+                    actionLabel = stringResource(R.string.home_create_routine),
                 ),
                 onAction = onOpenTemplates,
             )
