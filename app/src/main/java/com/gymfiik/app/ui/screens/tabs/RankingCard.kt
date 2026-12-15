@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
@@ -50,6 +51,7 @@ import com.gymfiik.app.domain.model.RankTier
 import com.gymfiik.app.domain.model.RankingProgress
 import com.gymfiik.app.domain.model.rankingRewards
 import com.gymfiik.app.ui.components.GymFiikPanel
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import java.text.NumberFormat
 import java.util.Locale
@@ -90,7 +92,7 @@ fun RankingCard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "RANKING PESSOAL",
+                        text = stringResource(R.string.ranking_personal),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -104,7 +106,7 @@ fun RankingCard(
                     color = accent.copy(alpha = 0.14f),
                 ) {
                     Text(
-                        text = "Beta",
+                        text = stringResource(R.string.ranking_beta),
                         style = MaterialTheme.typography.labelLarge,
                         color = accent,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -134,7 +136,7 @@ fun RankingCard(
                     text = "${formatRankingPoints(progress.totalPoints)} pontos",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Text("Ver passe de recompensas", color = accent)
+                Text(stringResource(R.string.ranking_view_pass), color = accent)
             }
         }
     }
@@ -163,7 +165,7 @@ private fun RankingPassSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Passe de recompensas", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.ranking_pass_title), style = MaterialTheme.typography.titleLarge)
             Text(
                 text = "Progressão pessoal por volume treinado. Cada nível libera uma " +
                     "recompensa visual (medalha e moldura) — o topo é conquista de " +
@@ -323,7 +325,7 @@ fun MedalShowcase(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "MEDALHAS",
+                    text = stringResource(R.string.medals_title),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -379,7 +381,7 @@ fun MedalShowcase(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } ?: Text(
-                        text = "Nível máximo alcançado. Lenda.",
+                        text = stringResource(R.string.medals_max_level),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

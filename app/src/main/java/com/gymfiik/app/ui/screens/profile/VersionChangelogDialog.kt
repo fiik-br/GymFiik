@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.rememberReduceMotion
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
@@ -75,9 +77,9 @@ internal fun VersionChangelogDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Column {
-                    Text("Log de versões", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.version_log_title), style = MaterialTheme.typography.titleLarge)
                     Text(
-                        text = "Tudo que mudou, versão por versão",
+                        text = stringResource(R.string.version_log_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -195,7 +197,7 @@ private fun ChangelogEntryRow(
                 )
                 if (isCurrent) {
                     Text(
-                        text = "ATUAL",
+                        text = stringResource(R.string.version_log_current),
                         style = MaterialTheme.typography.labelSmall,
                         color = accent,
                         fontWeight = FontWeight.Bold,
@@ -213,7 +215,7 @@ private fun ChangelogEntryRow(
                         Row(verticalAlignment = Alignment.Top) {
                             Icon(
                                 Icons.Filled.Add,
-                                contentDescription = "Novidade",
+                                contentDescription = stringResource(R.string.version_log_new),
                                 tint = accent,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -225,7 +227,7 @@ private fun ChangelogEntryRow(
                         Row(verticalAlignment = Alignment.Top) {
                             Icon(
                                 Icons.Filled.Check,
-                                contentDescription = "Correção",
+                                contentDescription = stringResource(R.string.version_log_fix),
                                 tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(16.dp),
                             )

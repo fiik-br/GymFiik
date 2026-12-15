@@ -36,11 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.BuildConfig
+import com.gymfiik.app.R
 import com.gymfiik.app.data.update.UPDATE_CHECKS_PER_DAY_OPTIONS
 import com.gymfiik.app.ui.components.GitHubLink
 import com.gymfiik.app.ui.components.GymFiikPanel
@@ -49,6 +51,7 @@ import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.components.formatDateTime
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalAppLocale
 import com.gymfiik.app.ui.update.UpdateViewModel
 import com.gymfiik.app.ui.screens.tabs.AccentPickerSheet
 import com.gymfiik.app.ui.screens.tabs.ProfileViewModel
@@ -104,7 +107,7 @@ fun SettingsScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Configurações") },
+                title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
@@ -122,7 +125,7 @@ fun SettingsScreen(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            GymFiikSectionHeader(title = "Aparência")
+            GymFiikSectionHeader(title = stringResource(R.string.settings_appearance))
             GymFiikPanel {
                 GymFiikPanelRow(onClick = { showThemeModePicker = true }) {
                     Row(
@@ -131,9 +134,9 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Tema", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Claro, escuro ou seguir o dispositivo",
+                                stringResource(R.string.settings_theme_system),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -178,9 +181,9 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Cor do app", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.settings_app_color), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Mudar a cor padrão",
+                                stringResource(R.string.settings_change_default_color),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -194,11 +197,11 @@ fun SettingsScreen(
                 }
             }
 
-            GymFiikSectionHeader(title = "Perfil")
+            GymFiikSectionHeader(title = stringResource(R.string.settings_profile))
             GymFiikPanel {
                 GymFiikPanelRow(onClick = { showProfileDialog = true }) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Nome, idade e sexo", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.settings_name_age_sex), style = MaterialTheme.typography.titleMedium)
                         Text(
                             buildList {
                                 if (displayName.isNotBlank()) add(displayName)
@@ -212,7 +215,7 @@ fun SettingsScreen(
                 }
             }
 
-            GymFiikSectionHeader(title = "Privacidade")
+            GymFiikSectionHeader(title = stringResource(R.string.settings_privacy))
             GymFiikPanel {
                 GymFiikPanelRow {
                     Row(
@@ -224,9 +227,9 @@ fun SettingsScreen(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text("Bloquear print da tela", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.settings_block_screenshot), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Impede capturas e o preview de recentes. Vale na próxima abertura.",
+                                stringResource(R.string.settings_block_screenshot_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -248,9 +251,9 @@ fun SettingsScreen(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text("Bloquear entrada no app", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.settings_block_app_entry), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Pede a credencial do aparelho ao abrir. Vale na próxima abertura.",
+                                stringResource(R.string.settings_block_app_entry_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -263,13 +266,13 @@ fun SettingsScreen(
                 }
             }
 
-            GymFiikSectionHeader(title = "Dados")
+            GymFiikSectionHeader(title = stringResource(R.string.settings_data))
             GymFiikPanel {
                 GymFiikPanelRow(onClick = onOpenBackup) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Backup e restauração", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.settings_backup_restore), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Leve seus dados para outro aparelho com um arquivo criptografado.",
+                            stringResource(R.string.settings_backup_restore_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -278,9 +281,9 @@ fun SettingsScreen(
                 GymFiikPanelDivider()
                 GymFiikPanelRow(onClick = onOpenAutoBackup) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Backup automático (Drive)", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.settings_auto_backup_drive), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Escolha uma pasta e o app salva seus dados sozinho na frequência escolhida.",
+                            stringResource(R.string.settings_auto_backup_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -288,13 +291,13 @@ fun SettingsScreen(
                 }
             }
 
-            GymFiikSectionHeader(title = "Treino")
+            GymFiikSectionHeader(title = stringResource(R.string.settings_training))
             GymFiikPanel {
                 GymFiikPanelRow {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Meta semanal de treinos", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.settings_weekly_goal), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Quantas sessões concluídas completam a missão da semana.",
+                            stringResource(R.string.settings_weekly_goal_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -312,7 +315,7 @@ fun SettingsScreen(
                 }
             }
 
-            GymFiikSectionHeader(title = "Atualizações")
+            GymFiikSectionHeader(title = stringResource(R.string.settings_updates))
             GymFiikPanel {
                 GymFiikPanelRow {
                     Row(
@@ -324,9 +327,9 @@ fun SettingsScreen(
                             modifier = Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text("Verificar atualizações", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.settings_check_updates), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Avisa dentro do app quando houver versão nova nas releases.",
+                                stringResource(R.string.settings_check_updates_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -342,12 +345,12 @@ fun SettingsScreen(
                     onClick = if (updateChecksEnabled) updateViewModel::checkNowManually else null,
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Verificar agora", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.settings_check_now), style = MaterialTheme.typography.titleMedium)
                         Text(
                             when {
-                                !updateChecksEnabled -> "Ative a verificação para checar manualmente."
-                                lastUpdateCheckAt > 0L -> "Última verificação: ${formatDateTime(lastUpdateCheckAt)}"
-                                else -> "Nunca verificado neste aparelho."
+                                !updateChecksEnabled -> stringResource(R.string.settings_checks_disabled)
+                                lastUpdateCheckAt > 0L -> stringResource(R.string.settings_last_check, formatDateTime(lastUpdateCheckAt, locale = LocalAppLocale.current))
+                                else -> stringResource(R.string.settings_never_checked)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -357,9 +360,9 @@ fun SettingsScreen(
                 GymFiikPanelDivider()
                 GymFiikPanelRow {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Verificações por dia", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.settings_checks_per_day), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "A verificação automática ao abrir o app respeita este ritmo.",
+                            stringResource(R.string.settings_checks_per_day_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -392,14 +395,14 @@ fun SettingsScreen(
                 }
             }
 
-            GymFiikSectionHeader(title = "Sobre o GymFiik")
+            GymFiikSectionHeader(title = stringResource(R.string.settings_about))
             GymFiikPanel {
                 GymFiikPanelRow {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("Versão", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.settings_version), style = MaterialTheme.typography.titleMedium)
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
                                 text = BuildConfig.VERSION_NAME,
@@ -421,7 +424,7 @@ fun SettingsScreen(
                                         modifier = Modifier.size(14.dp).padding(start = 2.dp),
                                     )
                                     Text(
-                                        text = "Nova versão ${newer.versionName} disponível",
+                                        text = stringResource(R.string.settings_new_version_available, newer.versionName),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = accentColor,
                                         modifier = Modifier.padding(start = 2.dp),
@@ -439,9 +442,9 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Log de versões", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.settings_version_log), style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "Novidades e correções de cada atualização.",
+                                stringResource(R.string.settings_version_log_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

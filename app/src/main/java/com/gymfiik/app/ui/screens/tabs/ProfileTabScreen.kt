@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.companionAccessoryFor
 import com.gymfiik.app.domain.model.companionStageFor
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.components.VolumeBarChart
@@ -61,6 +63,7 @@ import com.gymfiik.app.ui.screens.history.sessionDurationLabel
 import com.gymfiik.app.ui.screens.profile.ProfileHeader
 import com.gymfiik.app.ui.screens.profile.ProfileMediaViewModel
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalAppLocale
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -110,7 +113,7 @@ fun ProfileTabScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("Treinos e cargas", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.profile_workouts_loads), style = MaterialTheme.typography.titleMedium)
                         val sessionCountLabel =
                             if (sessionsInPeriod == 1) "1 treino" else "$sessionsInPeriod treinos"
                         Text(
@@ -122,7 +125,7 @@ fun ProfileTabScreen(
                     PeriodSelector(selected = period, onSelected = { period = it })
                     VolumeBarChart(buckets = buckets)
                     Text(
-                        text = "Toque para ver os detalhes do período",
+                        text = stringResource(R.string.profile_tap_period_details),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth(),
@@ -143,31 +146,31 @@ fun ProfileTabScreen(
             MonthlyRecapCard(state, viewModel)
         }
         item(key = "mini-blocks-header") {
-            GymFiikSectionHeader(title = "Mini blocos")
+            GymFiikSectionHeader(title = stringResource(R.string.profile_mini_blocks))
         }
         item(key = "mini-blocks") {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 MiniBlock(
                     modifier = Modifier.weight(1f),
-                    label = "Último treino",
+                    label = stringResource(R.string.profile_last_workout),
                     value = lastSession?.let {
                         sessionDurationLabel(it.startedAt, it.finishedAt) ?: "Em andamento"
                     } ?: "—",
-                    detail = lastSession?.let { formatDateTime(it.startedAt) } ?: "Sem treinos ainda",
+                    detail = lastSession?.let { formatDateTime(it.startedAt, locale = LocalAppLocale.current) } ?: stringResource(R.string.profile_no_workouts_yet),
                     icon = { HourglassIcon() },
                 )
                 MiniBlock(
                     modifier = Modifier.weight(1f),
-                    label = "Última métrica",
+                    label = stringResource(R.string.profile_last_metric),
                     value = metric?.weightKg?.let { "${formatDecimalValue(it)} kg" } ?: "—",
-                    detail = metric?.let { formatBodyMetricDate(it.date) } ?: "Sem registros ainda",
+                    detail = metric?.let { formatBodyMetricDate(it.date) } ?: stringResource(R.string.profile_no_records_yet),
                     icon = { MeterIcon() },
                 )
             }
         }
         item(key = "storage-note") {
             Text(
-                "Fichas ativas: ${state.activeTemplates.size} · seus dados ficam salvos neste aparelho.",
+                stringResource(R.string.profile_storage_note, state.activeTemplates.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -321,13 +324,13 @@ private fun AchievementsSection(state: ProfileUiState) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = "SUA JORNADA",
+                text = stringResource(R.string.profile_your_journey),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (state.achievements.isEmpty()) {
                 Text(
-                    text = "Conclua seu primeiro treino para começar sua linha do tempo.",
+                    text = stringResource(R.string.profile_first_timeline_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -349,7 +352,7 @@ private fun AchievementsSection(state: ProfileUiState) {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                text = formatDateTime(achievement.dateMillis),
+                                text = formatDateTime(achievement.dateMillis, locale = LocalAppLocale.current),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -395,14 +398,14 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "RETROSPECTIVA DO MÊS",
+                text = stringResource(R.string.profile_monthly_recap),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             val r = recap
             if (r == null || r.sessions == 0) {
                 Text(
-                    text = "Conclua treinos neste mês para montar sua retrospectiva.",
+                    text = stringResource(R.string.profile_recaps_needs_workouts),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -478,7 +481,7 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                                 }
                             }
                         },
-                    ) { Text("Compartilhar PNG") }
+                    ) { Text(stringResource(R.string.profile_share_png)) }
                     TextButton(
                         onClick = {
                             scope.launch(Dispatchers.IO) {
@@ -505,7 +508,7 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                             }
                             saveLauncher.launch(RecapImageFactory.fileName(r.month))
                         },
-                    ) { Text("Baixar PNG") }
+                    ) { Text(stringResource(R.string.profile_download_png)) }
                 }
             }
         }
