@@ -89,13 +89,52 @@ fun GymFiikTheme(
         colorScheme = scheme,
         typography = GymFiikTypography,
     ) {
+        // O acento exposto é o `primary` já derivado: no tema escuro
+        // um acento escuro (ex.: grafite) vira legível em vez de sumir.
         CompositionLocalProvider(
-            // O acento exposto é o `primary` já derivado: no tema escuro
-            // um acento escuro (ex.: grafite) vira legível em vez de sumir.
             LocalAccentColor provides scheme.primary,
             LocalMonoFontFamily provides rememberForjaMonoFontFamily(),
         ) {
             content()
         }
+    }
+}
+
+/** Locale efetivo do app, para formatação de datas/números nas telas. */
+val LocalAppLocale = androidx.compose.runtime.staticCompositionLocalOf {
+    java.util.Locale.getDefault()
+}
+
+/**
+ * Envolve o conteúdo com a configuração localizada do idioma escolhido:
+ * `stringResource` e os formatos passam a seguir a preferência, sem
+ * reiniciar o processo. A configuração base é o contexto localizado.
+ */
+@Composable
+fun LocalizedApp(
+    language: AppLanguage,
+    content: @Composable () -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val locale = language.effectiveLocale()
+    val localizedContext = rememberLocalizedContext(context, locale)
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalConfiguration provides localizedContext.resources.configuration,
+        LocalAppLocale provides locale,
+    ) {
+        androidx.compose.ui.platform.LocalContext provides localizedContext
+        content()
+    }
+}
+
+@Composable
+private fun rememberLocalizedContext(
+    context: android.content.Context,
+    locale: java.util.Locale,
+): android.content.Context {
+    return androidx.compose.runtime.remember(context, locale) {
+        val configuration = android.content.res.Configuration(context.resources.configuration)
+        configuration.setLocale(locale)
+        context.createConfigurationContext(configuration)
     }
 }

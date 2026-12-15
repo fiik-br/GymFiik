@@ -38,7 +38,9 @@ import com.gymfiik.app.ui.screens.lock.AppLockScreen
 import com.gymfiik.app.ui.screens.recovery.DatabaseLoadingScreen
 import com.gymfiik.app.ui.screens.recovery.DatabaseRecoveryScreen
 import com.gymfiik.app.ui.theme.AccentOptions
+import com.gymfiik.app.ui.theme.AppLanguage
 import com.gymfiik.app.ui.theme.GymFiikTheme
+import com.gymfiik.app.ui.theme.LocalizedApp
 import com.gymfiik.app.ui.theme.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -101,6 +103,8 @@ class MainActivity : FragmentActivity() {
                 .collectAsState(initialValue = AccentOptions.GRAFITE.argb)
             val themeMode by container.settingsRepository.themeMode
                 .collectAsState(initialValue = ThemeMode.LIGHT)
+            val appLanguage by container.settingsRepository.appLanguage
+                .collectAsState(initialValue = AppLanguage.AUTO)
             val darkTheme = when (themeMode) {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
@@ -132,6 +136,7 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
+            LocalizedApp(language = appLanguage) {
             GymFiikTheme(darkTheme = darkTheme, accentColor = AccentOptions.resolve(accentArgb).color) {
                 LavaBackground {
                     when {
@@ -212,6 +217,7 @@ class MainActivity : FragmentActivity() {
                         }
                     }
                 }
+            }
             }
         }
     }

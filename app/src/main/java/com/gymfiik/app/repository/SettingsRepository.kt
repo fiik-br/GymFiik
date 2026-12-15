@@ -11,6 +11,7 @@ import com.gymfiik.app.data.update.DEFAULT_UPDATE_CHECKS_PER_DAY
 import com.gymfiik.app.data.update.UpdateStore
 import com.gymfiik.app.domain.model.Sex
 import com.gymfiik.app.ui.theme.AccentOptions
+import com.gymfiik.app.ui.theme.AppLanguage
 import com.gymfiik.app.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -39,6 +40,7 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     private val profileTitleKey = stringPreferencesKey("profile_title")
     private val featuredMedalLevelKey = intPreferencesKey("featured_medal_level")
     private val weeklyGoalKey = intPreferencesKey("weekly_goal_sessions")
+    private val appLanguageKey = stringPreferencesKey("app_language")
     private val onboardingCompletedVersionKey = intPreferencesKey("onboarding_completed_version")
     private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
 
@@ -96,6 +98,13 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     /** Sexo escolhido; `UNSPECIFIED` quando não informado. */
     val sex: Flow<Sex> = context.appSettingsDataStore.data
         .map { prefs -> Sex.fromStorage(prefs[profileSexKey]) }
+
+    /**
+     * Idioma escolhido pela pessoa. `AUTO` segue o sistema a cada
+     * abertura; uma escolha manual (EN/PT/ES/FR/DE/IT/JA) é definitiva.
+     */
+    val appLanguage: Flow<AppLanguage> = context.appSettingsDataStore.data
+        .map { prefs -> AppLanguage.fromStorage(prefs[appLanguageKey]) }
 
     /** Meta semanal de sessões concluídas (padrão 3, opções 2–5). */
     val weeklyGoalSessions: Flow<Int> = context.appSettingsDataStore.data
@@ -185,6 +194,10 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     suspend fun setWeeklyGoalSessions(goal: Int) {
         require(goal in WEEKLY_GOAL_OPTIONS) { "Meta semanal inválida" }
         context.appSettingsDataStore.edit { prefs -> prefs[weeklyGoalKey] = goal }
+    }
+
+    suspend fun setAppLanguage(language: AppLanguage) {
+        context.appSettingsDataStore.edit { prefs -> prefs[appLanguageKey] = language.storageValue }
     }
 
     suspend fun setDisplayName(name: String) {
