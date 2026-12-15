@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikGlassCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +44,7 @@ import com.gymfiik.app.ui.components.ExerciseTrendChart
 import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalAppLocale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -271,10 +274,10 @@ fun WorkoutHistoryScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Histórico") },
+                title = { Text(stringResource(R.string.history_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -289,10 +292,10 @@ fun WorkoutHistoryScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(text = "Nenhum treino registrado", style = MaterialTheme.typography.titleMedium)
+                    Text(text = stringResource(R.string.history_none), style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Inicie um treino a partir de uma ficha e finalize-o para vê-lo aqui.",
+                        text = stringResource(R.string.history_none_hint),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -319,11 +322,12 @@ fun WorkoutHistoryScreen(
                                 item(key = "exercise-trend") {
                                     Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
                                         Text(
-                                            text = "Evolução da carga",
+                                            text = stringResource(R.string.history_load_progress),
                                             style = MaterialTheme.typography.labelLarge,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                         Spacer(modifier = Modifier.height(6.dp))
+                                        val appLocale = LocalAppLocale.current
                                         ExerciseTrendChart(
                                             points = progressPoints,
                                             dateLabel = { millis ->
@@ -331,6 +335,7 @@ fun WorkoutHistoryScreen(
                                                     java.time.Instant.ofEpochMilli(millis)
                                                         .atZone(java.time.ZoneId.systemDefault())
                                                         .toLocalDate(),
+                                                    appLocale,
                                                 )
                                             },
                                         )
@@ -434,7 +439,7 @@ fun WorkoutSessionDetailScreen(
                 title = { Text(detail.templateName ?: "Treino") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -482,31 +487,31 @@ private fun SessionDetailContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = "Início: ${formatDateTime(session.startedAt)}",
+            text = stringResource(R.string.history_start, formatDateTime(session.startedAt, locale = LocalAppLocale.current)),
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(
             text = session.finishedAt
-                ?.let { "Fim: ${formatDateTime(it)}" }
-                ?: "Em andamento",
+                ?.let { stringResource(R.string.history_end, formatDateTime(it, locale = LocalAppLocale.current)) }
+                ?: stringResource(R.string.history_in_progress),
             style = MaterialTheme.typography.bodyMedium,
         )
         session.finishedAt?.let { finished ->
             val precise = com.gymfiik.app.ui.components.formatElapsedDuration((finished - session.startedAt).coerceAtLeast(0L))
-            Text(text = "Duração: $precise", style = MaterialTheme.typography.bodyMedium)
+            Text(text = stringResource(R.string.history_duration, precise), style = MaterialTheme.typography.bodyMedium)
         } ?: sessionDurationLabel(session.startedAt, session.finishedAt)?.let {
-            Text(text = "Duração: $it", style = MaterialTheme.typography.bodyMedium)
+            Text(text = stringResource(R.string.history_duration, it), style = MaterialTheme.typography.bodyMedium)
         }
         session.notes?.takeIf { it.isNotBlank() }?.let {
             Text(
-                text = "Observações: $it",
+                text = stringResource(R.string.history_notes, it),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (detail.exercises.isEmpty()) {
             Text(
-                text = "Nenhum exercício registrado nesta sessão.",
+                text = stringResource(R.string.history_no_exercises_session),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -533,7 +538,7 @@ private fun SessionExerciseCard(
             )
             if (exercise.sets.isEmpty()) {
                 Text(
-                    text = "Nenhuma série registrada",
+                    text = stringResource(R.string.history_no_sets),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

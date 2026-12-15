@@ -28,6 +28,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.gymfiik.app.ui.theme.LocalAppLocale
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import java.time.Instant
 import java.time.LocalDate
@@ -81,10 +84,10 @@ fun BodyMetricFormScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Nova medida") },
+                title = { Text(stringResource(R.string.metrics_new_measurement)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -100,20 +103,19 @@ fun BodyMetricFormScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "Preencha pelo menos uma medida ou o peso; " +
-                    "os demais campos são opcionais.",
+                text = stringResource(R.string.metrics_fill_hint2),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             OutlinedTextField(
-                value = formatBodyMetricDate(state.date),
+                value = formatBodyMetricDate(state.date, LocalAppLocale.current),
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Data *") },
+                label = { Text(stringResource(R.string.metrics_date_required)) },
                 singleLine = true,
                 trailingIcon = {
                     IconButton(onClick = { showDatePicker = true }) {
-                        Icon(Icons.Filled.DateRange, contentDescription = "Escolher data")
+                        Icon(Icons.Filled.DateRange, contentDescription = stringResource(R.string.metrics_choose_date))
                     }
                 },
                 enabled = !state.saving,
@@ -205,7 +207,7 @@ fun BodyMetricFormScreen(
                 )
             }
             GymFiikPrimaryButton(
-                text = "Salvar",
+                text = stringResource(R.string.common_save),
                 onClick = { viewModel.save() },
                 enabled = canSubmitBodyMetricForm(state),
             )
@@ -229,12 +231,12 @@ fun BodyMetricFormScreen(
                             ?.let { viewModel.updateDate(pickerMillisToLocalDate(it)) }
                     }
                 ) {
-                    Text("OK")
+                    Text(stringResource(R.string.common_ok))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         ) {

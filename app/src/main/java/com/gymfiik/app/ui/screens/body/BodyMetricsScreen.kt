@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.BodyMetricEntry
 import com.gymfiik.app.ui.components.BodyMapFigure
 import com.gymfiik.app.ui.components.BodyMetricTrendChart
@@ -42,12 +44,15 @@ import com.gymfiik.app.ui.components.GymFiikSectionHeader
 import com.gymfiik.app.ui.components.gymFiikPanelItemShape
 import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalAppLocale
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 
-internal fun formatBodyMetricDate(date: LocalDate): String =
-    date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+internal fun formatBodyMetricDate(
+    date: LocalDate,
+    locale: java.util.Locale = java.util.Locale.getDefault(),
+): String = date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", locale))
 
 internal fun describeBodyMetricEntry(
     entry: BodyMetricEntry,
@@ -85,7 +90,7 @@ fun BodyMetricsScreen(
         item(key = "header") {
             Box(modifier = Modifier.padding(bottom = 18.dp)) {
                 Text(
-                    text = "Métricas corporais",
+                    text = stringResource(R.string.metrics_title),
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -106,12 +111,12 @@ fun BodyMetricsScreen(
             androidx.compose.material3.TextButton(
                 onClick = { csvLauncher.launch("metricas.csv") },
                 modifier = Modifier.padding(start = 8.dp),
-            ) { Text("Exportar CSV") }
+            ) { Text(stringResource(R.string.metrics_export_csv)) }
         }
         item(key = "new-entry") {
             Box(modifier = Modifier.padding(bottom = 18.dp)) {
                 GymFiikPrimaryButton(
-                    text = "Registrar nova métrica",
+                    text = stringResource(R.string.metrics_new),
                     onClick = onAddEntry,
                 )
             }
@@ -130,14 +135,14 @@ fun BodyMetricsScreen(
         }
         item(key = "history-header") {
             Box(modifier = Modifier.padding(bottom = 18.dp)) {
-                GymFiikSectionHeader(title = "Histórico")
+                GymFiikSectionHeader(title = stringResource(R.string.metrics_history))
             }
         }
         if (entries.isEmpty()) {
             item(key = "empty") {
                 GymFiikEmptyState(
                     state = EmptyStateUi(
-                        title = "Nenhuma métrica registrada",
+                        title = stringResource(R.string.metrics_none),
                         description = "Registre peso ou medidas para acompanhar sua evolução.",
                         actionLabel = "Adicionar agora",
                     ),
@@ -179,7 +184,7 @@ private fun BodyMetricTrendPanel(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Evolução", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.metrics_evolution), style = MaterialTheme.typography.titleMedium)
                 trend.points.lastOrNull()?.let { point ->
                     Text(
                         text = "${formatDecimalValue(point.value)} ${kind.unit}",
@@ -204,7 +209,7 @@ private fun BodyMetricTrendPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "Variação desde o primeiro registro",
+                        text = stringResource(R.string.metrics_first_variation),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -215,7 +220,7 @@ private fun BodyMetricTrendPanel(
                 }
             } else {
                 Text(
-                    text = "Registre outra medida para formar a evolução.",
+                    text = stringResource(R.string.metrics_more_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -242,7 +247,7 @@ private fun BodyMapPanel(latest: BodyMetricEntry?, sex: com.gymfiik.app.domain.m
     GymFiikPanel {
         Column(modifier = Modifier.padding(top = 14.dp)) {
             Text(
-                text = latest?.let { "Medidas de ${formatBodyMetricDate(it.date)}" } ?: "Sem medidas ainda",
+                text = latest?.let { stringResource(R.string.metrics_measurements_of, formatBodyMetricDate(it.date, LocalAppLocale.current)) } ?: stringResource(R.string.metrics_no_measurements_yet),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
@@ -294,7 +299,7 @@ private fun BodyMetricListRow(entry: BodyMetricEntry) {
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = formatBodyMetricDate(entry.date),
+                    text = formatBodyMetricDate(entry.date, LocalAppLocale.current),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 entry.weightKg?.let {
@@ -314,7 +319,7 @@ private fun BodyMetricListRow(entry: BodyMetricEntry) {
             }
             entry.notes?.takeIf { it.isNotBlank() }?.let { notes ->
                 Text(
-                    text = "Obs.: $notes",
+                    text = stringResource(R.string.metrics_obs, notes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
