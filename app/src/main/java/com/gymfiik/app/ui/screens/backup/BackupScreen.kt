@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.R
 import com.gymfiik.app.data.backup.BackupIntake
 import com.gymfiik.app.data.backup.BackupPasswordPolicy
 import com.gymfiik.app.ui.components.FilterObscuredTouches
@@ -99,10 +101,10 @@ fun BackupScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Backup e restauração") },
+                title = { Text(stringResource(R.string.backup_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -126,7 +128,7 @@ fun BackupScreen(
             )
 
             // -------------------------------------------------- Export
-            GymFiikSectionHeader(title = "Exportar")
+            GymFiikSectionHeader(title = stringResource(R.string.backup_export))
             GymFiikPanel {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -135,19 +137,19 @@ fun BackupScreen(
                     OutlinedTextField(
                         value = exportPassword,
                         onValueChange = { exportPassword = it },
-                        label = { Text("Senha do backup") },
+                        label = { Text(stringResource(R.string.backup_password)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         supportingText = {
-                            Text("Mínimo de ${BackupPasswordPolicy.MIN_LENGTH} caracteres.")
+                            Text(stringResource(R.string.backup_password_min, BackupPasswordPolicy.MIN_LENGTH))
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = exportConfirm,
                         onValueChange = { exportConfirm = it },
-                        label = { Text("Confirmar senha") },
+                        label = { Text(stringResource(R.string.backup_confirm_password)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -162,9 +164,9 @@ fun BackupScreen(
                     }
                     GymFiikPrimaryButton(
                         text = if (state.busyOperation == BackupOperation.GENERATE) {
-                            "Gerando..."
+                            stringResource(R.string.backup_generating)
                         } else {
-                            "Criar arquivo de backup"
+                            stringResource(R.string.backup_create_file)
                         },
                         onClick = { viewModel.export(exportPassword, exportConfirm) },
                         enabled = state.busyOperation == null,
@@ -190,14 +192,14 @@ fun BackupScreen(
                         ) {
                             Icon(Icons.Filled.Share, contentDescription = null)
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text("Compartilhar backup")
+                            Text(stringResource(R.string.backup_share))
                         }
                     }
                 }
             }
 
             // -------------------------------------------------- Import
-            GymFiikSectionHeader(title = "Importar")
+            GymFiikSectionHeader(title = stringResource(R.string.backup_import))
             GymFiikPanel {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -212,13 +214,13 @@ fun BackupScreen(
                         enabled = state.busyOperation == null,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Abrir arquivo de backup (.gfk)")
+                        Text(stringResource(R.string.backup_open_file))
                     }
                     if (state.documentLoaded) {
                         OutlinedTextField(
                             value = importPassword,
                             onValueChange = { importPassword = it },
-                            label = { Text("Senha do backup") },
+                            label = { Text(stringResource(R.string.backup_password)) },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -252,7 +254,7 @@ fun BackupScreen(
                             color = accent,
                         )
                         TextButton(onClick = { viewModel.consumeRestoredMessage() }) {
-                            Text("OK")
+                            Text(stringResource(R.string.common_ok))
                         }
                     }
                 }
@@ -266,10 +268,10 @@ fun BackupScreen(
     state.savedMessage?.let { msg ->
         AlertDialog(
             onDismissRequest = { viewModel.consumeSavedMessage() },
-            title = { Text("Backup criado") },
+            title = { Text(stringResource(R.string.backup_saved_title)) },
             text = { Text(msg) },
             confirmButton = {
-                TextButton(onClick = { viewModel.consumeSavedMessage() }) { Text("OK") }
+                TextButton(onClick = { viewModel.consumeSavedMessage() }) { Text(stringResource(R.string.common_ok)) }
             },
         )
     }
@@ -277,23 +279,20 @@ fun BackupScreen(
     state.pendingRestore?.let { pending ->
         AlertDialog(
             onDismissRequest = { viewModel.dismissRestore() },
-            title = { Text("Substituir tudo?") },
+            title = { Text(stringResource(R.string.backup_replace_all_q)) },
             text = {
                 FilterObscuredTouches()
                 Text(
-                    "O arquivo contém ${pending.templates} fichas, ${pending.sessions} treinos, " +
-                        "${pending.metrics} métricas e ${pending.photos} fotos. " +
-                        "Os dados atuais deste aparelho serão apagados e substituídos. " +
-                        "Não há como desfazer.",
+                    stringResource(R.string.backup_replace_counts, pending.templates, pending.sessions, pending.metrics, pending.photos),
                 )
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.applyRestore() }) {
-                    Text("Substituir e restaurar", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.backup_replace_confirm), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.dismissRestore() }) { Text("Cancelar") }
+                TextButton(onClick = { viewModel.dismissRestore() }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }

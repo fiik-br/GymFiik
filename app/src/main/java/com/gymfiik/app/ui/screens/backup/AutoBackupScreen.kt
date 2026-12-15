@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.R
 import com.gymfiik.app.data.backup.AutoBackupFiles
 import com.gymfiik.app.data.backup.BackupPasswordPolicy
 import com.gymfiik.app.ui.components.FilterObscuredTouches
@@ -79,10 +81,10 @@ fun AutoBackupScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text("Backup automático") },
+                title = { Text(stringResource(R.string.autobackup_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -98,15 +100,12 @@ fun AutoBackupScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
-                "Escolha uma pasta no Google Drive (ou outro local do aparelho). " +
-                    "O app salva um backup criptografado lá sozinho, na frequência " +
-                    "que você escolher. No backup, nada sobe direto pelo app: quem sincroniza a " +
-                    "pasta é o próprio Drive.",
+                stringResource(R.string.autobackup_intro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            GymFiikSectionHeader(title = "Agendamento")
+            GymFiikSectionHeader(title = stringResource(R.string.autobackup_schedule))
             GymFiikPanel {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -122,9 +121,9 @@ fun AutoBackupScreen(
                                 modifier = Modifier.weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Text("Salvar automaticamente", style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.autobackup_auto_save), style = MaterialTheme.typography.titleMedium)
                                 Text(
-                                    "Grava um backup na pasta escolhida",
+                                    stringResource(R.string.autobackup_auto_save_hint),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -135,7 +134,7 @@ fun AutoBackupScreen(
                     GymFiikPanelDivider()
                     GymFiikPanelRow(onClick = { folderPicker.launch(null) }) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Pasta no Drive", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.autobackup_drive_folder), style = MaterialTheme.typography.titleMedium)
                             Text(
                                 state.folderLabel ?: "Nenhuma pasta escolhida",
                                 style = MaterialTheme.typography.bodySmall,
@@ -150,7 +149,7 @@ fun AutoBackupScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("Frequência", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.autobackup_frequency), style = MaterialTheme.typography.titleMedium)
                             Text(
                                 autoBackupIntervalLabel(state.intervalDays),
                                 style = MaterialTheme.typography.labelLarge,
@@ -167,12 +166,12 @@ fun AutoBackupScreen(
                         },
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Senha do backup", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.autobackup_password), style = MaterialTheme.typography.titleMedium)
                             Text(
                                 if (state.hasPassword) {
-                                    "Definida · guardada cifrada no cofre do aparelho"
+                                    stringResource(R.string.autobackup_password_defined)
                                 } else {
-                                    "Não definida — necessária para criptografar"
+                                    stringResource(R.string.autobackup_password_missing)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -181,7 +180,7 @@ fun AutoBackupScreen(
                     }
                     if (state.hasPassword) {
                         TextButton(onClick = viewModel::clearPassword) {
-                            Text("Remover senha", color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.autobackup_remove_password), color = MaterialTheme.colorScheme.error)
                         }
                     }
                     state.message?.let { message ->
@@ -192,18 +191,18 @@ fun AutoBackupScreen(
                                 color = if (state.isError) MaterialTheme.colorScheme.error else accent,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = viewModel::consumeMessage) { Text("OK") }
+                            TextButton(onClick = viewModel::consumeMessage) { Text(stringResource(R.string.common_ok)) }
                         }
                     }
                     GymFiikPrimaryButton(
-                        text = "Salvar agora",
+                        text = stringResource(R.string.autobackup_save_now),
                         onClick = viewModel::runNow,
                         enabled = state.enabled && state.hasPassword && state.folderUri != null,
                     )
                 }
             }
 
-            GymFiikSectionHeader(title = "Último backup")
+            GymFiikSectionHeader(title = stringResource(R.string.autobackup_last))
             GymFiikPanel {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -230,7 +229,7 @@ fun AutoBackupScreen(
     if (showPasswordDialog) {
         AlertDialog(
             onDismissRequest = { showPasswordDialog = false },
-            title = { Text("Senha do backup automático") },
+            title = { Text(stringResource(R.string.autobackup_password_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -241,19 +240,19 @@ fun AutoBackupScreen(
                     OutlinedTextField(
                         value = passwordInput,
                         onValueChange = { passwordInput = it },
-                        label = { Text("Senha") },
+                        label = { Text(stringResource(R.string.autobackup_password)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         supportingText = {
-                            Text("Mínimo de ${BackupPasswordPolicy.MIN_LENGTH} caracteres.")
+                            Text(stringResource(R.string.backup_password_min, BackupPasswordPolicy.MIN_LENGTH))
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
                         value = passwordConfirm,
                         onValueChange = { passwordConfirm = it },
-                        label = { Text("Confirmar senha") },
+                        label = { Text(stringResource(R.string.backup_confirm_password)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -269,10 +268,10 @@ fun AutoBackupScreen(
                         passwordConfirm = ""
                         showPasswordDialog = false
                     },
-                ) { Text("Salvar senha") }
+                ) { Text(stringResource(R.string.autobackup_save_password)) }
             },
             dismissButton = {
-                TextButton(onClick = { showPasswordDialog = false }) { Text("Cancelar") }
+                TextButton(onClick = { showPasswordDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }
@@ -280,7 +279,7 @@ fun AutoBackupScreen(
     if (showIntervalDialog) {
         AlertDialog(
             onDismissRequest = { showIntervalDialog = false },
-            title = { Text("Frequência") },
+            title = { Text(stringResource(R.string.autobackup_frequency)) },
             text = {
                 Column {
                     listOf(1, 3, 7).forEach { days ->
@@ -297,7 +296,7 @@ fun AutoBackupScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showIntervalDialog = false }) { Text("Cancelar") }
+                TextButton(onClick = { showIntervalDialog = false }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }

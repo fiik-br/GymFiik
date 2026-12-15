@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.rememberReduceMotion
 import com.gymfiik.app.ui.theme.LocalAccentColor
 
@@ -77,6 +79,7 @@ fun UpdateGate(
         ) {
             val current = update ?: return@AnimatedVisibility
             val accent = LocalAccentColor.current
+            val updateLabel = stringResource(R.string.update_new_available, current.versionName)
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
@@ -85,7 +88,7 @@ fun UpdateGate(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .semantics {
-                        contentDescription = "Nova versão ${current.versionName} disponível"
+                        contentDescription = updateLabel
                     },
             ) {
                 Column(
@@ -102,25 +105,25 @@ fun UpdateGate(
                         ) {
                             Icon(
                                 Icons.Filled.Warning,
-                                contentDescription = "Aviso de atualização",
+                                contentDescription = stringResource(R.string.update_warning_cd),
                                 tint = accent,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
                         Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
                             Text(
-                                text = "Nova versão ${current.versionName} disponível",
+                                text = stringResource(R.string.update_new_available, current.versionName),
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                text = if (expanded) "Novidades desta versão"
-                                else "Toque no selo para ver o que mudou",
+                                text = if (expanded) stringResource(R.string.update_notes_of_version)
+                                else stringResource(R.string.update_tap_details),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         TextButton(onClick = { expanded = !expanded }) {
-                            Text(if (expanded) "Ocultar" else "Novidades")
+                            Text(if (expanded) stringResource(R.string.update_hide_news) else stringResource(R.string.update_notes_of_version))
                         }
                     }
 
@@ -150,15 +153,15 @@ fun UpdateGate(
                             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         }
                         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-                            TextButton(onClick = viewModel::cancelDownload) { Text("Cancelar") }
+                            TextButton(onClick = viewModel::cancelDownload) { Text(stringResource(R.string.common_cancel)) }
                         }
                     } else {
                         Row(
                             horizontalArrangement = Arrangement.End,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            TextButton(onClick = viewModel::dismissCurrent) { Text("Agora não") }
-                            Button(onClick = viewModel::downloadAndInstall) { Text("Atualizar") }
+                            TextButton(onClick = viewModel::dismissCurrent) { Text(stringResource(R.string.update_not_now)) }
+                            Button(onClick = viewModel::downloadAndInstall) { Text(stringResource(R.string.update_now)) }
                         }
                     }
                 }
@@ -169,10 +172,10 @@ fun UpdateGate(
     if (download.error != null) {
         AlertDialog(
             onDismissRequest = viewModel::consumeDownloadError,
-            title = { Text("Não foi possível atualizar") },
+            title = { Text(stringResource(R.string.update_download_failed_title)) },
             text = { Text(download.error ?: "") },
             confirmButton = {
-                TextButton(onClick = viewModel::consumeDownloadError) { Text("OK") }
+                TextButton(onClick = viewModel::consumeDownloadError) { Text(stringResource(R.string.common_ok)) }
             },
         )
     }
@@ -180,12 +183,9 @@ fun UpdateGate(
     if (download.needsInstallPermission) {
         AlertDialog(
             onDismissRequest = viewModel::dismissInstallPermission,
-            title = { Text("Permitir instalação") },
+            title = { Text(stringResource(R.string.update_allow_install_title)) },
             text = {
-                Text(
-                    "O Android exige sua permissão para este app instalar atualizações. " +
-                        "Você pode liberar nas configurações do sistema e tocar em Atualizar de novo.",
-                )
+                Text(stringResource(R.string.update_allow_install_desc))
             },
             confirmButton = {
                 TextButton(onClick = viewModel::openInstallPermissionSettings) {
@@ -193,7 +193,7 @@ fun UpdateGate(
                 }
             },
             dismissButton = {
-                TextButton(onClick = viewModel::dismissInstallPermission) { Text("Agora não") }
+                TextButton(onClick = viewModel::dismissInstallPermission) { Text(stringResource(R.string.update_not_now)) }
             },
         )
     }
