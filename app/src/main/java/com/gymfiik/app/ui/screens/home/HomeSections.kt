@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikEmptyState
 import com.gymfiik.app.ui.components.GymFiikPanel
+import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.screens.body.describeBodyMetricEntry
 import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
@@ -277,7 +278,7 @@ private fun MetricSubRow(
     setCount: Int,
 ) {
     val duration = sessionDurationLabel(lastSession.startedAt, lastSession.finishedAt)
-    val weightLabel = state.latestBodyMetric?.weightKg?.let { "${formatDecimalValue(it)} kg" } ?: "—"
+    val weightLabel = state.latestBodyMetric?.weightKg?.let { "${formatDecimalValue(it, LocalAppLocale.current)} kg" } ?: "—"
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -447,5 +448,3 @@ internal fun ActiveTemplatesSection(
     }
 }
 
-private fun formatDecimalValue(value: Double): String =
-    if (value % 1.0 == 0.0) value.toLong().toString() else value.toString().replace('.', ',')

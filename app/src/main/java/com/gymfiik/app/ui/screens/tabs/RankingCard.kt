@@ -286,7 +286,7 @@ private fun RankingPassSheet(
 }
 
 private fun formatRankingPoints(points: Long): String =
-    NumberFormat.getIntegerInstance(Locale.forLanguageTag("pt-BR")).format(points)
+    NumberFormat.getIntegerInstance(Locale.getDefault()).format(points)
 
 /**
  * Vitrine de medalhas do perfil: a medalha atual em destaque e a coleção

@@ -111,7 +111,7 @@ internal fun sessionsInMonth(
 
 /** Volume no padrão pt-BR: `14.280 kg` ou `1.234,5 kg`. */
 internal fun formatVolumeKg(value: Double): String {
-    val format = NumberFormat.getNumberInstance(Locale("pt", "BR")).apply {
+    val format = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
         maximumFractionDigits = 1
         minimumFractionDigits = 0
     }
