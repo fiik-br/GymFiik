@@ -42,6 +42,8 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.res.stringResource
+import com.gymfiik.app.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
@@ -60,6 +62,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalAppLocale
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -153,7 +156,7 @@ fun WorkoutSessionScreen(
                 title = { Text(state.ongoing?.templateName ?: "Iniciar treino") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
@@ -226,8 +229,8 @@ fun WorkoutSessionScreen(
     pendingSetDeletion?.let { set ->
         AlertDialog(
             onDismissRequest = { pendingSetDeletion = null },
-            title = { Text("Excluir série ${set.setNumber}?") },
-            text = { Text("${describeWorkoutSet(set)}. As próximas séries serão renumeradas.") },
+            title = { Text(stringResource(R.string.session_delete_set_title, set.setNumber)) },
+            text = { Text(stringResource(R.string.session_delete_set_desc, describeWorkoutSet(set, LocalAppLocale.current))) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -235,11 +238,11 @@ fun WorkoutSessionScreen(
                         pendingSetDeletion = null
                     }
                 ) {
-                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingSetDeletion = null }) { Text("Cancelar") }
+                TextButton(onClick = { pendingSetDeletion = null }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }
@@ -254,15 +257,15 @@ fun WorkoutSessionScreen(
     pendingExerciseRemoval?.let { exercise ->
         AlertDialog(
             onDismissRequest = { pendingExerciseRemoval = null },
-            title = { Text("Remover exercício?") },
+            title = { Text(stringResource(R.string.session_remove_exercise_title)) },
             text = {
                 Text(
                     if (exercise.sets.isEmpty()) {
-                        "${exercise.exercise.name} sai desta sessão. A ficha original não muda."
+                        stringResource(R.string.session_remove_exercise_empty, exercise.exercise.name)
+                    } else if (exercise.sets.size == 1) {
+                        stringResource(R.string.session_remove_exercise_one_set, exercise.exercise.name)
                     } else {
-                        "${exercise.exercise.name} já tem ${exercise.sets.size} " +
-                            "${if (exercise.sets.size == 1) "série registrada" else "séries registradas"}. " +
-                            "Remover apaga essas séries desta sessão."
+                        stringResource(R.string.session_remove_exercise_with_sets, exercise.exercise.name, exercise.sets.size)
                     },
                 )
             },
@@ -272,10 +275,10 @@ fun WorkoutSessionScreen(
                         viewModel.removeExercise(exercise.sessionExerciseId)
                         pendingExerciseRemoval = null
                     },
-                ) { Text("Remover", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingExerciseRemoval = null }) { Text("Cancelar") }
+                TextButton(onClick = { pendingExerciseRemoval = null }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }
@@ -378,10 +381,10 @@ private fun TemplateChooser(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(text = "Nenhuma ficha ativa", style = MaterialTheme.typography.titleMedium)
+            Text(text = stringResource(R.string.session_no_active_routine), style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Crie ou reative uma ficha para começar a treinar.",
+                text = stringResource(R.string.session_create_reactivate_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -448,7 +451,7 @@ private fun OngoingSessionContent(
     ) {
         item(key = "session-info") {
             Text(
-                text = "Iniciado em ${formatDateTime(ongoing.startedAt)}",
+                text = stringResource(R.string.session_started_at, formatDateTime(ongoing.startedAt, locale = LocalAppLocale.current)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -477,7 +480,7 @@ private fun OngoingSessionContent(
                     .fillMaxWidth()
                     .height(48.dp),
             ) {
-                Text("Adicionar exercício")
+                Text(stringResource(R.string.session_add_exercise))
             }
         }
         item(key = "finish") {
@@ -488,7 +491,7 @@ private fun OngoingSessionContent(
                     .fillMaxWidth()
                     .height(48.dp),
             ) {
-                Text("Finalizar treino")
+                Text(stringResource(R.string.session_finish_workout))
             }
         }
     }
@@ -521,12 +524,12 @@ private fun OngoingExerciseCard(
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = onRemoveExercise, enabled = enabled) {
-                    Text("Remover", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.common_remove), color = MaterialTheme.colorScheme.error)
                 }
             }
             if (exercise.sets.isEmpty()) {
                 Text(
-                    text = "Nenhuma série registrada",
+                    text = stringResource(R.string.session_no_sets),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -540,7 +543,7 @@ private fun OngoingExerciseCard(
                 }
             }
             Text(
-                text = "Próxima série · ${exercise.sets.size + 1}",
+                text = stringResource(R.string.session_next_set, exercise.sets.size + 1),
                 style = MaterialTheme.typography.labelMedium,
                 fontFamily = LocalMonoFontFamily.current,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -574,7 +577,7 @@ private fun OngoingExerciseCard(
             OutlinedTextField(
                 value = draft.notes,
                 onValueChange = { onDraftChange(SetField.NOTES, it) },
-                label = { Text("Observações da série") },
+                label = { Text(stringResource(R.string.session_notes_optional)) },
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -590,14 +593,14 @@ private fun OngoingExerciseCard(
                     onClick = onRepeatLastSet,
                     enabled = enabled,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Repetir última série") }
+                ) { Text(stringResource(R.string.session_repeat_last_set)) }
             }
             Button(
                 onClick = onLogSet,
                 enabled = enabled,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Registrar série")
+                Text(stringResource(R.string.session_register_set))
             }
         }
     }
@@ -626,7 +629,7 @@ private fun LoggedSetCard(
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onDelete) {
-                Text("Excluir", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -679,30 +682,31 @@ private fun FinishWorkoutDialog(
     var applyToTemplate by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Finalizar treino?") },
+        title = { Text(stringResource(R.string.session_finish_question)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (loggedSetCount == 0) {
                     Text(
-                        text = "Nenhuma série foi registrada neste treino. " +
-                            "Ele será salvo vazio no histórico.",
+                        text = stringResource(R.string.session_finish_empty_warning),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
                 } else {
-                    Text("As séries registradas ficam salvas no histórico.")
+                    Text(stringResource(R.string.session_finish_sets_saved))
                 }
                 elapsedMillis?.let { ms ->
                     Text(
-                        text = "Tempo total: ${com.gymfiik.app.ui.components.formatElapsedDuration(ms.coerceAtLeast(0L))}",
+                        text = stringResource(R.string.session_total_time, com.gymfiik.app.ui.components.formatElapsedDuration(ms.coerceAtLeast(0L))),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
                 if (showTemplateUpdateChoice) {
                     Text(
-                        text = "Você mudou os exercícios desta sessão. O que fazer com a ficha" +
-                            (if (templateName.isBlank()) "" else " \"$templateName\"") + "?",
+                        text = stringResource(
+                            R.string.session_changed_exercises_question,
+                            if (templateName.isBlank()) "" else " \"$templateName\"",
+                        ),
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Row(
@@ -713,7 +717,7 @@ private fun FinishWorkoutDialog(
                             selected = !applyToTemplate,
                             onClick = { applyToTemplate = false },
                         )
-                        Text("Manter a ficha original")
+                        Text(stringResource(R.string.session_keep_original_routine))
                     }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -723,25 +727,25 @@ private fun FinishWorkoutDialog(
                             selected = applyToTemplate,
                             onClick = { applyToTemplate = true },
                         )
-                        Text("Atualizar a ficha com o treino de hoje")
+                        Text(stringResource(R.string.session_update_routine_today))
                     }
                 }
                 OutlinedTextField(
                     value = notes,
                     onValueChange = onNotesChange,
-                    label = { Text("Observações do treino (opcional)") },
+                    label = { Text(stringResource(R.string.session_workout_notes_optional)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(applyToTemplate) }) {
-                Text("Finalizar")
+                Text(stringResource(R.string.session_finish))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Continuar treino")
+                Text(stringResource(R.string.session_continue_workout))
             }
         },
     )
@@ -770,7 +774,7 @@ private fun WorkoutCelebrationDialog(
     val reduceMotion = rememberReduceMotion()
     AlertDialog(
         onDismissRequest = onConfirm,
-        title = { Text(if (summary.leveledUp) "Parabéns!" else "Treino concluído") },
+        title = { Text(if (summary.leveledUp) stringResource(R.string.session_congratulations) else stringResource(R.string.session_workout_done)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(
@@ -793,7 +797,7 @@ private fun WorkoutCelebrationDialog(
                     )
                 }
                 Text(
-                    text = "XP ganho neste treino",
+                    text = stringResource(R.string.session_xp_gained),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -807,20 +811,24 @@ private fun WorkoutCelebrationDialog(
                     )
                 }
                 Text(
-                    text = "Tempo: ${formatElapsedDuration(summary.durationMillis)} · " +
-                        "${summary.setCount} séries · ${formatVolumeKg(summary.volumeKg)} de volume",
+                    text = stringResource(
+                        R.string.session_time_volume,
+                        formatElapsedDuration(summary.durationMillis),
+                        summary.setCount,
+                        formatVolumeKg(summary.volumeKg, LocalAppLocale.current),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (summary.personalRecordExercises.isNotEmpty()) {
                     Text(
-                        text = "Recorde pessoal: " + summary.personalRecordExercises.joinToString(", "),
+                        text = stringResource(R.string.session_personal_records, summary.personalRecordExercises.joinToString(", ")),
                         style = MaterialTheme.typography.titleSmall,
                         color = accent,
                     )
                 }
                 if (summary.helpedWeeklyGoal) {
                     Text(
-                        text = "Este treino contou para a sua meta semanal. Continue assim!",
+                        text = stringResource(R.string.session_weekly_goal_helped),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -828,7 +836,7 @@ private fun WorkoutCelebrationDialog(
                 summary.pointsToNextLevel?.let { remaining ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "Faltam $remaining pts para ${summary.newRank.label}",
+                            text = stringResource(R.string.session_points_to_level, remaining, summary.newRank.label),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -845,12 +853,12 @@ private fun WorkoutCelebrationDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("Ver meu histórico") }
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.session_view_history)) }
         },
     )
 }
 
 
-private fun formatVolumeKg(valueKg: Double): String =
-    if (valueKg >= 1000) "${formatDecimalValue(valueKg / 1000)} t"
-    else "${formatDecimalValue(valueKg)} kg"
+private fun formatVolumeKg(valueKg: Double, locale: java.util.Locale = java.util.Locale.getDefault()): String =
+    if (valueKg >= 1000) "${formatDecimalValue(valueKg / 1000, locale)} t"
+    else "${formatDecimalValue(valueKg, locale)} kg"

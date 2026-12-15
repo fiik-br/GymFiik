@@ -33,10 +33,10 @@ fun formatDecimalValue(value: Double, locale: Locale = Locale.getDefault()): Str
  * RPE/notes are appended only when present (and non-blank, to survive
  * hand-edited rows).
  */
-fun describeWorkoutSet(set: WorkoutSet): String = buildString {
+fun describeWorkoutSet(set: WorkoutSet, locale: Locale = Locale.getDefault()): String = buildString {
     append("Série ${set.setNumber}: ")
-    append("${set.reps} reps · ${formatDecimalValue(set.weightKg)} kg")
-    set.rpe?.let { append(" · RPE ${formatDecimalValue(it)}") }
+    append("${set.reps} reps · ${formatDecimalValue(set.weightKg, locale)} kg")
+    set.rpe?.let { append(" · RPE ${formatDecimalValue(it, locale)}") }
     set.notes?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
 }
 

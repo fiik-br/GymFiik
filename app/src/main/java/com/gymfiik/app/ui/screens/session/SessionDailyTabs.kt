@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import com.gymfiik.app.domain.model.isScheduledOn
 import com.gymfiik.app.domain.model.weekdayShortLabel
 import com.gymfiik.app.domain.model.weekdays
 import com.gymfiik.app.domain.model.withWeekday
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikPanelDivider
 import com.gymfiik.app.ui.components.GymFiikPanelRow
@@ -65,7 +67,7 @@ fun WaterTab(viewModel: DailyViewModel = viewModel(factory = DailyViewModel.Fact
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Água de hoje", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.session_water_today), style = MaterialTheme.typography.titleLarge)
         GymFiikPanel {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -81,11 +83,7 @@ fun WaterTab(viewModel: DailyViewModel = viewModel(factory = DailyViewModel.Fact
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    text = if (remaining == 0) {
-                        "Meta de $WATER_GOAL_ML ml atingida. Boa hidratação!"
-                    } else {
-                        "Faltam $remaining ml para a meta de $WATER_GOAL_ML ml."
-                    },
+                    text = if (remaining == 0) stringResource(R.string.session_water_goal_reached, WATER_GOAL_ML) else stringResource(R.string.session_water_remaining, remaining, WATER_GOAL_ML),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -94,7 +92,7 @@ fun WaterTab(viewModel: DailyViewModel = viewModel(factory = DailyViewModel.Fact
                 }
             }
         }
-        Text("Registrar", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.session_water_register), style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WATER_PRESETS_ML.forEach { preset ->
                 OutlinedButton(
@@ -106,7 +104,7 @@ fun WaterTab(viewModel: DailyViewModel = viewModel(factory = DailyViewModel.Fact
         TextButton(
             onClick = { viewModel.removeWater(250) },
             enabled = state.waterMl > 0,
-        ) { Text("Remover um copo (−250 ml)") }
+        ) { Text(stringResource(R.string.session_water_remove_glass)) }
     }
 }
 
@@ -133,15 +131,18 @@ fun TasksTab(viewModel: DailyViewModel = viewModel(factory = DailyViewModel.Fact
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column {
-                        Text("Tarefas de hoje", style = MaterialTheme.typography.titleLarge)
+                        Text(stringResource(R.string.session_tasks_today), style = MaterialTheme.typography.titleLarge)
                         Text(
-                            text = "${state.completedToday.count { id -> todayTasks.any { it.id == id } }}" +
-                                " de ${todayTasks.size} concluídas · cada uma paga seu XP no ranking",
+                            text = stringResource(
+                                R.string.session_tasks_progress,
+                                state.completedToday.count { id -> todayTasks.any { it.id == id } },
+                                todayTasks.size,
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { showCreate = true }) { Text("Nova tarefa") }
+                    TextButton(onClick = { showCreate = true }) { Text(stringResource(R.string.session_new_task)) }
                 }
             }
             state.message?.let { message ->
@@ -152,8 +153,8 @@ fun TasksTab(viewModel: DailyViewModel = viewModel(factory = DailyViewModel.Fact
             if (todayTasks.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        text = "Nenhuma tarefa para hoje. Crie a primeira — por exemplo, " +
-                            "tomar whey ou tomar creatina.",
+                        text = stringResource(R.string.session_no_tasks_today) + " " +
+                            stringResource(R.string.session_task_examples),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -171,7 +172,7 @@ fun TasksTab(viewModel: DailyViewModel = viewModel(factory = DailyViewModel.Fact
             if (otherTasks.isNotEmpty()) {
                 item(key = "others-header") {
                     Text(
-                        "Outros dias",
+stringResource(R.string.session_other_days),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -236,7 +237,7 @@ private fun TaskRow(
                 )
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = "Excluir tarefa", tint = MaterialTheme.colorScheme.error)
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.session_delete_task_cd), tint = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -261,17 +262,17 @@ private fun CreateTaskDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nova tarefa diária") },
+        title = { Text(stringResource(R.string.session_new_daily_task)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Nome (ex.: tomar whey)") },
+                    label = { Text(stringResource(R.string.session_task_name_example)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text("Dias da semana — nenhum marcado = todo dia", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.session_weekdays_none_every_day), style = MaterialTheme.typography.labelLarge)
                 DayOfWeek.entries.chunked(4).forEach { rowDays ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         rowDays.forEach { day ->
@@ -287,7 +288,7 @@ private fun CreateTaskDialog(
                         }
                     }
                 }
-                Text("XP ao concluir", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.session_xp_on_complete), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TASK_XP_OPTIONS.forEach { option ->
                         FilterChip(
@@ -304,10 +305,10 @@ private fun CreateTaskDialog(
             TextButton(
                 onClick = { onCreate(title, mask, xp) },
                 enabled = title.isNotBlank(),
-            ) { Text("Criar tarefa") }
+            ) { Text(stringResource(R.string.session_create_task)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         },
     )
 }
