@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,8 +26,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.theme.LocalAppLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,10 +42,10 @@ fun OneRmScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Carga 1RM") },
+                title = { Text(stringResource(R.string.tool_1rm_load_kg)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -55,7 +58,7 @@ fun OneRmScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = weight,
                 onValueChange = { weight = it; error = null },
-                label = { Text("Carga em kg") },
+                label = { Text(stringResource(R.string.tool_1rm_load_kg)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -63,7 +66,7 @@ fun OneRmScreen(onBack: () -> Unit) {
             OutlinedTextField(
                 value = reps,
                 onValueChange = { reps = it; error = null },
-                label = { Text("Repetições") },
+                label = { Text(stringResource(R.string.tool_reps)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -88,18 +91,18 @@ fun OneRmScreen(onBack: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Calcular")
+                Text(stringResource(R.string.tool_calculate))
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             result?.let { value ->
                 Text(
-                    text = "1RM estimado: ${formatDecimalValue(value)} kg",
+                    text = stringResource(R.string.tool_1rm_estimated, formatDecimalValue(value, LocalAppLocale.current)),
                     style = MaterialTheme.typography.titleLarge,
                     color = LocalAccentColor.current,
                 )
             }
             Text(
-                text = "Estimativa local pela fórmula de Epley. Não é uma medição.",
+                text = stringResource(R.string.tool_1rm_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

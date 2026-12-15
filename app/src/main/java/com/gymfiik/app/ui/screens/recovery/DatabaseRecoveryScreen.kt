@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.FilterObscuredTouches
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 
@@ -39,7 +41,7 @@ fun DatabaseLoadingScreen(modifier: Modifier = Modifier) {
         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Abrindo seus dados...",
+            text = stringResource(R.string.recovery_opening),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -75,7 +77,7 @@ fun DatabaseRecoveryScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "Não foi possível abrir seus dados",
+            text = stringResource(R.string.recovery_failed_title),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
@@ -95,7 +97,7 @@ fun DatabaseRecoveryScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Seus dados continuam no aparelho e não foram apagados.",
+            text = stringResource(R.string.recovery_data_safe),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
@@ -103,7 +105,7 @@ fun DatabaseRecoveryScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
         GymFiikPrimaryButton(
-            text = "Tentar novamente",
+            text = stringResource(R.string.recovery_retry),
             onClick = onRetry,
             enabled = !restoring,
         )
@@ -129,7 +131,7 @@ fun DatabaseRecoveryScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "A restauração usa o arquivo .gfk e a senha definida na exportação.",
+            text = stringResource(R.string.recovery_restore_hint),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -139,7 +141,7 @@ fun DatabaseRecoveryScreen(
     if (confirmingRestore) {
         AlertDialog(
             onDismissRequest = { if (!restoring) confirmingRestore = false },
-            title = { Text("Restaurar backup?") },
+            title = { Text(stringResource(R.string.recovery_restore_title)) },
             text = {
                 FilterObscuredTouches()
                 Text(
@@ -157,7 +159,7 @@ fun DatabaseRecoveryScreen(
                         onRestoreBackup()
                     },
                 ) {
-                    Text("Escolher backup")
+                    Text(stringResource(R.string.recovery_choose_backup))
                 }
             },
             dismissButton = {
@@ -165,7 +167,7 @@ fun DatabaseRecoveryScreen(
                     enabled = !restoring,
                     onClick = { confirmingRestore = false },
                 ) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         )

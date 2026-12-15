@@ -19,6 +19,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.ui.Alignment
@@ -27,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
 import java.util.Locale
@@ -42,10 +44,10 @@ fun StopwatchScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Cronômetro") },
+                title = { Text(stringResource(R.string.tool_stopwatch)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
             )
@@ -86,11 +88,11 @@ fun StopwatchScreen(
                     onClick = viewModel::reset,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Zerar")
+                    Text(stringResource(R.string.tool_stopwatch_reset))
                 }
             }
             Text(
-                text = "Independente do descanso da ficha. O tempo para quando você sai do app.",
+                text = stringResource(R.string.tool_stopwatch_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

@@ -15,11 +15,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.FilterObscuredTouches
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.theme.LocalAccentColor
@@ -64,13 +66,13 @@ fun AppLockScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = "GymFiik bloqueado",
+            text = stringResource(R.string.lock_title),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Confirme sua identidade para acessar seus treinos e medidas.",
+            text = stringResource(R.string.lock_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -84,7 +86,7 @@ fun AppLockScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Use a biometria ou a senha do aparelho.",
+            text = stringResource(R.string.lock_hint),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

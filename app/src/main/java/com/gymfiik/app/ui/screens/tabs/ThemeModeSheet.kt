@@ -12,10 +12,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.ui.theme.ThemeMode
 
 /**
@@ -37,12 +39,12 @@ fun ThemeModeSheet(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                "Tema do app",
+                stringResource(R.string.theme_mode_title),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
             Text(
-                "Escolha entre claro, escuro ou seguir o dispositivo.",
+                stringResource(R.string.theme_mode_choose),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),
@@ -68,7 +70,7 @@ fun ThemeModeSheet(
                     )
                     if (selected) {
                         Text(
-                            "Selecionado",
+                            stringResource(R.string.theme_selected),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),

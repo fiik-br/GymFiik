@@ -16,10 +16,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.SPECIAL_ACCENTS
 import com.gymfiik.app.ui.theme.AccentOptions
 
@@ -44,18 +46,18 @@ fun AccentPickerSheet(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                "Cor do app",
+                stringResource(R.string.accent_title),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
             Text(
-                "Escolha a cor que destaca o seu app. Ela é aplicada em botões, cards e gráficos.",
+                stringResource(R.string.accent_choose_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
             Text(
-                "Especiais do passe",
+                stringResource(R.string.accent_pass_specials),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
             )
@@ -147,7 +149,7 @@ fun AccentPickerSheet(
                     )
                     if (selected) {
                         Text(
-                            "Selecionada",
+                            stringResource(R.string.theme_selected),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),

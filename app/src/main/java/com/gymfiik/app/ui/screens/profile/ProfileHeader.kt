@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.Sex
 import com.gymfiik.app.domain.model.frameByTierIndex
 import com.gymfiik.app.domain.model.titleById
@@ -65,6 +67,10 @@ fun ProfileHeader(
     val selectedTitleId by profileViewModel.profileTitle.collectAsState()
     val profileState by profileViewModel.state.collectAsState()
     var imageActions by remember { mutableStateOf<ProfileImageKind?>(null) }
+    val bannerLabel = stringResource(R.string.profile_banner)
+    val photoLabel = stringResource(R.string.home_profile_photo_cd)
+    val photoActionsLabel = stringResource(R.string.profile_photo_actions)
+    val updatingImageLabel = stringResource(R.string.profile_updating_image)
 
     val photoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
@@ -96,7 +102,7 @@ fun ProfileHeader(
                         imageActions = ProfileImageKind.BANNER
                     }
                     .clearAndSetSemantics {
-                        contentDescription = "Banner do perfil"
+                        contentDescription = bannerLabel
                         stateDescription = if (state.selectedBannerPath == null) {
                             "Sem banner"
                         } else {
@@ -129,7 +135,7 @@ fun ProfileHeader(
                 IconButton(onClick = onOpenSettings) {
                     Icon(
                         Icons.Filled.Settings,
-                        contentDescription = "Abrir configurações",
+                        contentDescription = stringResource(R.string.settings_title),
                         tint = MaterialTheme.colorScheme.inverseOnSurface,
                     )
                 }
@@ -157,7 +163,7 @@ fun ProfileHeader(
                         imageActions = ProfileImageKind.PHOTO
                     }
                     .clearAndSetSemantics {
-                        contentDescription = "Foto de perfil"
+                        contentDescription = photoLabel
                         stateDescription = if (state.selectedPhotoPath == null) {
                             "Sem foto"
                         } else {
@@ -165,7 +171,7 @@ fun ProfileHeader(
                         }
                         role = Role.Button
                         if (!state.busy) {
-                            onClick(label = "Ações da foto de perfil") {
+                            onClick(label = photoActionsLabel) {
                                 imageActions = ProfileImageKind.PHOTO
                                 true
                             }
@@ -178,7 +184,7 @@ fun ProfileHeader(
                     modifier = Modifier
                         .align(Alignment.Center)
                         .size(32.dp)
-                        .semantics { contentDescription = "Atualizando imagem" },
+                        .semantics { contentDescription = updatingImageLabel },
                 )
             }
         }
@@ -224,8 +230,8 @@ fun ProfileHeader(
             ) {
                 Text(
                     text = when (kind) {
-                        ProfileImageKind.PHOTO -> "Foto de perfil"
-                        ProfileImageKind.BANNER -> "Banner do perfil"
+                        ProfileImageKind.PHOTO -> stringResource(R.string.home_profile_photo_cd)
+                        ProfileImageKind.BANNER -> stringResource(R.string.profile_banner)
                     },
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(bottom = 8.dp),
@@ -246,8 +252,8 @@ fun ProfileHeader(
                 ) {
                     Text(
                         when (kind) {
-                            ProfileImageKind.PHOTO -> "Escolher foto"
-                            ProfileImageKind.BANNER -> "Escolher banner"
+                            ProfileImageKind.PHOTO -> stringResource(R.string.profile_choose_photo)
+                            ProfileImageKind.BANNER -> stringResource(R.string.profile_choose_banner)
                         },
                     )
                 }
@@ -262,8 +268,8 @@ fun ProfileHeader(
                     ) {
                         Text(
                             when (kind) {
-                                ProfileImageKind.PHOTO -> "Remover foto"
-                                ProfileImageKind.BANNER -> "Remover banner"
+                                ProfileImageKind.PHOTO -> stringResource(R.string.exercise_remove_photo)
+                                ProfileImageKind.BANNER -> stringResource(R.string.profile_remove_banner)
                             },
                             color = MaterialTheme.colorScheme.error,
                         )
