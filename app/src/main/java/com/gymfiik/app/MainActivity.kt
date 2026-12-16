@@ -53,6 +53,13 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : FragmentActivity() {
 
+    // Locale do app aplicado ao contexto da Activity: `stringResource`,
+    // diálogos e pickers do sistema seguem o idioma salvo (e o reinício
+    // de idioma recarrega com o novo locale).
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(GymLocale.wrap(newBase))
+    }
+
     private val appLockViewModel: AppLockViewModel by viewModels()
 
     private val keyguardManager: KeyguardManager by lazy {
@@ -241,6 +248,11 @@ class MainActivity : FragmentActivity() {
                         TextButton(
                             onClick = {
                                 pendingLanguage = null
+                                // Espelho síncrono antes do recreate: o
+                                // attachBaseContext da nova Activity lê este
+                                // valor (a coroutine do ViewModel pode ainda
+                                // não ter concluído a gravação no DataStore).
+                                GymLocale.save(this@MainActivity, language)
                                 GymActivity.restartForLanguageChange(this@MainActivity)
                             },
                         ) { Text(stringResource(R.string.language_restart_now)) }

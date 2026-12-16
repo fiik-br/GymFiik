@@ -31,6 +31,7 @@ import com.gymfiik.app.repository.WorkoutRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 import java.io.File
@@ -39,9 +40,17 @@ class GymFiikApplication : Application() {
     lateinit var container: AppContainer
         private set
 
+    // Locale do app no contexto da Application (Toasts e logs seguem
+    // o idioma salvo; o espelho síncrono é lido antes de qualquer
+    // coroutine, por isso vive em SharedPreferences — ver GymLocale).
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(GymLocale.wrap(newBase))
+    }
+
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        seedLocaleMirror()
         // Cache housekeeping for the FileProvider share directory: drop
         // copies from previous sessions without blocking the main thread.
         container.applicationScope.launch {
@@ -49,7 +58,21 @@ class GymFiikApplication : Application() {
             container.exerciseImageStore.pruneCaptureStaging()
         }
     }
-}
+
+    /**
+     * Quem escolheu o idioma na 0.1.19 só tem a escolha no DataStore;
+     * o espelho de [GymLocale] é lido no `attachBaseContext` (síncrono),
+     * então sincronizá-lo uma única vez aqui quando estiver faltando.
+     */
+    private fun seedLocaleMirror() {
+        if (GymLocale.stored(this) != null) return
+        val choice = runCatching {
+            kotlinx.coroutines.runBlocking {
+                container.settingsRepository.appLanguage.first()
+            }
+        }.getOrNull() ?: return
+        GymLocale.save(this, choice)
+    }}
 
 /**
  * Minimal manual dependency container: without a DI framework, it is the

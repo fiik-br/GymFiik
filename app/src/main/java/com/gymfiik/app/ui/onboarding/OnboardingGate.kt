@@ -7,12 +7,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.ui.theme.LocalAccentColor
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
 
 /**
  * Já passou pela configuração inicial alguma vez? Vale a flag atual ou
@@ -26,6 +26,11 @@ internal fun onboardingAlreadyCompleted(completed: Boolean, legacyVersion: Int):
  * Configuração inicial **uma única vez na vida do aparelho**: na
  * primeira abertura ela aparece; concluir ou pular grava a flag e
  * nenhuma atualização futura a reabre.
+ *
+ * A flag é **coletada reativamente** (não lida uma única vez): quando
+ * a própria tela de onboarding grava a conclusão — no botão final
+ * "Começar" ou em "Pular configuração" — este gate reage na hora e
+ * mostra o app, sem precisar fechar e reabrir.
  */
 @Composable
 fun OnboardingGate(
@@ -33,15 +38,11 @@ fun OnboardingGate(
     onLanguageChange: (com.gymfiik.app.ui.theme.AppLanguage) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    // Reage à flag: salvar a conclusão (ou pular) na própria tela tem
-    // que remover o onboarding na hora — antes só a abertura do app
-    // lia este valor, e o botão final da configuração inicial não
-    // levava a lugar nenhum.
-    val completed by produceState<Boolean?>(initialValue = null, repository) {
-        val flag = repository.onboardingCompleted.first()
-        val legacy = repository.onboardingCompletedVersion.first()
-        value = onboardingAlreadyCompleted(flag, legacy)
-    }
+    val completed by combine(
+        repository.onboardingCompleted,
+        repository.onboardingCompletedVersion,
+    ) { flag, legacy -> onboardingAlreadyCompleted(flag, legacy) }
+        .collectAsStateWithLifecycle(initialValue = null)
 
     when (completed) {
         null -> Box(

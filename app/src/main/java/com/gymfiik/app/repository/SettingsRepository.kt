@@ -198,6 +198,9 @@ class SettingsRepository(private val context: Context) : UpdateStore {
 
     suspend fun setAppLanguage(language: AppLanguage) {
         context.appSettingsDataStore.edit { prefs -> prefs[appLanguageKey] = language.storageValue }
+        // Espelho síncrono lido no attachBaseContext de cada Activity:
+        // sem ele, o reinício de idioma recarregaria com o locale antigo.
+        com.gymfiik.app.GymLocale.save(context, language)
     }
 
     suspend fun setDisplayName(name: String) {
