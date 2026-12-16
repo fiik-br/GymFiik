@@ -194,6 +194,10 @@ data class WorkoutSessionUiState(
     val exercisesChangedFromTemplate: Boolean = false,
     /** Resumo comemorativo apresentado logo após finalizar (null = nada a mostrar). */
     val finishedSummary: com.gymfiik.app.domain.model.WorkoutSummary? = null,
+    /** Pet da sessão: pulo curto ao registrar uma série. */
+    val petCelebrate: Boolean = false,
+    /** Pet da sessão: pulo maior ao concluir o treino. */
+    val petCheer: Boolean = false,
 )
 
 /**
@@ -426,6 +430,8 @@ class WorkoutSessionViewModel(
                             sessionExerciseId = sessionExerciseId,
                             draftBeforeLog = draftBefore,
                         )
+                        // O companheiro da sessão dá um pulinho a cada série.
+                        _state.update { it.copy(petCelebrate = true) }
                         // Rest countdown uses the ficha's target for this line.
                         startRest(state.restTargets[sessionExerciseId])
                     } catch (e: IllegalArgumentException) {
@@ -593,6 +599,8 @@ class WorkoutSessionViewModel(
                     weeklyGoal = weeklyGoal,
                 )
                 _state.update { it.copy(finishing = false, finishedSummary = summary) }
+                // O companheiro comemora o treino concluído.
+                _state.update { it.copy(petCheer = true) }
             } catch (e: IllegalArgumentException) {
                 _state.update { it.copy(finishing = false) }
                 _message.value = e.message ?: "Sessão não encontrada"
@@ -605,7 +613,16 @@ class WorkoutSessionViewModel(
 
     /** Dismisses the celebration card and leaves to the history. */
     fun consumeFinishedSummary() {
-        _state.update { it.copy(finishedSummary = null, finished = true) }
+        _state.update { it.copy(finishedSummary = null, finished = true, petCelebrate = false, petCheer = false) }
+    }
+
+    /** O companheiro terminou o pulinho (a UI limpa o gatilho). */
+    fun consumePetCelebrate() {
+        _state.update { it.copy(petCelebrate = false) }
+    }
+
+    fun consumePetCheer() {
+        _state.update { it.copy(petCheer = false) }
     }
 
     /** Called once when the rest countdown reaches zero (snackbar + haptic). */

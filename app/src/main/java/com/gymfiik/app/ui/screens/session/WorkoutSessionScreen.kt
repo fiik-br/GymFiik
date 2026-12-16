@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import com.gymfiik.app.ui.components.GymFiikGlassCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +48,7 @@ import com.gymfiik.app.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
@@ -190,6 +192,22 @@ fun WorkoutSessionScreen(
                     remainingSeconds = remaining,
                     totalSeconds = state.restTotalSeconds,
                     onSkip = viewModel::skipRest,
+                )
+            }
+        },
+        floatingActionButton = {
+            // Companheiro da sessão: pequeno, no canto, reagindo às
+            // séries registradas e à conclusão do treino.
+            FloatingActionButton(
+                onClick = { /* O pet é decoração viva; o toque não faz nada. */ },
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                contentColor = LocalAccentColor.current,
+            ) {
+                OngoingSessionPet(
+                    celebrate = state.petCelebrate,
+                    cheer = state.petCheer,
+                    onCelebrateConsumed = viewModel::consumePetCelebrate,
+                    onCheerConsumed = viewModel::consumePetCheer,
                 )
             }
         },
@@ -862,3 +880,76 @@ private fun WorkoutCelebrationDialog(
 private fun formatVolumeKg(valueKg: Double, locale: java.util.Locale = java.util.Locale.getDefault()): String =
     if (valueKg >= 1000) "${formatDecimalValue(valueKg / 1000, locale)} t"
     else "${formatDecimalValue(valueKg, locale)} kg"
+
+/**
+ * Pet da sessão de treino: companheiro no canto (FAB) que dá um pulinho
+ * ao registrar série ([celebrate]) e comemora ao concluir ([cheer]).
+ * A stage/estágio vem do histórico real (melhor sequência semanal),
+ * então ele acompanha a evolução do Perfil.
+ */
+@Composable
+private fun OngoingSessionPet(
+    celebrate: Boolean,
+    cheer: Boolean,
+    onCelebrateConsumed: () -> Unit,
+    onCheerConsumed: () -> Unit,
+) {
+    val petStage = rememberPetStage()
+    val petDesc = stringResource(R.string.session_pet_cd)
+    Box(
+        modifier = Modifier.size(64.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        com.gymfiik.app.ui.components.CompanionPet(
+            stage = petStage.stage,
+            accessoryLabel = petStage.accessory,
+            growth = petStage.growth,
+            sad = false,
+            celebrate = celebrate,
+            cheer = cheer,
+            contentDescription = petDesc,
+        )
+    }
+    LaunchedEffect(celebrate) {
+        if (celebrate) {
+            kotlinx.coroutines.delay(700)
+            onCelebrateConsumed()
+        }
+    }
+    LaunchedEffect(cheer) {
+        if (cheer) {
+            kotlinx.coroutines.delay(900)
+            onCheerConsumed()
+        }
+    }
+}
+
+/** Estágio/acessório/crescimento do pet a partir do histórico (mesma regra do Perfil). */
+@Composable
+private fun rememberPetStage(): PetStageInfo {
+    val viewModel: com.gymfiik.app.ui.screens.tabs.ProfileViewModel = viewModel()
+    val streak by viewModel.weeklyStreak.collectAsState()
+    return remember(streak) {
+        val stage = com.gymfiik.app.domain.model.companionStageFor(streak.bestWeeks)
+        PetStageInfo(
+            stage = stage,
+            accessory = com.gymfiik.app.domain.model.companionAccessoryFor(streak.bestWeeks),
+            growth = petGrowth(streak.bestWeeks, stage),
+        )
+    }
+}
+
+internal data class PetStageInfo(
+    val stage: com.gymfiik.app.domain.model.CompanionStage,
+    val accessory: String?,
+    val growth: Float,
+)
+
+/** Fração 0..1 percorrida dentro do estágio atual (cresce no lugar). */
+internal fun petGrowth(bestWeeks: Int, stage: com.gymfiik.app.domain.model.CompanionStage): Float {
+    val next = com.gymfiik.app.domain.model.CompanionStage.entries
+        .firstOrNull { it.ordinal == stage.ordinal + 1 }
+        ?: return 1f
+    val span = (next.minBestWeeks - stage.minBestWeeks).coerceAtLeast(1)
+    return ((bestWeeks - stage.minBestWeeks).toFloat() / span).coerceIn(0f, 1f)
+}
