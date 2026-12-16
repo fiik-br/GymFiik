@@ -9,7 +9,7 @@ class VersionChangelogTest {
 
     @Test
     fun entriesAreOrderedNewestFirstWithCurrentOnTop() {
-        assertEquals("0.1.19", VERSION_CHANGELOG.first().version)
+        assertEquals("0.1.20", VERSION_CHANGELOG.first().version)
         assertEquals("0.1.0", VERSION_CHANGELOG.last().version)
         assertTrue(VERSION_CHANGELOG.all { it.highlight.isNotBlank() })
         assertTrue(
