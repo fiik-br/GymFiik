@@ -14,6 +14,18 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.18",
+        highlight = "Perfil leve, água com gráfico e tarefas premiadas",
+        newItems = listOf(
+            "Vitrine de medalhas resumida no Perfil: faixa de conquistadas e grade completa sob demanda",
+            "Água: atalhos +200/+250/+500 ml, registro personalizado, animação ao adicionar e gráfico de semana, mês e ano com a meta diária",
+            "Tarefas: animação ao concluir, roleta de XP de 1,5s (10/25/50 com chances iguais) e teto de 5 tarefas pagando XP por dia",
+            "Última métrica da tela inicial pela ficha do dia selecionado, comparando a mesma ficha",
+            "Áreas rápidas: Exercícios vira Catálogo de exercícios",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.17",
         highlight = "Idioma do app em 7 idiomas",
         newItems = listOf(
