@@ -156,6 +156,26 @@ class HomeUiHelpersTest {
         assertNull(previousSessionSummary(listOf(last), ongoing = null, last = last))
     }
 
+    // lastSessionOfTemplate / previousSessionOfTemplate --------------------
+
+    @Test
+    fun lastSessionOfTemplateIgnoresOtherRoutines() {
+        val legNew = session(id = 4, startedAt = 40, templateId = 10)
+        val armNew = session(id = 3, startedAt = 30, templateId = 20)
+        val legOld = session(id = 2, startedAt = 20, templateId = 10)
+        val runningLeg = session(id = 5, startedAt = 50, finishedAt = null, templateId = 10)
+        val sessions = listOf(runningLeg, legNew, armNew, legOld)
+
+        assertEquals(legNew, lastSessionOfTemplate(sessions, templateId = 10, ongoing = runningLeg))
+        assertEquals(
+            legOld,
+            previousSessionOfTemplate(sessions, templateId = 10, ongoing = runningLeg, last = legNew),
+        )
+        assertEquals(armNew, lastSessionOfTemplate(sessions, templateId = 20, ongoing = runningLeg))
+        assertNull(previousSessionOfTemplate(sessions, templateId = 20, ongoing = runningLeg, last = armNew))
+        assertNull(lastSessionOfTemplate(sessions, templateId = 99, ongoing = runningLeg))
+    }
+
     // sessionVolumeKg / sessionSetCount ----------------------------------
 
     @Test

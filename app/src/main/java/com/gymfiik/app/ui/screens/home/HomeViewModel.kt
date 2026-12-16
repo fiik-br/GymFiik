@@ -12,11 +12,13 @@ import com.gymfiik.app.domain.model.SessionVolumePoint
 import com.gymfiik.app.domain.model.TemplateSetProgress
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.domain.model.templateForWeekday
 import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.WorkoutRepository
 import java.text.NumberFormat
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -43,6 +45,45 @@ internal fun previousSessionSummary(
     last: WorkoutSession?,
 ): WorkoutSession? = sessions.firstOrNull {
     it.id != ongoing?.id && it.id != last?.id && it.finishedAt != null
+}
+
+/**
+ * Última sessão concluída da ficha [templateId] — base do card
+ * "Última métrica" quando ela segue a ficha/dia selecionado no hero
+ * (comparar perna com perna, não com o treino geral mais recente).
+ */
+internal fun lastSessionOfTemplate(
+    sessions: List<WorkoutSession>,
+    templateId: Long,
+    ongoing: WorkoutSession?,
+): WorkoutSession? = sessions.firstOrNull {
+    it.id != ongoing?.id && it.finishedAt != null && it.templateId == templateId
+}
+
+/** Sessão concluída anterior à [last] dentro da mesma ficha. */
+internal fun previousSessionOfTemplate(
+    sessions: List<WorkoutSession>,
+    templateId: Long,
+    ongoing: WorkoutSession?,
+    last: WorkoutSession?,
+): WorkoutSession? = sessions.firstOrNull {
+    it.id != ongoing?.id && it.id != last?.id && it.finishedAt != null && it.templateId == templateId
+}
+
+/**
+ * Ficha exibida/selecionada no hero: a do treino em andamento, senão a
+ * escolhida pelas setas, senão a agendada para [selectedDay].
+ */
+internal fun selectedHomeTemplate(
+    state: HomeUiState,
+    selectedDay: DayOfWeek,
+    selectedTemplateId: Long?,
+): WorkoutTemplate? {
+    val ongoingTemplate = state.ongoing?.templateId
+        ?.let { id -> state.activeTemplates.firstOrNull { it.id == id } }
+    return ongoingTemplate
+        ?: state.activeTemplates.firstOrNull { it.id == selectedTemplateId }
+        ?: templateForWeekday(state.activeTemplates, selectedDay)
 }
 
 internal fun sessionTitle(
@@ -155,6 +196,8 @@ data class HomeUiState(
     val templateProgress: Map<Long, TemplateSetProgress> = emptyMap(),
     val volumePoints: List<SessionVolumePoint> = emptyList(),
     val sessionsThisMonth: Int = 0,
+    /** Todas as sessões (mais recente primeiro), para recortes por ficha na UI. */
+    val sessions: List<WorkoutSession> = emptyList(),
 )
 
 class HomeViewModel(
@@ -191,6 +234,7 @@ class HomeViewModel(
             profilePhotoPath = photoPath,
             streakDays = trainingStreakDays(sessions),
             templateProgress = progress,
+            sessions = sessions,
             sessionsThisMonth = sessionsInMonth(sessions, YearMonth.now()),
             weeklySessionsDone = com.gymfiik.app.domain.model.countSessionsThisWeek(
                 sessions.filter { it.finishedAt != null }.map { it.startedAt },

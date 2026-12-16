@@ -165,6 +165,8 @@ private fun QuickAreaCard(
 @Composable
 internal fun LatestMetricSection(
     state: HomeUiState,
+    templateId: Long? = null,
+    templateTitle: String? = null,
     onOpenBodyMetrics: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -187,20 +189,45 @@ internal fun LatestMetricSection(
             }
         }
 
-        val lastSession = state.lastSession
+        // Com ficha selecionada, a métrica é dela (perna × perna);
+        // sem ficha, vale o último treino geral.
+        val lastSession = if (templateId != null) {
+            lastSessionOfTemplate(state.sessions, templateId, state.ongoing)
+        } else {
+            state.lastSession
+        }
+        val previousSession = if (templateId != null && lastSession != null) {
+            previousSessionOfTemplate(state.sessions, templateId, state.ongoing, lastSession)
+        } else {
+            state.previousSession
+        }
         GymFiikPanel {
             GymFiikPanelRow(onClick = onOpenBodyMetrics) {
                 if (lastSession == null) {
                     Text(
-                        text = stringResource(R.string.home_log_workout_volume),
+                        text = if (templateId != null) {
+                            stringResource(R.string.home_no_workouts_this_routine)
+                        } else {
+                            stringResource(R.string.home_log_workout_volume)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
                     val volume = sessionVolumeKg(state.volumePoints, lastSession.id)
+                    val metricTitle = if (templateId != null) {
+                        templateTitle ?: sessionTitle(
+                            lastSession,
+                            state.activeTemplates.associateBy { it.id },
+                        )
+                    } else {
+                        sessionTitle(lastSession, state.activeTemplates.associateBy { it.id })
+                    }.takeIf { it.isNotBlank() } ?: stringResource(R.string.home_workout_fallback)
                     MetricHeaderRow(
                         state = state,
                         lastSession = lastSession,
+                        previousSession = previousSession,
+                        title = metricTitle,
                         volume = volume,
                     )
                     MetricSubRow(
@@ -218,13 +245,13 @@ internal fun LatestMetricSection(
 private fun MetricHeaderRow(
     state: HomeUiState,
     lastSession: WorkoutSession,
+    previousSession: WorkoutSession?,
+    title: String,
     volume: Double,
 ) {
-    val title = state.lastSessionTitle ?: stringResource(R.string.home_workout_fallback)
     val date = Instant.ofEpochMilli(lastSession.startedAt)
         .atZone(ZoneId.systemDefault())
         .toLocalDate()
-    val previousSession = state.previousSession
     val previousVolume = previousSession?.let { sessionVolumeKg(state.volumePoints, it.id) } ?: 0.0
     val variation = volumeVariationPercent(volume, previousVolume)
     Row(

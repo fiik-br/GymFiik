@@ -158,46 +158,61 @@ private fun HomeContent(
     onOpenStopwatch: () -> Unit,
     onOpenOneRm: () -> Unit,
 ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            item(key = "hero") {
-                HeroSection(
-                    state = state,
-                    viewModel = viewModel,
-                    onStartWorkout = onStartWorkout,
-                    onEditTemplate = onEditTemplate,
-                    onOpenTemplates = onOpenTemplates,
-                )
-            }
-            item(key = "weekly") {
-                WeeklyGoalCard(state = state)
-            }
-            item(key = "quick") {
-                QuickAreasSection(
-                    sessionsThisMonth = state.sessionsThisMonth,
-                    onOpenStopwatch = onOpenStopwatch,
-                    onOpenOneRm = onOpenOneRm,
-                    onOpenHistory = onOpenHistory,
-                    onOpenExercises = onOpenExercises,
-                )
-            }
-            item(key = "metrics") {
-                LatestMetricSection(
-                    state = state,
-                    onOpenBodyMetrics = onOpenBodyMetrics,
-                )
-            }
-            item(key = "templates") {
-                ActiveTemplatesSection(
-                    state = state,
-                    onOpenTemplates = onOpenTemplates,
-                    onEditTemplate = onEditTemplate,
-                )
-            }
+    // Dia/ficha selecionados moram aqui: o hero os controla e o card
+    // "Última métrica" segue a mesma ficha (não o último treino geral).
+    var selectedDay by remember { mutableStateOf(LocalDate.now().dayOfWeek) }
+    var selectedTemplateId by remember { mutableStateOf<Long?>(null) }
+    val selectedTemplate = selectedHomeTemplate(state, selectedDay, selectedTemplateId)
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        item(key = "hero") {
+            HeroSection(
+                state = state,
+                viewModel = viewModel,
+                selectedDay = selectedDay,
+                onDaySelected = { day ->
+                    selectedDay = day
+                    selectedTemplateId = templateForWeekday(state.activeTemplates, day)?.id
+                },
+                selectedTemplateId = selectedTemplateId,
+                onTemplateSelected = { id -> selectedTemplateId = id },
+                onStartWorkout = onStartWorkout,
+                onEditTemplate = onEditTemplate,
+                onOpenTemplates = onOpenTemplates,
+            )
         }
+        item(key = "weekly") {
+            WeeklyGoalCard(state = state)
+        }
+        item(key = "quick") {
+            QuickAreasSection(
+                sessionsThisMonth = state.sessionsThisMonth,
+                onOpenStopwatch = onOpenStopwatch,
+                onOpenOneRm = onOpenOneRm,
+                onOpenHistory = onOpenHistory,
+                onOpenExercises = onOpenExercises,
+            )
+        }
+        item(key = "metrics") {
+            LatestMetricSection(
+                state = state,
+                templateId = selectedTemplate?.id,
+                templateTitle = selectedTemplate?.name,
+                onOpenBodyMetrics = onOpenBodyMetrics,
+            )
+        }
+        item(key = "templates") {
+            ActiveTemplatesSection(
+                state = state,
+                onOpenTemplates = onOpenTemplates,
+                onEditTemplate = onEditTemplate,
+            )
+        }
+    }
 }
 
 @Composable
@@ -272,19 +287,16 @@ private fun HomeTopBar(photoPath: String?, streakDays: Int?, displayName: String
 private fun HeroSection(
     state: HomeUiState,
     viewModel: HomeViewModel,
+    selectedDay: DayOfWeek,
+    onDaySelected: (DayOfWeek) -> Unit,
+    selectedTemplateId: Long?,
+    onTemplateSelected: (Long) -> Unit,
     onStartWorkout: (Long) -> Unit,
     onEditTemplate: (Long) -> Unit,
     onOpenTemplates: () -> Unit,
 ) {
-    var selectedDay by remember { mutableStateOf(LocalDate.now().dayOfWeek) }
-    var selectedTemplateId by remember { mutableStateOf<Long?>(null) }
     val ongoing = state.ongoing
-    val ongoingTemplate = ongoing?.templateId
-        ?.let { id -> state.activeTemplates.firstOrNull { it.id == id } }
-    val dayTemplate = templateForWeekday(state.activeTemplates, selectedDay)
-    val template = ongoingTemplate
-        ?: state.activeTemplates.firstOrNull { it.id == selectedTemplateId }
-        ?: dayTemplate
+    val template = selectedHomeTemplate(state, selectedDay, selectedTemplateId)
     val templateIndex = template?.let { state.activeTemplates.indexOf(it) } ?: -1
     val previewState = produceState(emptyList<TemplateExercisePreview>(), template?.id) {
         value = template?.let { viewModel.loadTemplatePreview(it.id) }.orEmpty()
@@ -333,8 +345,9 @@ private fun HeroSection(
                         IconButton(
                             onClick = {
                                 val size = state.activeTemplates.size
-                                selectedTemplateId =
-                                    state.activeTemplates[(templateIndex - 1).mod(size)].id
+                                onTemplateSelected(
+                                    state.activeTemplates[(templateIndex - 1).mod(size)].id,
+                                )
                             },
                             modifier = Modifier.size(32.dp),
                         ) {
@@ -354,8 +367,9 @@ private fun HeroSection(
                         IconButton(
                             onClick = {
                                 val size = state.activeTemplates.size
-                                selectedTemplateId =
-                                    state.activeTemplates[(templateIndex + 1).mod(size)].id
+                                onTemplateSelected(
+                                    state.activeTemplates[(templateIndex + 1).mod(size)].id,
+                                )
                             },
                             modifier = Modifier.size(32.dp),
                         ) {
@@ -374,11 +388,7 @@ private fun HeroSection(
                 DayOfWeek.entries.forEach { day ->
                     FilterChip(
                         selected = day == selectedDay,
-                        onClick = {
-                            selectedDay = day
-                            selectedTemplateId =
-                                templateForWeekday(state.activeTemplates, day)?.id
-                        },
+                        onClick = { onDaySelected(day) },
                         label = { Text(weekdayShortLabel(day)) },
                         modifier = Modifier.weight(1f),
                     )
