@@ -5,7 +5,7 @@ routines, session execution, loads, history, body metrics and progress —
 everything stored **on the device itself**, with no account, ads or
 own server.
 
-> **Current version:** 0.1.18 (`versionCode 19`) · **Android:** 8.0+ (API 26) ·
+> **Current version:** 0.1.19 (`versionCode 20`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Read in: [English](README.en.md) · [Português](README.md)
@@ -440,6 +440,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.16 | Fix: readable monthly recap PNG card (accent, tier medal, bars and footer) |
 | 0.1.17 | App language: Portuguese, English, Spanish, French, German, Italian and Japanese, with system detection and English fallback |
 | 0.1.18 | Lighter profile (condensed medal showcase); water with custom amounts, animation and week/month/year chart; tasks with completion animation, XP roulette and 5/day cap; latest metric follows the selected day routine |
+| 0.1.19 | Companion with life (pet follows the workout with hops, mood and growth); language change now asks for a restart; fixed the initial-setup final button; logs follow the active language |
 
 ## Known limitations
 

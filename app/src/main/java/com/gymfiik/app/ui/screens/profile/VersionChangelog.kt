@@ -14,6 +14,19 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.19",
+        highlight = "Companheiro com vida e correções de idioma",
+        newItems = listOf(
+            "Pet da sequência acompanha o treino: pulinho a cada série, comemoração ao concluir e crescimento dentro do estágio",
+            "Trocar de idioma mostra um aviso de reinício e reaplica o novo idioma em todas as telas",
+            "Logs do app (backup e desbloqueio) seguem o idioma ativo",
+        ),
+        fixItems = listOf(
+            "Botão final da configuração inicial agora leva ao app em vez de ficar na tela",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.18",
         highlight = "Perfil leve, água com gráfico e tarefas premiadas",
         newItems = listOf(

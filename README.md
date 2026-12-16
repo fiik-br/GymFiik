@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.18 (`versionCode 19`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.19 (`versionCode 20`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Leia em: [Português](README.md) · [English](README.en.md)
@@ -428,6 +428,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.16 | Correção: retrospectiva mensal em PNG legível (acento, medalha da faixa, barras e rodapé) |
 | 0.1.17 | Idioma do app: português, inglês, espanhol, francês, alemão, italiano e japonês, com detecção do sistema e fallback em inglês |
 | 0.1.18 | Perfil mais leve (vitrine de medalhas resumida); água com registro personalizado, animação e gráfico de semana/mês/ano; tarefas com animação, roleta de XP e teto de 5/dia; última métrica pela ficha do dia |
+| 0.1.19 | Companheiro com vida (pet acompanha o treino com pulinho, humor e evolução); troca de idioma com aviso de reinício; correção do botão final da configuração inicial; logs no idioma ativo |
 
 ## Limitações conhecidas
 
