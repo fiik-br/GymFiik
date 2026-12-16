@@ -2,7 +2,6 @@ package com.gymfiik.app.ui.screens.backup
 
 import android.app.Application
 import android.net.Uri
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
@@ -10,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
+import com.gymfiik.app.ui.util.GymLog
 import com.gymfiik.app.data.backup.BackupPayload
 import com.gymfiik.app.data.backup.BackupManager
 import com.gymfiik.app.data.backup.BackupPasswordPolicy
@@ -133,7 +134,7 @@ class BackupViewModel(
                     messageFromImport = false,
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Falha ao gerar o backup", e)
+                GymLog.e(application, TAG, R.string.log_backup_generate, "Falha ao gerar o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
                     message = "Não foi possível gerar o backup.",
@@ -173,7 +174,7 @@ class BackupViewModel(
                     savedMessage = "Backup salvo. Guarde a senha: sem ela o arquivo não abre.",
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Falha ao salvar o backup", e)
+                GymLog.e(application, TAG, R.string.log_backup_save, "Falha ao salvar o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
                     message = "Não foi possível salvar o backup.",
@@ -212,7 +213,7 @@ class BackupViewModel(
                     message = "Arquivo carregado. Digite a senha dele para continuar.",
                 )
             } catch (e: BackupTooLargeException) {
-                Log.e(TAG, "Backup recusado por tamanho", e)
+                GymLog.e(application, TAG, R.string.log_backup_size, "Backup recusado por tamanho", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
                     message = "O arquivo é grande demais para ser um backup do GymFiik.",
@@ -220,7 +221,7 @@ class BackupViewModel(
                     messageFromImport = true,
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Falha ao ler o backup", e)
+                GymLog.e(application, TAG, R.string.log_backup_read, "Falha ao ler o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
                     message = "Não foi possível ler o arquivo.",
@@ -272,7 +273,7 @@ class BackupViewModel(
                     messageFromImport = true,
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Falha ao abrir o backup", e)
+                GymLog.e(application, TAG, R.string.log_backup_open, "Falha ao abrir o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
                     message = "Não foi possível abrir o backup.",
@@ -305,7 +306,7 @@ class BackupViewModel(
                     },
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Falha ao restaurar o backup", e)
+                GymLog.e(application, TAG, R.string.log_backup_restore, "Falha ao restaurar o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
                     message = "Não foi possível restaurar o backup.",
