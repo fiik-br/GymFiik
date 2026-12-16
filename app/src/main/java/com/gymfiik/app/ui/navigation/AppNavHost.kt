@@ -58,7 +58,10 @@ private const val ROUTE_STOPWATCH = "stopwatch"
 private const val ROUTE_ONE_RM = "oneRm"
 
 @Composable
-fun AppNavHost(openBackupOnStart: Boolean = false) {
+fun AppNavHost(
+    openBackupOnStart: Boolean = false,
+    onLanguageChange: (com.gymfiik.app.ui.theme.AppLanguage) -> Unit = {},
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -117,6 +120,7 @@ fun AppNavHost(openBackupOnStart: Boolean = false) {
                     onBack = { navController.popBackStack() },
                     onOpenBackup = { navController.navigate(ROUTE_BACKUP) },
                     onOpenAutoBackup = { navController.navigate(ROUTE_AUTO_BACKUP) },
+                    onLanguageChange = onLanguageChange,
                 )
             }
             composable(ROUTE_EXERCISES) {

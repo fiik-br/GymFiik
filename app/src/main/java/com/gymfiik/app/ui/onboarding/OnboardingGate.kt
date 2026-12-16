@@ -30,9 +30,14 @@ internal fun onboardingAlreadyCompleted(completed: Boolean, legacyVersion: Int):
 @Composable
 fun OnboardingGate(
     repository: SettingsRepository,
+    onLanguageChange: (com.gymfiik.app.ui.theme.AppLanguage) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    val completed by produceState<Boolean?>(initialValue = null) {
+    // Reage à flag: salvar a conclusão (ou pular) na própria tela tem
+    // que remover o onboarding na hora — antes só a abertura do app
+    // lia este valor, e o botão final da configuração inicial não
+    // levava a lugar nenhum.
+    val completed by produceState<Boolean?>(initialValue = null, repository) {
         val flag = repository.onboardingCompleted.first()
         val legacy = repository.onboardingCompletedVersion.first()
         value = onboardingAlreadyCompleted(flag, legacy)
@@ -48,6 +53,9 @@ fun OnboardingGate(
             CircularProgressIndicator(color = LocalAccentColor.current)
         }
         true -> content()
-        false -> OnboardingScreen(repository = repository)
+        false -> OnboardingScreen(
+            repository = repository,
+            onLanguageChange = onLanguageChange,
+        )
     }
 }

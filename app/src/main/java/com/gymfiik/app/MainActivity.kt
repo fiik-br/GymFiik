@@ -5,7 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -14,7 +13,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
@@ -25,8 +27,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.gymfiik.app.R
 import com.gymfiik.app.data.backup.BackupIntake
 import com.gymfiik.app.data.local.DatabaseKeyException
 import com.gymfiik.app.security.AppLockViewModel
@@ -34,6 +38,7 @@ import com.gymfiik.app.release.ReleaseNotesGate
 import com.gymfiik.app.ui.onboarding.OnboardingGate
 import com.gymfiik.app.ui.components.LavaBackground
 import com.gymfiik.app.ui.navigation.AppNavHost
+import com.gymfiik.app.ui.util.GymLog
 import com.gymfiik.app.ui.screens.lock.AppLockScreen
 import com.gymfiik.app.ui.screens.recovery.DatabaseLoadingScreen
 import com.gymfiik.app.ui.screens.recovery.DatabaseRecoveryScreen
@@ -113,6 +118,11 @@ class MainActivity : FragmentActivity() {
             val isLocked by appLockViewModel.isLocked.collectAsState()
             val unlocking by appLockViewModel.authenticationInProgress.collectAsState()
 
+            // Aviso de reinício: ao trocar o idioma, a escolha já está no
+            // DataStore; o botão reinicia a atividade e o app volta já no
+            // novo locale.
+            var pendingLanguage by remember { mutableStateOf<AppLanguage?>(null) }
+
             var databaseGate by remember { mutableStateOf<DatabaseGate>(DatabaseGate.Loading) }
             var openAttempt by remember { mutableIntStateOf(0) }
             var openBackupOnStart by remember { mutableStateOf(false) }
@@ -190,7 +200,7 @@ class MainActivity : FragmentActivity() {
                                                     openAttempt++
                                                 },
                                                 onFailure = {
-                                                    Log.e(TAG, "Falha ao preparar a restauração", it)
+                                                    GymLog.e(this@MainActivity, TAG, R.string.log_restore_prepare, "Falha ao preparar a restauração", it)
                                                     restoreError = "Não foi possível preparar a " +
                                                         "restauração. Seus dados continuam no aparelho."
                                                 },
@@ -203,6 +213,7 @@ class MainActivity : FragmentActivity() {
 
                         else -> OnboardingGate(
                             repository = container.settingsRepository,
+                            onLanguageChange = { pendingLanguage = it },
                         ) {
                             ReleaseNotesGate(
                                 repository = container.settingsRepository,
@@ -211,6 +222,7 @@ class MainActivity : FragmentActivity() {
                                 com.gymfiik.app.ui.update.UpdateGate {
                                     AppNavHost(
                                         openBackupOnStart = openBackupOnStart || BackupIntake.hasPending(),
+                                        onLanguageChange = { pendingLanguage = it },
                                     )
                                 }
                             }
@@ -218,6 +230,27 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+            }
+
+            pendingLanguage?.let { language ->
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { pendingLanguage = null },
+                    title = { Text(stringResource(R.string.language_restart_title)) },
+                    text = { Text(stringResource(R.string.language_restart_desc)) },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                pendingLanguage = null
+                                GymActivity.restartForLanguageChange(this@MainActivity)
+                            },
+                        ) { Text(stringResource(R.string.language_restart_now)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingLanguage = null }) {
+                            Text(stringResource(R.string.language_restart_later))
+                        }
+                    },
+                )
             }
         }
     }
@@ -301,7 +334,7 @@ class MainActivity : FragmentActivity() {
         try {
             biometricPrompt.authenticate(promptInfo)
         } catch (e: Exception) {
-            Log.e(TAG, "Falha ao exibir o prompt de desbloqueio", e)
+            GymLog.e(this@MainActivity, TAG, R.string.log_unlock_prompt, "Falha ao exibir o prompt de desbloqueio", e)
             appLockViewModel.onAuthenticationFinished()
         }
     }

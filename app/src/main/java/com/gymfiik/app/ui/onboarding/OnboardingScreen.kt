@@ -104,6 +104,7 @@ private enum class OnboardingStep(
 @Composable
 fun OnboardingScreen(
     repository: SettingsRepository,
+    onLanguageChange: (com.gymfiik.app.ui.theme.AppLanguage) -> Unit = {},
     viewModel: ProfileMediaViewModel = viewModel(factory = ProfileMediaViewModel.Factory),
 ) {
     val accent = LocalAccentColor.current
@@ -213,6 +214,10 @@ fun OnboardingScreen(
                                 current = appLanguageState,
                                 onPick = { picked ->
                                     scope.launch { repository.setAppLanguage(picked) }
+                                    // Recarga com aviso: a escolha já foi
+                                    // salva; o app precisa reiniciar para os
+                                    // recursos nativos entrarem no novo locale.
+                                    onLanguageChange(picked)
                                 },
                             )
                             OnboardingStep.NAME -> OutlinedTextField(

@@ -71,6 +71,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenAutoBackup: () -> Unit,
+    onLanguageChange: (com.gymfiik.app.ui.theme.AppLanguage) -> Unit = {},
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
     updateViewModel: UpdateViewModel = viewModel(key = "update-settings", factory = UpdateViewModel.Factory),
 ) {
@@ -473,6 +474,10 @@ fun SettingsScreen(
             onPick = { language ->
                 viewModel.setAppLanguage(language)
                 showLanguagePicker = false
+                // Trocar de idioma exige recarregar o app para os
+                // recursos nativos (pickers, system bars) entrarem no
+                // novo locale; o aviso vem da MainActivity.
+                onLanguageChange(language)
             },
             onDismiss = { showLanguagePicker = false },
         )
