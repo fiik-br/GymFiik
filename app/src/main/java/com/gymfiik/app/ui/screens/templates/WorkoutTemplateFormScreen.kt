@@ -50,6 +50,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.hasWeekday
 import com.gymfiik.app.domain.model.weekdayShortLabel
 import com.gymfiik.app.ui.theme.LocalAccentColor
+import com.gymfiik.app.ui.components.exerciseDisplayName
+import com.gymfiik.app.ui.components.muscleGroupDisplayLabel
+import com.gymfiik.app.ui.components.equipmentDisplayLabel
 import java.time.DayOfWeek
 
 /**
@@ -259,9 +262,9 @@ private fun TemplateExerciseLine(
             )
             Text(
                 text = if (draft.exercise.active) {
-                    draft.exercise.name
+                    exerciseDisplayName(draft.exercise)
                 } else {
-                    "${draft.exercise.name} (desativado)"
+                    exerciseDisplayName(draft.exercise) + stringResource(R.string.exercise_disabled_suffix)
                 },
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,

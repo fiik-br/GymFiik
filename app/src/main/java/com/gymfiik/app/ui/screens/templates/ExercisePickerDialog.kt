@@ -41,6 +41,9 @@ import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.MUSCLE_GROUPS
 import com.gymfiik.app.ui.components.ExercisePhoto
+import com.gymfiik.app.ui.components.exerciseDisplayName
+import com.gymfiik.app.ui.components.muscleGroupDisplayLabel
+import com.gymfiik.app.ui.components.equipmentDisplayLabel
 
 /**
  * Chave de comparação usada pelo ViewModel da ficha, reexportada aqui
@@ -345,13 +348,13 @@ private fun PickerExerciseRow(
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = exercise.name,
+                text = exerciseDisplayName(exercise),
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = exercise.primaryMuscleGroup?.takeIf { it.isNotBlank() }
+                text = muscleGroupDisplayLabel(exercise.primaryMuscleGroup?.takeIf { it.isNotBlank() })
                     ?: stringResource(R.string.exercise_no_muscle_group),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -378,7 +381,7 @@ private fun ExerciseDetailsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(exercise.name) },
+        title = { Text(exerciseDisplayName(exercise)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExercisePhoto(
@@ -392,11 +395,11 @@ private fun ExerciseDetailsDialog(
                         .height(160.dp),
                 )
                 Text(
-                    text = stringResource(R.string.exercise_group_line, exercise.primaryMuscleGroup?.takeIf { it.isNotBlank() } ?: stringResource(R.string.exercise_not_informed)),
+                    text = stringResource(R.string.exercise_group_line, muscleGroupDisplayLabel(exercise.primaryMuscleGroup?.takeIf { it.isNotBlank() }) ?: stringResource(R.string.exercise_not_informed)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = stringResource(R.string.exercise_equipment_line, exercise.equipment?.takeIf { it.isNotBlank() } ?: stringResource(R.string.exercise_not_informed)),
+                    text = stringResource(R.string.exercise_equipment_line, equipmentDisplayLabel(exercise.equipment?.takeIf { it.isNotBlank() }) ?: stringResource(R.string.exercise_not_informed)),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(

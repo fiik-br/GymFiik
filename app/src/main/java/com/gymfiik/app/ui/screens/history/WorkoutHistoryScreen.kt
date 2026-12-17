@@ -66,6 +66,9 @@ import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.WorkoutRepository
 import com.gymfiik.app.ui.components.describeWorkoutSet
 import com.gymfiik.app.ui.components.formatDateTime
+import com.gymfiik.app.ui.components.exerciseDisplayName
+import com.gymfiik.app.ui.components.muscleGroupDisplayLabel
+import com.gymfiik.app.ui.components.equipmentDisplayLabel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flatMapLatest
@@ -533,7 +536,7 @@ private fun SessionExerciseCard(
     GymFiikGlassCard {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "${position + 1}. ${exercise.exercise.name}",
+                text = "${position + 1}. ${exerciseDisplayName(exercise.exercise)}",
                 style = MaterialTheme.typography.titleMedium,
             )
             if (exercise.sets.isEmpty()) {
@@ -581,7 +584,7 @@ private fun ExerciseFilterChips(
         )
         options.forEach { exercise ->
             FilterChipItem(
-                label = exercise.name,
+                label = exerciseDisplayName(exercise),
                 selected = selectedId == exercise.id,
                 accent = accent,
                 onClick = { onSelect(exercise.id) },

@@ -23,6 +23,7 @@ import com.gymfiik.app.ui.components.GymFiikPanelRow
 import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalAppLocale
+import com.gymfiik.app.ui.components.exerciseDisplayName
 
 /**
  * "Detalhes — {período}": everything about the workouts and loads of the
@@ -99,7 +100,7 @@ fun ChartDetailsSheet(
                             if (index > 0) GymFiikPanelDivider()
                             GymFiikPanelRow {
                                 Text(
-                                    name,
+                                    exerciseDisplayName(name),
                                     style = MaterialTheme.typography.bodyLarge,
                                     modifier = Modifier.weight(1f),
                                 )

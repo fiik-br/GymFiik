@@ -80,6 +80,9 @@ import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.components.formatElapsedDuration
 import com.gymfiik.app.ui.components.rememberReduceMotion
 import com.gymfiik.app.ui.screens.templates.ExercisePickerDialog
+import com.gymfiik.app.ui.components.exerciseDisplayName
+import com.gymfiik.app.ui.components.muscleGroupDisplayLabel
+import com.gymfiik.app.ui.components.equipmentDisplayLabel
 
 /**
  * Workout session screen: with no workout running it lists the active
@@ -279,11 +282,11 @@ fun WorkoutSessionScreen(
             text = {
                 Text(
                     if (exercise.sets.isEmpty()) {
-                        stringResource(R.string.session_remove_exercise_empty, exercise.exercise.name)
+                        stringResource(R.string.session_remove_exercise_empty, exerciseDisplayName(exercise.exercise))
                     } else if (exercise.sets.size == 1) {
-                        stringResource(R.string.session_remove_exercise_one_set, exercise.exercise.name)
+                        stringResource(R.string.session_remove_exercise_one_set, exerciseDisplayName(exercise.exercise))
                     } else {
-                        stringResource(R.string.session_remove_exercise_with_sets, exercise.exercise.name, exercise.sets.size)
+                        stringResource(R.string.session_remove_exercise_with_sets, exerciseDisplayName(exercise.exercise), exercise.sets.size)
                     },
                 )
             },
@@ -535,7 +538,7 @@ private fun OngoingExerciseCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "${position + 1}. ${exercise.exercise.name}",
+                    text = "${position + 1}. ${exerciseDisplayName(exercise.exercise)}",
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -838,8 +841,9 @@ private fun WorkoutCelebrationDialog(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (summary.personalRecordExercises.isNotEmpty()) {
+                    val recordNames = summary.personalRecordExercises.map { exerciseDisplayName(it) }
                     Text(
-                        text = stringResource(R.string.session_personal_records, summary.personalRecordExercises.joinToString(", ")),
+                        text = stringResource(R.string.session_personal_records, recordNames.joinToString(", ")),
                         style = MaterialTheme.typography.titleSmall,
                         color = accent,
                     )

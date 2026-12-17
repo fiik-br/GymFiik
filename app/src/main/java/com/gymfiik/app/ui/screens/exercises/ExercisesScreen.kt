@@ -54,6 +54,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.ui.components.ExercisePhoto
+import com.gymfiik.app.ui.components.exerciseDisplayName
+import com.gymfiik.app.ui.components.muscleGroupDisplayLabel
+import com.gymfiik.app.ui.components.equipmentDisplayLabel
 
 /**
  * Active exercise catalog: lists the exercises (photo thumbnail, name and
@@ -152,7 +155,7 @@ fun ExercisesScreen(
             onDismissRequest = { pendingDeactivation = null },
             title = { Text(stringResource(R.string.exercises_disable_question)) },
             text = {
-                Text(stringResource(R.string.exercises_disable_desc, exercise.name))
+                Text(stringResource(R.string.exercises_disable_desc, exerciseDisplayName(exercise)))
             },
             confirmButton = {
                 TextButton(
@@ -177,7 +180,7 @@ fun ExercisesScreen(
             onDismissRequest = { pendingDeletion = null },
             title = { Text(stringResource(R.string.exercises_delete_custom)) },
             text = {
-                Text(stringResource(R.string.exercises_delete_desc, exercise.name))
+                Text(stringResource(R.string.exercises_delete_desc, exerciseDisplayName(exercise)))
             },
             confirmButton = {
                 TextButton(
@@ -249,6 +252,7 @@ private fun ExerciseFacetFilters(
                     options = state.muscleGroupOptions,
                     selected = state.filter.muscleGroup,
                     onSelect = onSelectMuscleGroup,
+                    labelFor = { muscleGroupDisplayLabel(it) ?: it },
                 )
             }
             if (state.equipmentOptions.isNotEmpty()) {
@@ -257,6 +261,7 @@ private fun ExerciseFacetFilters(
                     options = state.equipmentOptions,
                     selected = state.filter.equipment,
                     onSelect = onSelectEquipment,
+                    labelFor = { equipmentDisplayLabel(it) ?: it },
                 )
             }
         }
@@ -269,6 +274,7 @@ private fun FacetChipRow(
     options: List<String>,
     selected: String?,
     onSelect: (String?) -> Unit,
+    labelFor: @androidx.compose.runtime.Composable (String) -> String,
 ) {
     Column {
         Text(
@@ -293,7 +299,7 @@ private fun FacetChipRow(
                 FilterChip(
                     selected = selected == option,
                     onClick = { onSelect(if (selected == option) null else option) },
-                    label = { Text(option) },
+                    label = { Text(labelFor(option)) },
                 )
             }
         }
@@ -376,12 +382,12 @@ private fun ExerciseListItem(
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = exercise.name,
+                text = exerciseDisplayName(exercise),
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val details = listOfNotNull(exercise.primaryMuscleGroup, exercise.equipment)
+            val details = listOfNotNull(muscleGroupDisplayLabel(exercise.primaryMuscleGroup), equipmentDisplayLabel(exercise.equipment))
                 .joinToString(" · ")
             if (details.isNotBlank()) {
                 Text(

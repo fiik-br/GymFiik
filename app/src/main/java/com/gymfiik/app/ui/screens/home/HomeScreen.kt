@@ -67,6 +67,7 @@ import com.gymfiik.app.domain.model.isScheduledOn
 import com.gymfiik.app.domain.model.templateForWeekday
 import com.gymfiik.app.domain.model.weekdayShortLabel
 import com.gymfiik.app.domain.model.weekdays
+import com.gymfiik.app.ui.components.exerciseDisplayName
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -470,7 +471,7 @@ private fun HeroSection(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = item.name,
+                                    text = exerciseDisplayName(item.name),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     maxLines = 1,

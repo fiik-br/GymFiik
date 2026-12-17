@@ -74,12 +74,18 @@ internal fun deleteOutcomeMessage(outcome: DeleteOutcome): String? = when (outco
 }
 
 /** Whether [exercise] passes [filter] (query and facets combine with AND). */
-internal fun matchesExerciseFilter(exercise: Exercise, filter: ExerciseListFilter): Boolean {
+internal fun matchesExerciseFilter(
+    exercise: Exercise,
+    filter: ExerciseListFilter,
+    localizedName: (String) -> String = { it },
+): Boolean {
     val query = filter.query.trim()
-    if (query.isNotEmpty() &&
-        !normalizeSearchText(exercise.name).contains(normalizeSearchText(query))
-    ) {
-        return false
+    if (query.isNotEmpty()) {
+        val needle = normalizeSearchText(query)
+        val hitsRaw = normalizeSearchText(exercise.name).contains(needle)
+        val hitsLocalized = localizedName(exercise.name) != exercise.name &&
+            normalizeSearchText(localizedName(exercise.name)).contains(needle)
+        if (!hitsRaw && !hitsLocalized) return false
     }
     if (filter.muscleGroup != null && exercise.primaryMuscleGroup != filter.muscleGroup) return false
     if (filter.equipment != null && exercise.equipment != filter.equipment) return false
@@ -90,7 +96,8 @@ internal fun matchesExerciseFilter(exercise: Exercise, filter: ExerciseListFilte
 internal fun filterExercises(
     exercises: List<Exercise>,
     filter: ExerciseListFilter,
-): List<Exercise> = exercises.filter { matchesExerciseFilter(it, filter) }
+    localizedName: (String) -> String = { it },
+): List<Exercise> = exercises.filter { matchesExerciseFilter(it, filter, localizedName) }
 
 /**
  * Sorted, de-duplicated facet options for the filter chips; blank
@@ -154,6 +161,7 @@ class ExerciseViewModel(
     private val photoCopier: suspend (Uri) -> String = { uri ->
         withContext(Dispatchers.IO) { imageStore.copyToInternalStorage(uri) }
     },
+    private val localizedName: (String) -> String = { it },
 ) : ViewModel() {
 
     private val _filter = MutableStateFlow(ExerciseListFilter())
@@ -173,7 +181,7 @@ class ExerciseViewModel(
         val ordered = orderCatalogByRecentUse(catalog, lastUsed)
         ExerciseListUiState(
             all = ordered,
-            filtered = filterExercises(ordered, filter),
+            filtered = filterExercises(ordered, filter, localizedName),
             muscleGroupOptions = distinctFilterOptions(catalog.map { it.primaryMuscleGroup }),
             equipmentOptions = distinctFilterOptions(catalog.map { it.equipment }),
             filter = filter,
@@ -438,6 +446,10 @@ class ExerciseViewModel(
                     container.exerciseRepository,
                     container.exerciseImageStore,
                     container.applicationScope,
+                    localizedName = { name ->
+                        com.gymfiik.app.ui.components.SEED_EXERCISE_NAME_RES[name]
+                            ?.let { application.getString(it) } ?: name
+                    },
                 )
             }
         }
