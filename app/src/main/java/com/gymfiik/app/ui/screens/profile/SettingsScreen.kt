@@ -1,6 +1,7 @@
 package com.gymfiik.app.ui.screens.profile
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -93,7 +94,7 @@ fun SettingsScreen(
     val profileUiState by viewModel.state.collectAsState(initialValue = com.gymfiik.app.ui.screens.tabs.ProfileUiState())
     val rankingLevelIndex = profileUiState.ranking.current.index
     val updateChecksEnabled by updateViewModel.checksEnabled.collectAsState(initialValue = true)
-    val updateChecksPerDay by updateViewModel.checksPerDay.collectAsState(initialValue = 4)
+    val updateChecksPerDay by updateViewModel.checksPerDay.collectAsState(initialValue = 0)
     val availableUpdate by updateViewModel.availableUpdate.collectAsState(initialValue = null)
     val lastUpdateCheckAt by updateViewModel.lastCheckAt.collectAsState(initialValue = 0L)
     val updateMessage by updateViewModel.manualMessage.collectAsState(initialValue = null)
@@ -367,14 +368,23 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                        ) {
                             UPDATE_CHECKS_PER_DAY_OPTIONS.forEach { option ->
                                 FilterChip(
                                     selected = updateChecksPerDay == option,
                                     onClick = { updateViewModel.setChecksPerDay(option) },
                                     enabled = updateChecksEnabled,
-                                    label = { Text(stringResource(R.string.settings_checks_per_day_option, option)) },
-                                    modifier = Modifier.weight(1f),
+                                    label = {
+                                        Text(
+                                            if (option == 0) stringResource(R.string.settings_checks_every_launch)
+                                            else stringResource(R.string.settings_checks_per_day_option, option),
+                                        )
+                                    },
                                 )
                             }
                         }

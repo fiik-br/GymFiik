@@ -50,6 +50,17 @@ class UpdateManagerTest {
     }
 
     @Test
+    fun everyLaunchOptionChecksEvenRightAfterAPreviousCheck() = runBlocking {
+        val store = FakeStore(lastCheckAt = now - 1_000L)
+        store.checksPerDayState.value = 0
+        var calls = 0
+        val manager = manager(store, FakeChecker { calls++; UpdateCheckResult.UpToDate })
+
+        assertEquals(UpdateCheckOutcome.UpToDate, manager.checkNow(force = false))
+        assertEquals(1, calls)
+    }
+
+    @Test
     fun recentCheckIsThrottledUnlessForced() = runBlocking {
         val store = FakeStore(lastCheckAt = now - 1_000L)
         var calls = 0
@@ -125,12 +136,14 @@ class UpdateManagerTest {
 
     @Test
     fun throttleDecision() {
-        // Padrão 4x/dia = intervalo de 6h.
-        assertTrue(shouldCheckNow(0L, now, force = false))
-        assertTrue(!shouldCheckNow(now - 1_000L, now, force = false))
-        assertTrue(shouldCheckNow(now - 1_000L, now, force = true))
-        assertTrue(shouldCheckNow(now + 5_000L, now, force = false))
-        assertTrue(shouldCheckNow(now - 7 * 3_600_000L, now, force = false))
+        // Padrão (0) = a cada abertura: nunca throttle.
+        assertTrue(shouldCheckNow(now - 1_000L, now, force = false))
+        // 4x/dia = intervalo de 6h.
+        assertTrue(shouldCheckNow(0L, now, force = false, checksPerDay = 4))
+        assertTrue(!shouldCheckNow(now - 1_000L, now, force = false, checksPerDay = 4))
+        assertTrue(shouldCheckNow(now - 1_000L, now, force = true, checksPerDay = 4))
+        assertTrue(shouldCheckNow(now + 5_000L, now, force = false, checksPerDay = 4))
+        assertTrue(shouldCheckNow(now - 7 * 3_600_000L, now, force = false, checksPerDay = 4))
         // 1x/dia = 24h: 7h atrás ainda está no intervalo.
         assertTrue(!shouldCheckNow(now - 7 * 3_600_000L, now, force = false, checksPerDay = 1))
         // 8x/dia = 3h: 4h atrás já pode de novo.

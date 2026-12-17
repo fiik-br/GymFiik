@@ -19,11 +19,15 @@ data class CachedUpdate(
     )
 }
 
-/** Opções de verificações automáticas por dia oferecidas na tela. */
-val UPDATE_CHECKS_PER_DAY_OPTIONS = listOf(1, 2, 4, 8)
+/**
+ * Opções de verificações automáticas oferecidas na tela. `0` =
+ * verificar em **toda abertura** do app (sem limite); os demais
+ * limitam a N verificações por dia.
+ */
+val UPDATE_CHECKS_PER_DAY_OPTIONS = listOf(0, 1, 2, 4, 8)
 
-/** Padrão: verificar até 4 vezes por dia ao abrir o app. */
-const val DEFAULT_UPDATE_CHECKS_PER_DAY = 4
+/** Padrão: verificar a cada abertura — o app se mantém atualizado. */
+const val DEFAULT_UPDATE_CHECKS_PER_DAY = 0
 
 /**
  * Preferências do verificador de atualizações. Implementada pelo

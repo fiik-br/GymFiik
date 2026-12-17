@@ -229,4 +229,4 @@
 <string name="eq_barra_smith">Barra Smith</string>
 <string name="eq_kettlebell">Kettlebell</string>
 <string name="eq_peso_do_corpo">Peso do corpo</string>
-<string name="exercise_disabled_suffix"> (desativado)</string></resources>
+<string name="exercise_disabled_suffix"> (desativado)</string><string name="settings_checks_every_launch">A cada abertura</string></resources>

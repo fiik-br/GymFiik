@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.21 (`versionCode 22`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.22 (`versionCode 23`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Leia em: [Português](README.md) · [English](README.en.md)
@@ -149,8 +149,9 @@ saudação da tela inicial (“Olá, \<nome\>”).
 ### Atualizações do app (0.1.8+)
 
 - Ao abrir, o app verifica se há versão nova na última release do
-  GitHub — por padrão, **até 4 vezes por dia** (você escolhe 1, 2, 4
-  ou 8 em Configurações); também dá para verificar manualmente em
+  GitHub — por padrão, **a cada abertura** (em Configurações você
+  limita a 1, 2, 4 ou 8 vezes por dia, ou volta para "a cada
+  abertura"); também dá para verificar manualmente em
   **Configurações → Verificar agora**.
 - Havendo versão nova, um **mini-aviso dentro do app** (não é
   notificação do sistema) mostra a versão disponível e as novidades
@@ -286,8 +287,9 @@ forma honesta, sem gravar backup quebrado.
 
 - O app consulta `GET /repos/fiik-br/GymFiik/releases/latest` no
   GitHub e compara a tag da release com a versão instalada. A
-  frequência automática é configurável (1, 2, 4 ou 8 vezes por dia;
-  padrão 4) em Configurações → Verificação de atualizações.
+  frequência automática é configurável em Configurações →
+  Verificação de atualizações (padrão: a cada abertura; opcional:
+  1, 2, 4 ou 8 vezes por dia).
 - Só é oferecida atualização quando a tag é maior (ex.: instalada
   0.1.8 → release 0.1.9), e o botão usa o asset `*-release.apk`.
 - Ao baixar, pacote, versão e assinatura são conferidos contra o app
@@ -431,6 +433,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.19 | Companheiro com vida (pet acompanha o treino com pulinho, humor e evolução); troca de idioma com aviso de reinício; correção do botão final da configuração inicial; logs no idioma ativo |
 | 0.1.20 | Correções: a troca de idioma vale de verdade após o reinício; botão final da configuração inicial e "Pular" saem da tela na hora |
 | 0.1.21 | Nomes do catálogo de exercícios localizados (171 exercícios, grupos e equipamentos); busca encontra o nome traduzido; personalizados mantêm o texto digitado |
+| 0.1.22 | Verificação de atualização a cada abertura do app (padrão); Configurações permite limitar a 1, 2, 4 ou 8 vezes por dia |
 
 ## Limitações conhecidas
 

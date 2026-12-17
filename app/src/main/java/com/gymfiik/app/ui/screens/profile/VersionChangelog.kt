@@ -14,6 +14,14 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.22",
+        highlight = "Verificação de atualização a cada abertura",
+        newItems = listOf(
+            "O app checa novas versões a cada abertura (padrão); em Configurações é possível limitar a 1, 2, 4 ou 8 vezes por dia",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.21",
         highlight = "Catálogo de exercícios traduzido",
         fixItems = listOf(

@@ -228,4 +228,4 @@
 <string name="eq_barra_smith">Smith-Maschine</string>
 <string name="eq_kettlebell">Kettlebell</string>
 <string name="eq_peso_do_corpo">Körpergewicht</string>
-<string name="exercise_disabled_suffix"> (deaktiviert)</string></resources>
+<string name="exercise_disabled_suffix"> (deaktiviert)</string><string name="settings_checks_every_launch">Bei jedem Start</string></resources>

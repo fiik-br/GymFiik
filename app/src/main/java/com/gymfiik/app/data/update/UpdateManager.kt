@@ -19,13 +19,18 @@ sealed interface UpdateCheckOutcome {
     data class Failed(val detail: String) : UpdateCheckOutcome
 }
 
-/** Deve consultar agora? `force` (botão manual) sempre consulta. */
+/**
+ * Deve consultar agora? `force` (botão manual) sempre consulta;
+ * `checksPerDay == 0` (padrão) verifica em toda abertura, sem
+ * throttle; os demais limitam a N consultas por dia.
+ */
 internal fun shouldCheckNow(
     lastCheckAt: Long,
     nowMillis: Long,
     force: Boolean,
     checksPerDay: Int = DEFAULT_UPDATE_CHECKS_PER_DAY,
 ): Boolean {
+    if (checksPerDay <= 0) return true
     val intervalMs = UPDATE_CHECK_INTERVAL_MS / checksPerDay.coerceAtLeast(1)
     return force || lastCheckAt <= 0L || nowMillis - lastCheckAt >= intervalMs ||
         nowMillis < lastCheckAt
@@ -48,10 +53,11 @@ internal fun visibleUpdate(
 }
 
 /**
- * Orquestra a checagem: throttle de 24h na abertura, cache da versão
- * nova para o selo entre aberturas e "Agora não" por versão. Falha de
- * rede não grava horário — a próxima abertura tenta de novo; o botão
- * manual sempre força e mostra o resultado.
+ * Orquestra a checagem: verificação na abertura (a cada abertura no
+ * padrão; throttle opcional de N por dia), cache da versão nova para o
+ * selo entre aberturas e "Agora não" por versão. Falha de rede não
+ * grava horário — a próxima abertura tenta de novo; o botão manual
+ * sempre força e mostra o resultado.
  */
 class UpdateManager(
     private val store: UpdateStore,

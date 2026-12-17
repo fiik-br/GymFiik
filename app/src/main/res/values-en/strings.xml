@@ -228,4 +228,4 @@
 <string name="eq_barra_smith">Smith machine</string>
 <string name="eq_kettlebell">Kettlebell</string>
 <string name="eq_peso_do_corpo">Bodyweight</string>
-<string name="exercise_disabled_suffix"> (disabled)</string></resources>
+<string name="exercise_disabled_suffix"> (disabled)</string><string name="settings_checks_every_launch">Every launch</string></resources>

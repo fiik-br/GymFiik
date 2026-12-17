@@ -228,4 +228,4 @@
 <string name="eq_barra_smith">スミスマシン</string>
 <string name="eq_kettlebell">ケトルベル</string>
 <string name="eq_peso_do_corpo">自重</string>
-<string name="exercise_disabled_suffix">（無効）</string></resources>
+<string name="exercise_disabled_suffix">（無効）</string><string name="settings_checks_every_launch">毎回起動時</string></resources>

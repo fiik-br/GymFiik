@@ -3,8 +3,8 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Correção: os nomes do catálogo de exercícios agora seguem o idioma escolhido — lista, fichas, sessão, histórico, gráficos e busca inclusos.",
-    "Exercícios personalizados e exercidos renomeados por você continuam com exatamente o texto que você digitou.",
+    "O app verifica se há atualização a cada abertura — com tantas correções e novidades saindo, você fica sempre na versão mais recente sem precisar pensar nisso.",
+    "Em Configurações → Verificações você ainda pode limitar a 1, 2, 4 ou 8 vezes por dia, ou desativar a verificação.",
     "Aviso: se o Play Protect marcar o APK como nocivo, é falso positivo — o app só usa a biblioteca padrão do Android para buscar a atualização e a instalação só ocorre com a sua permissão.",
 )
 

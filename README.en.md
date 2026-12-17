@@ -5,7 +5,7 @@ routines, session execution, loads, history, body metrics and progress —
 everything stored **on the device itself**, with no account, ads or
 own server.
 
-> **Current version:** 0.1.21 (`versionCode 22`) · **Android:** 8.0+ (API 26) ·
+> **Current version:** 0.1.22 (`versionCode 23`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Read in: [English](README.en.md) · [Português](README.md)
@@ -153,9 +153,10 @@ sections of the app. The name appears in the home greeting
 ### App updates (0.1.8+)
 
 - On open, the app checks whether a newer version exists in the
-  latest GitHub release — by default **up to 4 times a day** (you
-  pick 1, 2, 4 or 8 in Settings); you can also check manually in
-  **Settings → Check now** (“Configurações → Verificar agora”).
+  latest GitHub release — by default **on every launch** (in Settings
+  you can cap it to 1, 2, 4 or 8 times a day, or go back to every
+  launch); you can also check manually in **Settings → Check now**
+  (“Configurações → Verificar agora”).
 - When a newer version exists, a **mini notice inside the app** (not a
   system notification) shows the available version and the release
   notes; tapping **Not now** (“Agora não”) dismisses that version.
@@ -295,8 +296,8 @@ honestly, without writing a broken backup.
 
 - The app queries `GET /repos/fiik-br/GymFiik/releases/latest` on
   GitHub and compares the release tag with the installed version.
-  Automatic frequency is configurable (1, 2, 4 or 8 times a day;
-  default 4) in Settings → Update checking.
+  Automatic frequency is configurable in Settings → Update checking
+  (default: every launch; optional: 1, 2, 4 or 8 times a day).
 - An update is offered only when the tag is newer (e.g. installed
   0.1.8 → release 0.1.9), and the button uses the `*-release.apk`
   asset.
@@ -443,6 +444,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.19 | Companion with life (pet follows the workout with hops, mood and growth); language change now asks for a restart; fixed the initial-setup final button; logs follow the active language |
 | 0.1.20 | Fixes: the language change now really applies after the restart; the initial-setup final button and "Skip" leave the screen immediately |
 | 0.1.21 | Exercise catalog names localized (171 exercises, groups and equipment); search matches the translated name; custom entries keep the typed text |
+| 0.1.22 | Update check on every app launch (default); Settings can cap it to 1, 2, 4 or 8 times a day |
 
 ## Known limitations
 
