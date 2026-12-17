@@ -14,6 +14,19 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.21",
+        highlight = "Catálogo de exercícios traduzido",
+        fixItems = listOf(
+            "Trocar o idioma agora traduz os 171 exercícios do catálogo — antes os nomes ficavam em português",
+        ),
+        newItems = listOf(
+            "Grupos musculares e equipamentos do catálogo também localizados",
+            "A busca do catálogo encontra o nome no idioma escolhido",
+            "Exercícios personalizados e renomeados mantêm exatamente o texto digitado",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.20",
         highlight = "Correções de idioma e da configuração inicial",
         fixItems = listOf(
