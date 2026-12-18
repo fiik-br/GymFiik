@@ -14,6 +14,17 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.23",
+        highlight = "Treinos de dias anteriores",
+        newItems = listOf(
+            "Escolha um dia anterior na Home e comece a ficha dele: ao concluir, o app pergunta se o treino conta para o dia perdido ou para hoje no histórico e na métrica de comparação",
+        ),
+        fixItems = listOf(
+            "Corrigido o travamento ao abrir a tela de treino com o companheiro da sessão",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.22",
         highlight = "Verificação de atualização a cada abertura",
         newItems = listOf(

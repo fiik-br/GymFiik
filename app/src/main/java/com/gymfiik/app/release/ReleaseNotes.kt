@@ -3,9 +3,9 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "O app verifica se há atualização a cada abertura — com tantas correções e novidades saindo, você fica sempre na versão mais recente sem precisar pensar nisso.",
-    "Em Configurações → Verificações você ainda pode limitar a 1, 2, 4 ou 8 vezes por dia, ou desativar a verificação.",
-    "Aviso: se o Play Protect marcar o APK como nocivo, é falso positivo — o app só usa a biblioteca padrão do Android para buscar a atualização e a instalação só ocorre com a sua permissão.",
+    "Correção: o app não trava mais ao abrir a tela de treino com o companheiro da sessão — a pet agora usa a factory correta e abre sempre.",
+    "Novo: comece a ficha de um dia anterior e, ao concluir, escolha se o treino conta para o dia perdido ou para hoje — vale para o histórico e para a métrica de comparação.",
+    "Aviso: se o Play Protect marcar o APK como nocivo, é falso positivo — o app não pede permissões novas e a instalação só ocorre com a sua permissão.",
 )
 
 internal fun releaseNotesDecision(

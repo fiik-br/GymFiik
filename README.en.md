@@ -5,7 +5,7 @@ routines, session execution, loads, history, body metrics and progress —
 everything stored **on the device itself**, with no account, ads or
 own server.
 
-> **Current version:** 0.1.22 (`versionCode 23`) · **Android:** 8.0+ (API 26) ·
+> **Current version:** 0.1.23 (`versionCode 24`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Read in: [English](README.en.md) · [Português](README.md)
@@ -59,6 +59,9 @@ It is designed to be **offline-first**:
 - Mid-workout, you can **add and remove exercises** from the session;
   on finish, the app asks whether to keep the original routine or
   update it with today's workout.
+- The routine can also be started for a **previous day**: when you
+  finish, you choose whether the workout counts for the **missed day**
+  or for **today** in the history and the comparison metric.
 - Log sets with **reps, load (kg), RPE and notes**, with **undo**
   right after logging and a **repeat last set** button to prefill the
   next field with the previous numbers.
@@ -445,6 +448,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.20 | Fixes: the language change now really applies after the restart; the initial-setup final button and "Skip" leave the screen immediately |
 | 0.1.21 | Exercise catalog names localized (171 exercises, groups and equipment); search matches the translated name; custom entries keep the typed text |
 | 0.1.22 | Update check on every app launch (default); Settings can cap it to 1, 2, 4 or 8 times a day |
+| 0.1.23 | Fix: no more crash when opening the workout screen with the companion pet; choose whether the workout counts for the missed day or for today |
 
 ## Known limitations
 

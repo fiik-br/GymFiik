@@ -38,9 +38,10 @@ class ReleaseNotesTest {
     }
 
     @Test
-    fun currentNotesDescribe0122() {
+    fun currentNotesDescribe0123() {
         assertEquals(3, CURRENT_RELEASE_NOTES.size)
-        assertTrue(CURRENT_RELEASE_NOTES.any { "a cada abertura" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "dia perdido" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "trava" in it })
         assertTrue(CURRENT_RELEASE_NOTES.any { "Play Protect" in it })
     }
 }

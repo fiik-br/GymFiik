@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.22 (`versionCode 23`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.23 (`versionCode 24`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Leia em: [Português](README.md) · [English](README.en.md)
@@ -55,6 +55,9 @@ Ele foi desenhado para ser **offline-first**:
 - Durante o treino dá para **adicionar e remover exercícios** da sessão;
   ao finalizar, o app pergunta se você quer manter a ficha original ou
   atualizá-la com o treino de hoje.
+- A ficha também pode ser iniciada para um **dia anterior**: ao concluir,
+  você escolhe se o treino conta para o **dia perdido** ou para **hoje**
+  no histórico e na métrica de comparação.
 - Registro de séries com **repetições, carga (kg), RPE e observações**,
   com **desfazer** logo após o registro e o botão **repetir última série**
   para preencher o próximo campo com os números anteriores.
@@ -434,6 +437,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.20 | Correções: a troca de idioma vale de verdade após o reinício; botão final da configuração inicial e "Pular" saem da tela na hora |
 | 0.1.21 | Nomes do catálogo de exercícios localizados (171 exercícios, grupos e equipamentos); busca encontra o nome traduzido; personalizados mantêm o texto digitado |
 | 0.1.22 | Verificação de atualização a cada abertura do app (padrão); Configurações permite limitar a 1, 2, 4 ou 8 vezes por dia |
+| 0.1.23 | Correção: app não trava mais ao abrir a tela de treino com o companheiro; escolha entre contar o treino para o dia perdido ou para hoje |
 
 ## Limitações conhecidas
 
