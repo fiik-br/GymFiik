@@ -931,7 +931,10 @@ private fun OngoingSessionPet(
 /** Estágio/acessório/crescimento do pet a partir do histórico (mesma regra do Perfil). */
 @Composable
 private fun rememberPetStage(): PetStageInfo {
-    val viewModel: com.gymfiik.app.ui.screens.tabs.ProfileViewModel = viewModel()
+    // O ProfileViewModel tem dependências (não nasce com o viewModel() sem
+    // factory) — sem a Factory o pet da sessão derrubava o app ao abrir.
+    val viewModel: com.gymfiik.app.ui.screens.tabs.ProfileViewModel =
+        viewModel(factory = com.gymfiik.app.ui.screens.tabs.ProfileViewModel.Factory)
     val streak by viewModel.weeklyStreak.collectAsState()
     return remember(streak) {
         val stage = com.gymfiik.app.domain.model.companionStageFor(streak.bestWeeks)
