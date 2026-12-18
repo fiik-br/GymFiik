@@ -18,6 +18,7 @@ import com.gymfiik.app.data.local.MIGRATION_6_7
 import com.gymfiik.app.data.local.MIGRATION_7_8
 import com.gymfiik.app.data.local.MIGRATION_8_9
 import com.gymfiik.app.data.local.MIGRATION_9_10
+import com.gymfiik.app.data.local.MIGRATION_10_11
 import com.gymfiik.app.data.local.DatabaseKeyStore
 import com.gymfiik.app.data.seed.CATALOG_EXPANSION_MIGRATION
 import com.gymfiik.app.data.seed.CATALOG_SEED_MIGRATION
@@ -122,6 +123,7 @@ class AppContainer(
                 MIGRATION_7_8,
                 MIGRATION_8_9,
                 MIGRATION_9_10,
+                MIGRATION_10_11,
             )
             .openHelperFactory(SupportOpenHelperFactory(passphrase))
             .build()

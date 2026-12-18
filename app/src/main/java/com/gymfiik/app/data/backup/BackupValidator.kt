@@ -9,6 +9,7 @@ import com.gymfiik.app.domain.model.TASK_XP_OPTIONS
 import com.gymfiik.app.domain.model.challengeMilestoneXp
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
 import com.gymfiik.app.repository.validateBodyMetricEntry
+import java.time.LocalDate
 import java.util.Base64
 
 /**
@@ -66,6 +67,9 @@ fun validateBackupPayload(payload: BackupPayload): BackupPayload {
         session.templateName?.let { requireValid(validateWorkoutTemplateInput(it, null)) }
         requireBackup(session.startedAt >= 0)
         requireBackup(session.finishedAt == null || session.finishedAt >= session.startedAt)
+        session.missedDayEpochDay?.let { epochDay ->
+            requireBackup(epochDay in LocalDate.MIN.toEpochDay()..LocalDate.MAX.toEpochDay())
+        }
         requireValid(validateNotes(session.notes, "Observações do treino"))
     }
     payload.sessionExercises.forEach { line ->

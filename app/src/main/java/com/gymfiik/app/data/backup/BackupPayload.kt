@@ -222,6 +222,7 @@ private fun WorkoutSession.toJson(): JSONObject = JSONObject().apply {
     put("startedAt", startedAt)
     finishedAt?.let { put("finishedAt", it) }
     notes?.let { put("notes", it) }
+    missedDayEpochDay?.let { put("missedDayEpochDay", it) }
 }
 
 private fun WorkoutSessionExercise.toJson(): JSONObject = JSONObject().apply {
@@ -395,6 +396,7 @@ private fun JSONObject.toSession(): WorkoutSession = WorkoutSession(
     startedAt = optLong("startedAt", 0),
     finishedAt = lng("finishedAt"),
     notes = str("notes"),
+    missedDayEpochDay = lng("missedDayEpochDay"),
 )
 
 private fun JSONObject.toSessionExercise(): WorkoutSessionExercise = WorkoutSessionExercise(

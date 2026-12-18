@@ -570,7 +570,11 @@ class WorkoutRepository(
      * @throws IllegalArgumentException when the ficha does not exist,
      * is archived, has no exercises, or the notes exceed the limits.
      */
-    suspend fun startSession(templateId: Long?, notes: String? = null): Long {
+    suspend fun startSession(
+        templateId: Long?,
+        notes: String? = null,
+        missedDayEpochDay: Long? = null,
+    ): Long {
         val notesValidation = validateNotes(notes, "Observações do treino")
         require(notesValidation.valid) { notesValidation.message ?: "Observações inválidas" }
 
@@ -588,6 +592,7 @@ class WorkoutRepository(
                     templateId = template?.id,
                     templateName = template?.name,
                     notes = notes,
+                    missedDayEpochDay = missedDayEpochDay,
                 ).toEntity()
             )
             if (template != null) {
@@ -805,7 +810,10 @@ class WorkoutRepository(
                 sessionDao.updateSession(
                     existing.copy(
                         finishedAt = existing.finishedAt ?: System.currentTimeMillis(),
-                        notes = notes ?: existing.notes
+                        notes = notes ?: existing.notes,
+                        // A pergunta pós-treino usa o estado em memória;
+                        // a sessão concluída não guarda mais pendência.
+                        missedDayEpochDay = null,
                     )
                 )
             }

@@ -50,7 +50,8 @@ fun WorkoutSessionEntity.toDomain(): WorkoutSession = WorkoutSession(
     templateName = templateName,
     startedAt = startedAt,
     finishedAt = finishedAt,
-    notes = notes
+    notes = notes,
+    missedDayEpochDay = missedDayEpochDay,
 )
 
 fun WorkoutSession.toEntity(): WorkoutSessionEntity = WorkoutSessionEntity(
@@ -59,7 +60,8 @@ fun WorkoutSession.toEntity(): WorkoutSessionEntity = WorkoutSessionEntity(
     templateName = templateName,
     startedAt = startedAt,
     finishedAt = finishedAt,
-    notes = notes
+    notes = notes,
+    missedDayEpochDay = missedDayEpochDay,
 )
 
 fun WorkoutTemplateExerciseEntity.toDomain(): WorkoutTemplateExercise =

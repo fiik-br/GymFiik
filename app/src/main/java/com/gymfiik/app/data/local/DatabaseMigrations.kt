@@ -160,3 +160,15 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         )
     }
 }
+
+/**
+ * Migração 10 -> 11: guarda na sessão em andamento o dia perdido
+ * escolhido ao iniciar uma ficha de um dia anterior, para a pergunta
+ * pós-treino não se perder ao voltar para a Home ou reiniciar o app.
+ * Sessões antigas ficam com NULL (treino normal).
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE workout_sessions ADD COLUMN missedDayEpochDay INTEGER")
+    }
+}

@@ -309,7 +309,7 @@ class WorkoutSessionViewModel(
             }
             when {
                 ongoing != null -> {
-                    loadOngoing(ongoing.id)
+                    loadOngoing(ongoing.id, missedDayEpochDay = ongoing.missedDayEpochDay)
                     if (templateId != 0L) _message.value = "Você já tem um treino em andamento"
                 }
                 templateId != 0L -> {
@@ -342,7 +342,10 @@ class WorkoutSessionViewModel(
                 missedWorkoutDate(LocalDate.now(), selectedDay, it.weekdayMask)
             }
             val missedDayEpochDay = missedDay?.toEpochDay()
-            val sessionId = workoutRepository.startSession(templateId)
+            val sessionId = workoutRepository.startSession(
+                templateId,
+                missedDayEpochDay = missedDayEpochDay,
+            )
             loadOngoing(sessionId, missedDayEpochDay = missedDayEpochDay)
         } catch (e: IllegalArgumentException) {
             // e.g. ficha archived/emptied between the list and the tap.

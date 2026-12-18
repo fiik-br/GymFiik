@@ -33,5 +33,7 @@ data class WorkoutSessionEntity(
     val templateName: String? = null,
     val startedAt: Long,
     val finishedAt: Long?,
-    val notes: String?
+    val notes: String?,
+    /** Dia perdido (epochDay) do início por dia anterior; ver domínio. */
+    val missedDayEpochDay: Long? = null,
 )

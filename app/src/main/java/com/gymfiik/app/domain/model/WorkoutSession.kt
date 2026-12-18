@@ -6,7 +6,14 @@ data class WorkoutSession(
     val templateName: String? = null,
     val startedAt: Long = System.currentTimeMillis(),
     val finishedAt: Long? = null,
-    val notes: String? = null
+    val notes: String? = null,
+    /**
+     * Dia perdido (epochDay) escolhido ao iniciar a ficha por um dia
+     * anterior; fica guardado na sessão em andamento para a pergunta
+     * pós-treino sobreviver a voltar para a Home ou o processo morrer.
+     * Null em treinos normais.
+     */
+    val missedDayEpochDay: Long? = null,
 )
 
 /**
