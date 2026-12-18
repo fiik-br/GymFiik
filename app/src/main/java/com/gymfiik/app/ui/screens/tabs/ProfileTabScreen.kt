@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -763,12 +766,17 @@ private fun CreateChallengeDialog(
     var type by remember { mutableStateOf(com.gymfiik.app.domain.model.ChallengeType.SESSIONS) }
     var target by remember { mutableStateOf(com.gymfiik.app.domain.model.challengeTargetOptions(type).first()) }
     var days by remember { mutableStateOf(7) }
+    val locale = LocalAppLocale.current
+    val numberFormat = remember(locale) { java.text.NumberFormat.getInstance(locale) }
 
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.profile_new_challenge)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -776,7 +784,12 @@ private fun CreateChallengeDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Chips com largura natural (FlowRow): nada de texto
+                // espremido em coluna dentro de chip estreito.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     com.gymfiik.app.domain.model.ChallengeType.entries.forEach { option ->
                         FilterChip(
                             selected = type == option,
@@ -784,30 +797,33 @@ private fun CreateChallengeDialog(
                                 type = option
                                 target = com.gymfiik.app.domain.model.challengeTargetOptions(option).first()
                             },
-                            label = { Text(challengeTypeLabel(option).take(12)) },
-                            modifier = Modifier.weight(1f),
+                            label = { Text(challengeTypeLabel(option)) },
                         )
                     }
                 }
                 Text(stringResource(R.string.profile_target), style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     com.gymfiik.app.domain.model.challengeTargetOptions(type).forEach { option ->
                         FilterChip(
                             selected = target == option,
                             onClick = { target = option },
-                            label = { Text(option.toString()) },
-                            modifier = Modifier.weight(1f),
+                            label = { Text(numberFormat.format(option)) },
                         )
                     }
                 }
                 Text(stringResource(R.string.profile_duration), style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     com.gymfiik.app.domain.model.CHALLENGE_DURATION_OPTIONS.forEach { option ->
                         FilterChip(
                             selected = days == option,
                             onClick = { days = option },
                             label = { Text(stringResource(R.string.profile_days, option)) },
-                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
