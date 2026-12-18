@@ -3,7 +3,10 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Correções de problemas de versões antigas.",
+    "Novo: escolha quantos dias da semana você treina — a sequência não se perde nos dias de descanso.",
+    "Novo: o XP ganho (tarefas, baús e desafios) agora evolui o seu Companheiro.",
+    "Correção: Treinos e cargas mostra Dia, Semana, Mês e Ano direitinho.",
+    "Novo: UI de criar desafio e de perfil reorganizadas; desafios pessoais também podem ser removidos em Configurações.",
 )
 
 internal fun releaseNotesDecision(

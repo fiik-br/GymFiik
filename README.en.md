@@ -5,7 +5,7 @@ routines, session execution, loads, history, body metrics and progress —
 everything stored **on the device itself**, with no account, ads or
 own server.
 
-> **Current version:** 0.1.24 (`versionCode 25`) · **Android:** 8.0+ (API 26) ·
+> **Current version:** 0.1.25 (`versionCode 26`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Read in: [English](README.en.md) · [Português](README.md)
@@ -450,6 +450,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.22 | Update check on every app launch (default); Settings can cap it to 1, 2, 4 or 8 times a day |
 | 0.1.23 | Fix: no more crash when opening the workout screen with the companion pet; choose whether the workout counts for the missed day or for today |
 | 0.1.24 | Fixes for issues from older versions |
+| 0.1.25 | Pick your training days of the week (streak survives rest days); XP evolves the Companion; reworked challenge/profile UI; Dia/Week/Month/Year periods fixed |
 
 ## Known limitations
 

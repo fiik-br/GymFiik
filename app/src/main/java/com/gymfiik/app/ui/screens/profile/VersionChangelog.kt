@@ -14,6 +14,20 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.25",
+        highlight = "Dias de treino e XP do Companheiro",
+        newItems = listOf(
+            "Escolha quantos dias da semana você treina: a sequência não se perde nos dias de descanso (quem atualiza vê só essa pergunta)",
+            "O XP ganho (tarefas, baús e desafios) agora evolui o Companheiro",
+            "UI de criar desafio e de perfil reorganizadas, sem texto espremido",
+            "Remover desafios pessoais também dá para fazer em Configurações",
+        ),
+        fixItems = listOf(
+            "Treinos e cargas mostra os períodos Dia, Semana, Mês e Ano corretamente",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.24",
         highlight = "Correções de problemas de versões antigas",
         fixItems = listOf(
