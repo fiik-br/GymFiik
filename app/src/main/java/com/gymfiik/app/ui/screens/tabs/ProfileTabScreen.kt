@@ -848,5 +848,10 @@ private fun challengeTypeLabel(type: com.gymfiik.app.domain.model.ChallengeType)
 @Composable
 private fun chartPeriodLabel(period: ChartPeriod): String =
     stringResource(
-        if (period == ChartPeriod.SEMANA) R.string.profile_period_week else R.string.profile_period_month,
+        when (period) {
+            ChartPeriod.DIA -> R.string.profile_period_day
+            ChartPeriod.SEMANA -> R.string.profile_period_week
+            ChartPeriod.MES -> R.string.profile_period_month
+            ChartPeriod.ANO -> R.string.profile_period_year
+        },
     )
