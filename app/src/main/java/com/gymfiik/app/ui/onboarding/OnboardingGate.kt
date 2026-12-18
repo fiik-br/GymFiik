@@ -43,9 +43,12 @@ fun OnboardingGate(
         repository.onboardingCompletedVersion,
     ) { flag, legacy -> onboardingAlreadyCompleted(flag, legacy) }
         .collectAsStateWithLifecycle(initialValue = null)
+    // Quem atualiza sem ter escolhido os dias de treino vê só essa
+    // pergunta, com a mesma cara da configuração inicial.
+    val trainingMask by repository.trainingWeekdaysMask.collectAsStateWithLifecycle(initialValue = 0)
 
-    when (completed) {
-        null -> Box(
+    when {
+        completed == null -> Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background),
@@ -53,8 +56,9 @@ fun OnboardingGate(
         ) {
             CircularProgressIndicator(color = LocalAccentColor.current)
         }
-        true -> content()
-        false -> OnboardingScreen(
+        completed == true && trainingMask == 0 -> TrainingDaysSetupScreen(repository = repository)
+        completed == true -> content()
+        else -> OnboardingScreen(
             repository = repository,
             onLanguageChange = onLanguageChange,
         )

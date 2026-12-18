@@ -93,6 +93,7 @@ private enum class OnboardingStep(
     NAME(R.string.onboarding_name_title, R.string.onboarding_name_sub),
     AGE(R.string.onboarding_age_title, R.string.onboarding_age_sub),
     SEX(R.string.onboarding_sex_title, R.string.onboarding_sex_sub),
+    TRAINING_DAYS(R.string.onboarding_training_days_title, R.string.onboarding_training_days_sub),
     PHOTO(R.string.onboarding_photo_title, R.string.onboarding_photo_sub),
     BANNER(R.string.onboarding_banner_title, R.string.onboarding_banner_sub),
     THEME(R.string.onboarding_theme_title, R.string.onboarding_theme_sub),
@@ -120,6 +121,7 @@ fun OnboardingScreen(
 
     val accentArgb by repository.accentArgb.collectAsStateWithLifecycle(initialValue = AccentOptions.GRAFITE.argb)
     val themeMode by repository.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.LIGHT)
+    val trainingMask by repository.trainingWeekdaysMask.collectAsStateWithLifecycle(initialValue = 0)
     val media by viewModel.state.collectAsStateWithLifecycle()
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -230,6 +232,15 @@ fun OnboardingScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             OnboardingStep.SEX -> SexPicker(sex) { sex = it }
+                            OnboardingStep.TRAINING_DAYS -> TrainingDaysCountPicker(
+                                selectedCount = com.gymfiik.app.domain.model.TrainingWeekdays.countOf(trainingMask),
+                            ) { count ->
+                                scope.launch {
+                                    repository.setTrainingWeekdaysMask(
+                                        com.gymfiik.app.domain.model.TrainingWeekdays.suggestedMask(count),
+                                    )
+                                }
+                            }
                             OnboardingStep.PHOTO -> ImagePick(
                                 label = stringResource(R.string.onboarding_add_photo), icon = Icons.Filled.Person,
                                 imagePath = media.selectedPhotoPath, kind = ProfileImageKind.PHOTO,

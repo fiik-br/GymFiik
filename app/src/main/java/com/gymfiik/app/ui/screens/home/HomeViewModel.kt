@@ -97,6 +97,7 @@ internal fun trainingStreakDays(
     sessions: List<WorkoutSession>,
     today: LocalDate = LocalDate.now(),
     zone: ZoneId = ZoneId.systemDefault(),
+    trainingDaysMask: Int = 0,
 ): Int? {
     val days = sessions
         .filter { it.finishedAt != null }
@@ -104,18 +105,41 @@ internal fun trainingStreakDays(
         .distinct()
         .sortedDescending()
     if (days.isEmpty()) return null
-    var expected = when (days.first()) {
-        today -> today
-        today.minusDays(1) -> today.minusDays(1)
-        else -> return 0
+    if (trainingDaysMask == 0) {
+        var expected = when (days.first()) {
+            today -> today
+            today.minusDays(1) -> today.minusDays(1)
+            else -> return 0
+        }
+        var count = 0
+        for (day in days) {
+            if (day != expected) break
+            count++
+            expected = expected.minusDays(1)
+        }
+        return count
     }
+    // Com os dias de treino escolhidos, os dias de descanso não
+    // quebram a sequência: só um dia de treino pulado quebra.
+    val trained = days.toSet()
+    val trainingDays = com.gymfiik.app.domain.model.TrainingWeekdays.daysOf(trainingDaysMask).toSet()
+    var cursor = today
     var count = 0
-    for (day in days) {
-        if (day != expected) break
-        count++
-        expected = expected.minusDays(1)
+    var seen = false
+    while (!cursor.isBefore(today.minusDays(60))) {
+        if (cursor.dayOfWeek in trainingDays) {
+            when {
+                cursor in trained -> {
+                    count++
+                    seen = true
+                }
+                !seen && cursor == today -> Unit // ainda não treinou hoje: não quebra
+                else -> break
+            }
+        }
+        cursor = cursor.minusDays(1)
     }
-    return count
+    return if (seen) count else 0
 }
 
 internal fun templateProgressFraction(completedSets: Int, targetSets: Int): Float =
@@ -210,6 +234,7 @@ class HomeViewModel(
     private val profilePhotoPath: Flow<String?> = settingsRepository?.profilePhotoPath ?: flowOf(null)
     private val displayName: Flow<String> = settingsRepository?.displayName ?: flowOf("")
     private val weeklyGoal: Flow<Int> = settingsRepository?.weeklyGoalSessions ?: flowOf(3)
+    private val trainingDaysMask: Flow<Int> = settingsRepository?.trainingWeekdaysMask ?: flowOf(0)
 
     private val baseState: Flow<HomeUiState> = combine(
         workoutRepository.observeSessions(),
@@ -232,7 +257,6 @@ class HomeViewModel(
             activeTemplates = templates.filter { it.active },
             latestBodyMetric = latestMetric,
             profilePhotoPath = photoPath,
-            streakDays = trainingStreakDays(sessions),
             templateProgress = progress,
             sessions = sessions,
             sessionsThisMonth = sessionsInMonth(sessions, YearMonth.now()),
@@ -243,6 +267,9 @@ class HomeViewModel(
         )
     }.combine(displayName) { state, name -> state.copy(displayName = name) }
         .combine(weeklyGoal) { state, goal -> state.copy(weeklyGoal = goal) }
+        .combine(trainingDaysMask) { state, mask ->
+            state.copy(streakDays = trainingStreakDays(state.sessions, trainingDaysMask = mask))
+        }
 
     val state: StateFlow<HomeUiState> = combine(
         baseState,

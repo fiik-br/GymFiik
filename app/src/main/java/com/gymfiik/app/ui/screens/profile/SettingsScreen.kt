@@ -100,6 +100,8 @@ fun SettingsScreen(
     val activeChallenges = personalChallenges.filter {
         it.challenge.isActiveOn(java.time.LocalDate.now())
     }
+    val trainingDaysMask by viewModel.trainingDaysMask.collectAsState(initialValue = 0)
+    val dayLocale = LocalAppLocale.current
     var showChallengeManager by remember { mutableStateOf(false) }
     val accentColor = LocalAccentColor.current
     var showProfileDialog by remember { mutableStateOf(false) }
@@ -313,6 +315,26 @@ fun SettingsScreen(
                                     onClick = { viewModel.setWeeklyGoal(option) },
                                     label = { Text("$option×") },
                                     modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+                GymFiikPanelDivider()
+                GymFiikPanelRow {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.settings_training_days), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.settings_training_days_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            java.time.DayOfWeek.entries.forEach { day ->
+                                FilterChip(
+                                    selected = com.gymfiik.app.domain.model.TrainingWeekdays.daysOf(trainingDaysMask).contains(day),
+                                    onClick = { viewModel.toggleTrainingDay(day) },
+                                    label = { Text(day.getDisplayName(java.time.format.TextStyle.SHORT, dayLocale)) },
                                 )
                             }
                         }

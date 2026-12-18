@@ -363,6 +363,21 @@ class ProfileViewModel(
         viewModelScope.launch { settingsRepository.setWeeklyGoalSessions(goal) }
     }
 
+    /** Máscara de bits dos dias de treino (0 = não escolhida). */
+    val trainingDaysMask: StateFlow<Int> =
+        settingsRepository.trainingWeekdaysMask
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** Liga/desliga um dia como dia de treino (a sequência pula descansos). */
+    fun toggleTrainingDay(day: java.time.DayOfWeek) {
+        viewModelScope.launch {
+            val current = settingsRepository.trainingWeekdaysMask.first()
+            settingsRepository.setTrainingWeekdaysMask(
+                com.gymfiik.app.domain.model.TrainingWeekdays.toggle(current, day),
+            )
+        }
+    }
+
     /** Idioma do app (AUTO = seguir o sistema a cada abertura). */
     val appLanguage: StateFlow<com.gymfiik.app.ui.theme.AppLanguage> =
         settingsRepository.appLanguage

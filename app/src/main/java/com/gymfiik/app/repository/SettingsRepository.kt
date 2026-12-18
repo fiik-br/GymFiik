@@ -39,6 +39,7 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     private val profileTitleKey = stringPreferencesKey("profile_title")
     private val featuredMedalLevelKey = intPreferencesKey("featured_medal_level")
     private val weeklyGoalKey = intPreferencesKey("weekly_goal_sessions")
+    private val trainingWeekdaysMaskKey = intPreferencesKey("training_weekdays_mask")
     private val appLanguageKey = stringPreferencesKey("app_language")
     private val onboardingCompletedVersionKey = intPreferencesKey("onboarding_completed_version")
     private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
@@ -107,6 +108,10 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     /** Meta semanal de sessões concluídas (padrão 3, opções 2–5). */
     val weeklyGoalSessions: Flow<Int> = context.appSettingsDataStore.data
         .map { prefs -> prefs[weeklyGoalKey] ?: DEFAULT_WEEKLY_GOAL }
+
+    /** Máscara de bits dos dias de treino (0 = não escolhida). */
+    val trainingWeekdaysMask: Flow<Int> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[trainingWeekdaysMaskKey] ?: 0 }
 
     /** Última versão (versionCode) que concluiu a configuração inicial. */
     val onboardingCompletedVersion: Flow<Int> = context.appSettingsDataStore.data
@@ -189,6 +194,10 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     suspend fun setWeeklyGoalSessions(goal: Int) {
         require(goal in WEEKLY_GOAL_OPTIONS) { "Meta semanal inválida" }
         context.appSettingsDataStore.edit { prefs -> prefs[weeklyGoalKey] = goal }
+    }
+
+    suspend fun setTrainingWeekdaysMask(mask: Int) {
+        context.appSettingsDataStore.edit { prefs -> prefs[trainingWeekdaysMaskKey] = mask }
     }
 
     suspend fun setAppLanguage(language: AppLanguage) {

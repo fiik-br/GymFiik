@@ -1,6 +1,7 @@
 package com.gymfiik.app.ui.screens.home
 
 import com.gymfiik.app.domain.model.SessionVolumePoint
+import com.gymfiik.app.domain.model.TrainingWeekdays
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import java.time.LocalDate
@@ -131,6 +132,46 @@ class HomeUiHelpersTest {
     @Test
     fun streakIsAbsentWithoutSessions() {
         assertNull(trainingStreakDays(emptyList(), LocalDate.of(2026, 11, 30), ZoneOffset.UTC))
+    }
+
+    @Test
+    fun streakSkipsConfiguredRestDays() {
+        // Segunda 07/12; agenda seg/qua/sex (sugestão de 3 dias).
+        val today = LocalDate.of(2026, 12, 7)
+        val mask = TrainingWeekdays.suggestedMask(3)
+        fun sessionOn(daysAgo: Long, id: Long) = session(
+            id = id,
+            startedAt = today.minusDays(daysAgo).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+        // Treinou hoje (seg), sex e qua: os descansos no meio não quebram.
+        val sessions = listOf(sessionOn(0, 1), sessionOn(3, 2), sessionOn(5, 3))
+        assertEquals(3, trainingStreakDays(sessions, today, ZoneOffset.UTC, trainingDaysMask = mask))
+    }
+
+    @Test
+    fun streakBreaksOnMissedTrainingDay() {
+        val today = LocalDate.of(2026, 12, 7)
+        val mask = TrainingWeekdays.suggestedMask(3)
+        fun sessionOn(daysAgo: Long, id: Long) = session(
+            id = id,
+            startedAt = today.minusDays(daysAgo).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+        // A sexta (3 dias atrás) foi pulada: a sequência para nela.
+        val sessions = listOf(sessionOn(0, 1), sessionOn(6, 2))
+        assertEquals(1, trainingStreakDays(sessions, today, ZoneOffset.UTC, trainingDaysMask = mask))
+    }
+
+    @Test
+    fun streakSurvivesTodayAsRestDay() {
+        // Hoje (ter) é descanso: ainda não treinou, mas não quebra nada.
+        val today = LocalDate.of(2026, 12, 8)
+        val mask = TrainingWeekdays.suggestedMask(3)
+        fun sessionOn(daysAgo: Long, id: Long) = session(
+            id = id,
+            startedAt = today.minusDays(daysAgo).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        )
+        val sessions = listOf(sessionOn(1, 1), sessionOn(4, 2), sessionOn(6, 3))
+        assertEquals(3, trainingStreakDays(sessions, today, ZoneOffset.UTC, trainingDaysMask = mask))
     }
 
     @Test
