@@ -1,6 +1,7 @@
 package com.gymfiik.app.domain.model
 
 import java.time.DayOfWeek
+import java.time.LocalDate
 
 /**
  * Agenda semanal de uma ficha: [WorkoutTemplate.weekdayMask] guarda um bit
@@ -46,3 +47,37 @@ fun weekdayShortLabel(day: DayOfWeek): String = when (day) {
  */
 fun templateForWeekday(templates: List<WorkoutTemplate>, day: DayOfWeek): WorkoutTemplate? =
     templates.firstOrNull { it.isScheduledOn(day) } ?: templates.firstOrNull()
+
+/**
+ * Data do treino "perdido" que um início representa, ou `null` quando o
+ * treino é de hoje ou foi planejado para um dia à frente.
+ *
+ * Quando [selectedDay] é um dia anterior (o chip escolhido na Home),
+ * vale essa data; dia à frente não conta como perdido. Sem dia anterior
+ * escolhido, a agenda da própria ficha ([weekdayMask]) indica o último
+ * dia agendado que já passou nesta semana (ou ontem, na virada da
+ * semana), desde que a ficha não seja de hoje.
+ */
+fun missedWorkoutDate(
+    today: LocalDate,
+    selectedDay: DayOfWeek? = null,
+    weekdayMask: Int = 0,
+): LocalDate? {
+    if (selectedDay != null && selectedDay != today.dayOfWeek) {
+        val daysBack = (today.dayOfWeek.value - selectedDay.value + 7) % 7
+        // Dia anterior nesta semana, ou ontem quando a semana acabou de virar.
+        if (selectedDay.value < today.dayOfWeek.value || daysBack == 1) {
+            return today.minusDays(daysBack.toLong())
+        }
+        return null
+    }
+    if (weekdayMask != 0 && !weekdayMask.hasWeekday(today.dayOfWeek)) {
+        val monday = today.minusDays((today.dayOfWeek.value - DayOfWeek.MONDAY.value).toLong())
+        for (daysBack in 1..6) {
+            val date = today.minusDays(daysBack.toLong())
+            if (date.isBefore(monday) && daysBack != 1) continue
+            if (weekdayMask.hasWeekday(date.dayOfWeek)) return date
+        }
+    }
+    return null
+}

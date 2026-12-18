@@ -46,6 +46,7 @@ private const val ARG_TEMPLATE_ID = "templateId"
 private const val TEMPLATE_QUERY_PREFIX = "?$ARG_TEMPLATE_ID="
 private const val ROUTE_SESSION = "session"
 private const val SESSION_QUERY_PREFIX = "?$ARG_TEMPLATE_ID="
+private const val ARG_DAY = "day"
 private const val ROUTE_HISTORY = "history"
 private const val ROUTE_HISTORY_DETAIL = "sessionDetail"
 private const val ARG_SESSION_ID = "sessionId"
@@ -95,7 +96,9 @@ fun AppNavHost(
         ) {
             composable(ROUTE_TREINOS) {
                 TreinosTabScreen(
-                    onStartWorkout = { templateId -> navController.navigateToSession(templateId) },
+                    onStartWorkout = { templateId, day ->
+                        navController.navigateToSession(templateId, day?.value)
+                    },
                     onEditTemplate = { templateId -> navController.navigateToTemplateForm(templateId) },
                     onOpenExercises = { navController.navigate(ROUTE_EXERCISES) },
                     onOpenTemplates = { navController.navigateToTab(ROUTE_FICHAS) },
@@ -161,17 +164,23 @@ fun AppNavHost(
                 )
             }
             composable(
-                route = "$ROUTE_SESSION$SESSION_QUERY_PREFIX{$ARG_TEMPLATE_ID}",
+                route = "$ROUTE_SESSION$SESSION_QUERY_PREFIX{$ARG_TEMPLATE_ID}&$ARG_DAY={$ARG_DAY}",
                 arguments = listOf(
                     navArgument(ARG_TEMPLATE_ID) {
                         type = NavType.LongType
                         defaultValue = NO_TEMPLATE
-                    }
+                    },
+                    navArgument(ARG_DAY) {
+                        type = NavType.IntType
+                        defaultValue = 0
+                    },
                 ),
             ) { entry ->
                 val templateId = entry.arguments?.getLong(ARG_TEMPLATE_ID) ?: NO_TEMPLATE
+                val selectedDayOrdinal = entry.arguments?.getInt(ARG_DAY)?.takeIf { it in 1..7 }
                 WorkoutSessionScreen(
                     templateId = templateId,
+                    selectedDayOrdinal = selectedDayOrdinal,
                     onBack = { navController.popBackStack() },
                     onWorkoutFinished = {
                         navController.popBackStack()
@@ -239,8 +248,8 @@ private fun NavHostController.navigateToTemplateForm(templateId: Long) {
     navigate("$ROUTE_TEMPLATE_FORM$TEMPLATE_QUERY_PREFIX$templateId")
 }
 
-private fun NavHostController.navigateToSession(templateId: Long) {
-    navigate("$ROUTE_SESSION$SESSION_QUERY_PREFIX$templateId")
+private fun NavHostController.navigateToSession(templateId: Long, dayOrdinal: Int? = null) {
+    navigate("$ROUTE_SESSION$SESSION_QUERY_PREFIX$templateId&$ARG_DAY=${dayOrdinal ?: 0}")
 }
 
 private fun NavHostController.navigateToSessionDetail(sessionId: Long) {

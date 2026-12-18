@@ -228,4 +228,4 @@
 <string name="eq_barra_smith">Smith</string>
 <string name="eq_kettlebell">Kettlebell</string>
 <string name="eq_peso_do_corpo">Peso corporeo</string>
-<string name="exercise_disabled_suffix"> (disattivato)</string><string name="settings_checks_every_launch">A ogni apertura</string></resources>
+<string name="exercise_disabled_suffix"> (disattivato)</string><string name="settings_checks_every_launch">A ogni apertura</string><string name="session_missed_day_title">Per quale giorno contare?</string><string name="session_missed_day_desc">Hai avviato questa scheda per %1$s, ma l’allenamento è stato fatto oggi (%2$s). Scegli quale giorno deve comparire nello storico e nella metrica di confronto.</string><string name="session_missed_day_missed">Conta per %1$s</string><string name="session_missed_day_today">Conta per oggi</string></resources>

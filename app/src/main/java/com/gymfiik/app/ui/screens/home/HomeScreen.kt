@@ -81,7 +81,7 @@ internal const val HOME_TEMPLATE_LIMIT = 2
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
-    onStartWorkout: (Long) -> Unit,
+    onStartWorkout: (Long, DayOfWeek?) -> Unit,
     onEditTemplate: (Long) -> Unit,
     onOpenExercises: () -> Unit,
     onOpenTemplates: () -> Unit,
@@ -150,7 +150,7 @@ fun HomeScreen(
 private fun HomeContent(
     state: HomeUiState,
     viewModel: HomeViewModel,
-    onStartWorkout: (Long) -> Unit,
+    onStartWorkout: (Long, DayOfWeek?) -> Unit,
     onEditTemplate: (Long) -> Unit,
     onOpenExercises: () -> Unit,
     onOpenTemplates: () -> Unit,
@@ -292,7 +292,7 @@ private fun HeroSection(
     onDaySelected: (DayOfWeek) -> Unit,
     selectedTemplateId: Long?,
     onTemplateSelected: (Long) -> Unit,
-    onStartWorkout: (Long) -> Unit,
+    onStartWorkout: (Long, DayOfWeek?) -> Unit,
     onEditTemplate: (Long) -> Unit,
     onOpenTemplates: () -> Unit,
 ) {
@@ -324,8 +324,8 @@ private fun HeroSection(
         else -> stringResource(R.string.home_create_routine)
     }
     val buttonAction: () -> Unit = when {
-        ongoing != null -> { { onStartWorkout(ongoing.templateId ?: template?.id ?: TEMPLATE_CHOOSER) } }
-        template != null -> { { onStartWorkout(template.id) } }
+        ongoing != null -> { { onStartWorkout(ongoing.templateId ?: template?.id ?: TEMPLATE_CHOOSER, null) } }
+        template != null -> { { onStartWorkout(template.id, selectedDay) } }
         else -> { { onOpenTemplates() } }
     }
 

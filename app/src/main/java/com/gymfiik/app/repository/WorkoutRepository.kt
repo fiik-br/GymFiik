@@ -21,6 +21,10 @@ import com.gymfiik.app.domain.model.validateNotes
 import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
 import com.gymfiik.app.domain.model.validateWorkoutSetNumbers
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlin.math.roundToLong
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -711,6 +715,33 @@ class WorkoutRepository(
             }
         }
 
+    /**
+     * Move uma sessão concluída para [targetDate] — a pessoa fez o
+     * treino de um dia anterior e escolheu contá-lo para o dia perdido.
+     * Mantém o horário de início e a duração; sessões em andamento não
+     * podem ser remarcadas.
+     *
+     * @throws IllegalArgumentException quando a sessão não existe ou
+     * ainda não foi concluída.
+     */
+    suspend fun moveSessionToDate(sessionId: Long, targetDate: LocalDate) =
+        database.withTransaction {
+            val existing = requireNotNull(sessionDao.getSessionById(sessionId)) {
+                "Sessão $sessionId não encontrada"
+            }
+            require(existing.finishedAt != null) { "Só é possível remarcar um treino concluído" }
+            val (newStart, newFinish) = shiftSessionMillisToDate(
+                startedAt = existing.startedAt,
+                finishedAt = existing.finishedAt,
+                targetDate = targetDate,
+            )
+            if (newStart != existing.startedAt || newFinish != existing.finishedAt) {
+                sessionDao.updateSession(
+                    existing.copy(startedAt = newStart, finishedAt = newFinish),
+                )
+            }
+        }
+
     private suspend fun requireUnfinishedSession(sessionId: Long) {
         val session = requireNotNull(sessionDao.getSessionById(sessionId)) {
             "Sessão $sessionId não encontrada"
@@ -780,4 +811,25 @@ class WorkoutRepository(
             }
         }
     }
+}
+
+/**
+ * Desloca o início/fim de uma sessão para que o início caia em
+ * [targetDate], preservando o horário local e a duração. Devolve os
+ * valores originais quando a sessão já está na data pedida.
+ */
+internal fun shiftSessionMillisToDate(
+    startedAt: Long,
+    finishedAt: Long?,
+    targetDate: LocalDate,
+    zone: ZoneId = ZoneId.systemDefault(),
+): Pair<Long, Long?> {
+    val start = Instant.ofEpochMilli(startedAt).atZone(zone)
+    val days = ChronoUnit.DAYS.between(start.toLocalDate(), targetDate)
+    if (days == 0L) return startedAt to finishedAt
+    val shiftedStart = start.plusDays(days).toInstant().toEpochMilli()
+    val shiftedFinish = finishedAt?.let {
+        Instant.ofEpochMilli(it).atZone(zone).plusDays(days).toInstant().toEpochMilli()
+    }
+    return shiftedStart to shiftedFinish
 }

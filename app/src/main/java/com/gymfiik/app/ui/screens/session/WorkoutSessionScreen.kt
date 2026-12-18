@@ -97,6 +97,7 @@ import com.gymfiik.app.ui.components.equipmentDisplayLabel
 @Composable
 fun WorkoutSessionScreen(
     templateId: Long = 0L,
+    selectedDayOrdinal: Int? = null,
     onBack: () -> Unit,
     onWorkoutFinished: () -> Unit,
     viewModel: WorkoutSessionViewModel = viewModel(factory = WorkoutSessionViewModel.Factory),
@@ -115,7 +116,7 @@ fun WorkoutSessionScreen(
     // Hoisted so a failed finish never loses the typed session notes.
     var finishNotes by remember { mutableStateOf("") }
 
-    LaunchedEffect(templateId) { viewModel.start(templateId) }
+    LaunchedEffect(templateId, selectedDayOrdinal) { viewModel.start(templateId, selectedDayOrdinal) }
 
     LaunchedEffect(message) {
         message?.let {
@@ -275,6 +276,16 @@ fun WorkoutSessionScreen(
         )
     }
 
+    if (state.awaitingDayChoice) {
+        state.missedDayEpochDay?.let { epochDay ->
+            MissedDayDialog(
+                missedDate = java.time.LocalDate.ofEpochDay(epochDay),
+                onUseMissed = { viewModel.resolveMissedDay(true) },
+                onUseToday = { viewModel.resolveMissedDay(false) },
+            )
+        }
+    }
+
     pendingExerciseRemoval?.let { exercise ->
         AlertDialog(
             onDismissRequest = { pendingExerciseRemoval = null },
@@ -334,6 +345,53 @@ fun WorkoutSessionScreen(
             onDismiss = { showFinishDialog = false },
         )
     }
+}
+
+/**
+ * Pergunta pós-treino quando a sessão foi iniciada para um dia
+ * anterior: conta no dia perdido ou hoje? A data move o treino no
+ * histórico e na métrica de comparação; "hoje" mantém o padrão.
+ */
+@Composable
+private fun MissedDayDialog(
+    missedDate: java.time.LocalDate,
+    onUseMissed: () -> Unit,
+    onUseToday: () -> Unit,
+) {
+    val locale = LocalAppLocale.current
+    val missedLabel = missedDayLabel(missedDate, locale)
+    val todayLabel = missedDayLabel(java.time.LocalDate.now(), locale)
+    val missedWeekday = missedDate.dayOfWeek
+        .getDisplayName(java.time.format.TextStyle.FULL, locale)
+        .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+    AlertDialog(
+        onDismissRequest = onUseToday,
+        title = { Text(stringResource(R.string.session_missed_day_title)) },
+        text = { Text(stringResource(R.string.session_missed_day_desc, missedLabel, todayLabel)) },
+        confirmButton = {
+            TextButton(onClick = onUseMissed) {
+                Text(stringResource(R.string.session_missed_day_missed, missedWeekday))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onUseToday) {
+                Text(stringResource(R.string.session_missed_day_today))
+            }
+        },
+    )
+}
+
+/** Rótulo localizado "dia da semana, data curta" para o diálogo de dia perdido. */
+internal fun missedDayLabel(date: java.time.LocalDate, locale: java.util.Locale): String {
+    val weekday = date.dayOfWeek
+        .getDisplayName(java.time.format.TextStyle.FULL, locale)
+        .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+    val dateText = date.format(
+        java.time.format.DateTimeFormatter
+            .ofLocalizedDate(java.time.format.FormatStyle.SHORT)
+            .withLocale(locale)
+    )
+    return "$weekday, $dateText"
 }
 
 /**

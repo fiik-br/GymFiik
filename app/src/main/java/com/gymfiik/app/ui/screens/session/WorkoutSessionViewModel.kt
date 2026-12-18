@@ -12,11 +12,14 @@ import com.gymfiik.app.domain.model.ExerciseLastSet
 import com.gymfiik.app.domain.model.MUSCLE_GROUPS
 import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutTemplate
+import com.gymfiik.app.domain.model.missedWorkoutDate
 import com.gymfiik.app.domain.model.validateExerciseInput
 import com.gymfiik.app.domain.model.validateWorkoutSetNumbers
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.WorkoutRepository
 import com.gymfiik.app.ui.components.formatDecimalValue
+import java.time.DayOfWeek
+import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -198,6 +201,14 @@ data class WorkoutSessionUiState(
     val petCelebrate: Boolean = false,
     /** Pet da sessão: pulo maior ao concluir o treino. */
     val petCheer: Boolean = false,
+    /**
+     * Data (epochDay) do treino perdido que esta sessão representa
+     * quando o usuário inicia a ficha de um dia anterior; null quando o
+     * treino é de hoje. Habilita a pergunta pós-treino.
+     */
+    val missedDayEpochDay: Long? = null,
+    /** Pergunta de dia pendente, exibida depois do resumo comemorativo. */
+    val awaitingDayChoice: Boolean = false,
 )
 
 /**
@@ -287,7 +298,7 @@ class WorkoutSessionViewModel(
      * Idempotent (Job-guarded), so config changes never clobber what
      * the user is doing.
      */
-    fun start(templateId: Long = 0L) {
+    fun start(templateId: Long = 0L, selectedDayOrdinal: Int? = null) {
         if (startJob != null) return
         startJob = viewModelScope.launch {
             val ongoing = try {
@@ -303,7 +314,7 @@ class WorkoutSessionViewModel(
                 }
                 templateId != 0L -> {
                     _state.update { it.copy(starting = true) }
-                    startTemplateSession(templateId)
+                    startTemplateSession(templateId, selectedDayOrdinal)
                 }
                 else -> _state.update { it.copy(loaded = true) }
             }
@@ -318,10 +329,21 @@ class WorkoutSessionViewModel(
         viewModelScope.launch { startTemplateSession(templateId) }
     }
 
-    private suspend fun startTemplateSession(templateId: Long) {
+    private suspend fun startTemplateSession(
+        templateId: Long,
+        selectedDayOrdinal: Int? = null,
+    ) {
         try {
+            val selectedDay = selectedDayOrdinal
+                ?.takeIf { it in 1..7 }
+                ?.let { DayOfWeek.of(it) }
+            val template = workoutRepository.getTemplateById(templateId)
+            val missedDay = template?.let {
+                missedWorkoutDate(LocalDate.now(), selectedDay, it.weekdayMask)
+            }
+            val missedDayEpochDay = missedDay?.toEpochDay()
             val sessionId = workoutRepository.startSession(templateId)
-            loadOngoing(sessionId)
+            loadOngoing(sessionId, missedDayEpochDay = missedDayEpochDay)
         } catch (e: IllegalArgumentException) {
             // e.g. ficha archived/emptied between the list and the tap.
             _state.update { it.copy(starting = false, loaded = true) }
@@ -611,9 +633,62 @@ class WorkoutSessionViewModel(
         }
     }
 
-    /** Dismisses the celebration card and leaves to the history. */
+    /**
+     * Dismisses the celebration card and leaves to the history — or,
+     * quando o treino foi iniciado para um dia anterior, abre a
+     * pergunta de qual dia deve contar antes de sair.
+     */
     fun consumeFinishedSummary() {
-        _state.update { it.copy(finishedSummary = null, finished = true, petCelebrate = false, petCheer = false) }
+        val current = _state.value
+        if (current.missedDayEpochDay != null) {
+            _state.update {
+                it.copy(
+                    finishedSummary = null,
+                    awaitingDayChoice = true,
+                    petCelebrate = false,
+                    petCheer = false,
+                )
+            }
+        } else {
+            _state.update {
+                it.copy(
+                    finishedSummary = null,
+                    finished = true,
+                    petCelebrate = false,
+                    petCheer = false,
+                )
+            }
+        }
+    }
+
+    /**
+     * Aplica a escolha pós-treino: `true` move a sessão concluída para
+     * o dia perdido; `false` mantém hoje. Só então libera a saída para
+     * o histórico.
+     */
+    fun resolveMissedDay(useMissedDay: Boolean) {
+        val current = _state.value
+        if (!current.awaitingDayChoice) return
+        val sessionId = current.ongoing?.sessionId
+        val epochDay = current.missedDayEpochDay
+        _state.update { it.copy(awaitingDayChoice = false, finishing = true) }
+        viewModelScope.launch {
+            if (useMissedDay && sessionId != null && epochDay != null) {
+                try {
+                    workoutRepository.moveSessionToDate(sessionId, LocalDate.ofEpochDay(epochDay))
+                } catch (e: Exception) {
+                    _message.value = "Não foi possível ajustar o dia do treino"
+                }
+            }
+            _state.update {
+                it.copy(
+                    finishing = false,
+                    finished = true,
+                    petCelebrate = false,
+                    petCheer = false,
+                )
+            }
+        }
     }
 
     /** O companheiro terminou o pulinho (a UI limpa o gatilho). */
@@ -643,7 +718,7 @@ class WorkoutSessionViewModel(
      * names resolve through the catalog including deactivated rows,
      * falling back to a placeholder only for a hand-edited database.
      */
-    private suspend fun loadOngoing(sessionId: Long) {
+    private suspend fun loadOngoing(sessionId: Long, missedDayEpochDay: Long? = null) {
         try {
             val session = workoutRepository.getSessionById(sessionId)
             if (session == null) {
@@ -706,6 +781,7 @@ class WorkoutSessionViewModel(
                 drafts = seededDrafts,
                 restTargets = restTargets,
                 exercisesChangedFromTemplate = false,
+                missedDayEpochDay = missedDayEpochDay,
             )
         } catch (e: Exception) {
             _state.update { it.copy(loaded = true, starting = false, ongoing = null) }
