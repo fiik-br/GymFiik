@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -591,25 +592,29 @@ private fun ProfileInfoDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_profile)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.common_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(
                     value = ageText, onValueChange = { ageText = it.filter(Char::isDigit).take(3) }, label = { Text(stringResource(R.string.onboarding_age)) },
                     singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Chips com largura natural em FlowRow: nomes e molduras
+                // ficam numa linha só, sem texto espremido na vertical.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Sex.entries.forEach { option ->
                         val selected = option == sex
                         androidx.compose.material3.FilterChip(selected = selected, onClick = { sex = option }, label = { Text(sexLabel(option)) })
                     }
                 }
                 Text(stringResource(R.string.profile_frame_title), style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     androidx.compose.material3.FilterChip(
                         selected = frameTier == null,
                         onClick = { frameTier = null },
                         label = { Text(stringResource(R.string.profile_no_frame)) },
-                        modifier = Modifier.weight(1f),
                     )
                     PROFILE_FRAMES.forEach { frame ->
                         val unlocked = isFrameUnlocked(frame, levelIndex)
@@ -618,12 +623,11 @@ private fun ProfileInfoDialog(
                             onClick = { if (unlocked) frameTier = frame.tierIndex },
                             enabled = unlocked,
                             label = { Text(if (unlocked) frame.name.removePrefix("Moldura ") else "🔒 ${frame.name.removePrefix("Moldura ")}") },
-                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
                 Text(stringResource(R.string.profile_title_field), style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PROFILE_TITLES.forEach { title ->
                         val unlocked = canShowTitle(title, levelIndex)
                         androidx.compose.material3.FilterChip(
@@ -631,7 +635,6 @@ private fun ProfileInfoDialog(
                             onClick = { if (unlocked) titleId = if (titleId == title.id) null else title.id },
                             enabled = unlocked,
                             label = { Text(if (unlocked) title.label else "🔒 ${title.label}") },
-                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
