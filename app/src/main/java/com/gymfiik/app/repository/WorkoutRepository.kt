@@ -488,6 +488,10 @@ class WorkoutRepository(
     fun observeRankingPoints(): Flow<Long> =
         sessionDao.observeRankingPoints().map { (it ?: 0.0).roundToLong() }
 
+    /** XP acumulado do Companheiro (tarefas, marcos de desafio e baús). */
+    fun observeTotalXp(): Flow<Int> =
+        sessionDao.observeTotalXp().map { it ?: 0 }
+
 
     /** Returns one session by id, or null when it does not exist. */
     suspend fun getSessionById(id: Long): WorkoutSession? =

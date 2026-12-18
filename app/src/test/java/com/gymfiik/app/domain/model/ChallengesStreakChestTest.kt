@@ -107,6 +107,25 @@ class ChallengesStreakChestTest {
     }
 
     @Test
+    fun companionEvolvesWithXpButNeverBelowStreakStage() {
+        // XP é o combustível: sem XP e sem sequência, semente.
+        assertEquals(CompanionStage.SEED, companionEvolution(0, 0).stage)
+        // 750 XP chegam à Chama mesmo sem sequência semanal.
+        assertEquals(CompanionStage.FLAME, companionEvolution(750, 0).stage)
+        assertEquals("Folha", companionEvolution(750, 0).accessory)
+        // A sequência continua como piso: quem tem 10 semanas não
+        // regride com 0 XP (ex.: nunca fez tarefas ou baús).
+        assertEquals(CompanionStage.LEGEND, companionEvolution(0, 10).stage)
+        assertEquals("Coroa", companionEvolution(0, 10).accessory)
+        // Crescimento dentro do estágio atual (SPROUT: 250..750).
+        assertEquals(0f, companionEvolution(250, 0).growth)
+        assertEquals(0.5f, companionEvolution(500, 0).growth)
+        // Ao trocar de estágio, o crescimento recomeça do zero.
+        assertEquals(0f, companionEvolution(750, 0).growth)
+        assertEquals(0.2f, companionEvolution(1_000, 0).growth)
+    }
+
+    @Test
     fun weeklyChestRewardVariesByWeek() {
         val a = weeklyChestRewardForWeek(LocalDate.of(2026, 12, 7))
         val b = weeklyChestRewardForWeek(LocalDate.of(2026, 12, 14))

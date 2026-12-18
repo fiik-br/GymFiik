@@ -135,6 +135,18 @@ interface WorkoutSessionDao {
     fun observeRankingPoints(): Flow<Double?>
 
     /**
+     * XP acumulado (tarefas + marcos de desafio + baús): o combustível
+     * do Companheiro, separado dos pontos de volume do ranking.
+     */
+    @Query(
+        "SELECT " +
+            "(SELECT COALESCE(SUM(xpAwarded), 0) FROM task_completions) " +
+            "+ (SELECT COALESCE(SUM(xpAwarded), 0) FROM challenge_milestones) " +
+            "+ (SELECT COALESCE(SUM(rewardXp), 0) FROM weekly_chests)",
+    )
+    fun observeTotalXp(): Flow<Int?>
+
+    /**
      * Last set logged for [exerciseId] in a finished session other than
      * [excludeSessionId] — the seed of the first-set pre-fill ("repeat
      * last time"). Returns null when the exercise was never trained.

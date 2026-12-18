@@ -994,12 +994,13 @@ private fun rememberPetStage(): PetStageInfo {
     val viewModel: com.gymfiik.app.ui.screens.tabs.ProfileViewModel =
         viewModel(factory = com.gymfiik.app.ui.screens.tabs.ProfileViewModel.Factory)
     val streak by viewModel.weeklyStreak.collectAsState()
-    return remember(streak) {
-        val stage = com.gymfiik.app.domain.model.companionStageFor(streak.bestWeeks)
+    val totalXp by viewModel.totalXp.collectAsState()
+    return remember(streak, totalXp) {
+        val evolution = com.gymfiik.app.domain.model.companionEvolution(totalXp, streak.bestWeeks)
         PetStageInfo(
-            stage = stage,
-            accessory = com.gymfiik.app.domain.model.companionAccessoryFor(streak.bestWeeks),
-            growth = petGrowth(streak.bestWeeks, stage),
+            stage = evolution.stage,
+            accessory = evolution.accessory,
+            growth = evolution.growth,
         )
     }
 }
@@ -1009,12 +1010,3 @@ internal data class PetStageInfo(
     val accessory: String?,
     val growth: Float,
 )
-
-/** Fração 0..1 percorrida dentro do estágio atual (cresce no lugar). */
-internal fun petGrowth(bestWeeks: Int, stage: com.gymfiik.app.domain.model.CompanionStage): Float {
-    val next = com.gymfiik.app.domain.model.CompanionStage.entries
-        .firstOrNull { it.ordinal == stage.ordinal + 1 }
-        ?: return 1f
-    val span = (next.minBestWeeks - stage.minBestWeeks).coerceAtLeast(1)
-    return ((bestWeeks - stage.minBestWeeks).toFloat() / span).coerceIn(0f, 1f)
-}

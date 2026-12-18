@@ -448,6 +448,11 @@ class ProfileViewModel(
             com.gymfiik.app.domain.model.buildAchievements(triples)
         }
 
+    /** XP acumulado: combustível do Companheiro (tarefas, marcos, baús). */
+    val totalXp: StateFlow<Int> =
+        workoutRepository.observeTotalXp()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     /** Sequência semanal amigável (semanas, nunca dias corridos). */
     val weeklyStreak: StateFlow<com.gymfiik.app.domain.model.WeeklyStreakState> =
         combine(

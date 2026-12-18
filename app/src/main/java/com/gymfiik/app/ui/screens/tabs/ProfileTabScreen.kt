@@ -53,8 +53,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.gymfiik.app.domain.model.companionAccessoryFor
-import com.gymfiik.app.domain.model.companionStageFor
 import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.ui.components.GymFiikSectionHeader
@@ -534,9 +532,11 @@ private fun colorToArgb(color: androidx.compose.ui.graphics.Color): Int {
 @Composable
 private fun StreakCompanionCard(state: ProfileUiState, viewModel: ProfileViewModel) {
     val streak by viewModel.weeklyStreak.collectAsState()
+    val totalXp by viewModel.totalXp.collectAsState()
     val accent = LocalAccentColor.current
-    val stage = companionStageFor(streak.bestWeeks)
-    val accessory = companionAccessoryFor(streak.bestWeeks)
+    val evolution = remember(streak.bestWeeks, totalXp) {
+        com.gymfiik.app.domain.model.companionEvolution(totalXp, streak.bestWeeks)
+    }
     var chestReward by remember { mutableStateOf<com.gymfiik.app.domain.model.WeeklyChest?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -546,7 +546,7 @@ private fun StreakCompanionCard(state: ProfileUiState, viewModel: ProfileViewMod
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                CompanionAvatar(stage = stage, accessoryLabel = accessory, modifier = Modifier.size(72.dp))
+                CompanionAvatar(stage = evolution.stage, accessoryLabel = evolution.accessory, modifier = Modifier.size(72.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.profile_weekly_streak),
@@ -562,10 +562,25 @@ private fun StreakCompanionCard(state: ProfileUiState, viewModel: ProfileViewMod
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = stringResource(R.string.profile_companion, companionStageLabel(stage)) +
-                            (accessory?.let { " · " + stringResource(R.string.profile_accessory, it) } ?: ""),
+                        text = stringResource(R.string.profile_companion, companionStageLabel(evolution.stage)) +
+                            (evolution.accessory?.let { " · " + stringResource(R.string.profile_accessory, it) } ?: ""),
                         style = MaterialTheme.typography.labelLarge,
                         color = accent,
+                    )
+                    val nextStage = com.gymfiik.app.domain.model.CompanionStage.entries
+                        .firstOrNull { it.ordinal == evolution.stage.ordinal + 1 }
+                    Text(
+                        text = if (nextStage != null && totalXp >= evolution.stage.minTotalXp) {
+                            stringResource(
+                                R.string.companion_xp_to_next,
+                                (nextStage.minTotalXp - totalXp).coerceAtLeast(0),
+                                companionStageLabel(nextStage),
+                            )
+                        } else {
+                            stringResource(R.string.companion_xp_total, totalXp)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (streak.freezesAvailable > 0) {
                         Text(
