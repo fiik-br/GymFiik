@@ -13,7 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Throttle, cache e visibilidade do mini-aviso com lojas falsas. */
+/** Cache e visibilidade do mini-aviso com lojas falsas; checagem em toda abertura. */
 class UpdateManagerTest {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
@@ -43,33 +43,19 @@ class UpdateManagerTest {
         val store = FakeStore(enabled = false)
         var calls = 0
         val outcome = manager(store, FakeChecker { calls++; UpdateCheckResult.UpToDate })
-            .checkNow(force = true)
+            .checkNow()
 
         assertEquals(UpdateCheckOutcome.Disabled, outcome)
         assertEquals(0, calls)
     }
 
     @Test
-    fun everyLaunchOptionChecksEvenRightAfterAPreviousCheck() = runBlocking {
-        val store = FakeStore(lastCheckAt = now - 1_000L)
-        store.checksPerDayState.value = 0
-        var calls = 0
-        val manager = manager(store, FakeChecker { calls++; UpdateCheckResult.UpToDate })
-
-        assertEquals(UpdateCheckOutcome.UpToDate, manager.checkNow(force = false))
-        assertEquals(1, calls)
-    }
-
-    @Test
-    fun recentCheckIsThrottledUnlessForced() = runBlocking {
+    fun checksEvenRightAfterAPreviousCheck() = runBlocking {
         val store = FakeStore(lastCheckAt = now - 1_000L)
         var calls = 0
         val manager = manager(store, FakeChecker { calls++; UpdateCheckResult.UpToDate })
 
-        assertEquals(UpdateCheckOutcome.Throttled, manager.checkNow(force = false))
-        assertEquals(0, calls)
-
-        manager.checkNow(force = true)
+        assertEquals(UpdateCheckOutcome.UpToDate, manager.checkNow())
         assertEquals(1, calls)
     }
 
@@ -77,7 +63,7 @@ class UpdateManagerTest {
     fun availableCachesCleanedNotesAndTimestamp() = runBlocking {
         val store = FakeStore()
         val outcome = manager(store, FakeChecker { UpdateCheckResult.Available(release()) })
-            .checkNow(force = false)
+            .checkNow()
 
         assertTrue(outcome is UpdateCheckOutcome.Available)
         val cached = (outcome as UpdateCheckOutcome.Available).update
@@ -91,7 +77,7 @@ class UpdateManagerTest {
     fun upToDateClearsTheCache() = runBlocking {
         val store = FakeStore(cached = CachedUpdate("0.1.9", "u", "h", "n"))
         val outcome = manager(store, FakeChecker { UpdateCheckResult.UpToDate })
-            .checkNow(force = true)
+            .checkNow()
 
         assertEquals(UpdateCheckOutcome.UpToDate, outcome)
         assertNull(store.cachedState.value)
@@ -102,7 +88,7 @@ class UpdateManagerTest {
     fun failureKeepsPreviousState() = runBlocking {
         val store = FakeStore(cached = CachedUpdate("0.1.9", "u", "h", "n"), lastCheckAt = 5L)
         val outcome = manager(store, FakeChecker { UpdateCheckResult.Failed("IOException: timeout") })
-            .checkNow(force = true)
+            .checkNow()
 
         assertEquals(UpdateCheckOutcome.Failed("IOException: timeout"), outcome)
         assertEquals("0.1.9", store.cachedState.value?.versionName)
@@ -134,22 +120,6 @@ class UpdateManagerTest {
         assertEquals(UpdateCheckResult.Failed("IOException: HTTP 403"), failed)
     }
 
-    @Test
-    fun throttleDecision() {
-        // Padrão (0) = a cada abertura: nunca throttle.
-        assertTrue(shouldCheckNow(now - 1_000L, now, force = false))
-        // 4x/dia = intervalo de 6h.
-        assertTrue(shouldCheckNow(0L, now, force = false, checksPerDay = 4))
-        assertTrue(!shouldCheckNow(now - 1_000L, now, force = false, checksPerDay = 4))
-        assertTrue(shouldCheckNow(now - 1_000L, now, force = true, checksPerDay = 4))
-        assertTrue(shouldCheckNow(now + 5_000L, now, force = false, checksPerDay = 4))
-        assertTrue(shouldCheckNow(now - 7 * 3_600_000L, now, force = false, checksPerDay = 4))
-        // 1x/dia = 24h: 7h atrás ainda está no intervalo.
-        assertTrue(!shouldCheckNow(now - 7 * 3_600_000L, now, force = false, checksPerDay = 1))
-        // 8x/dia = 3h: 4h atrás já pode de novo.
-        assertTrue(shouldCheckNow(now - 4 * 3_600_000L, now, force = false, checksPerDay = 8))
-    }
-
     private class FakeChecker(
         private val result: () -> UpdateCheckResult,
     ) : UpdateChecker {
@@ -162,19 +132,16 @@ class UpdateManagerTest {
         lastCheckAt: Long = 0L,
     ) : UpdateStore {
         val enabledState = MutableStateFlow(enabled)
-        val checksPerDayState = MutableStateFlow(4)
         val cachedState = MutableStateFlow(cached)
         val lastCheckState = MutableStateFlow(lastCheckAt)
         val dismissed = MutableStateFlow<String?>(null)
 
         override val updateChecksEnabled: Flow<Boolean> = enabledState
-        override val updateChecksPerDay: Flow<Int> = checksPerDayState
         override val lastUpdateCheckAt: Flow<Long> = lastCheckState
         override val dismissedUpdateVersion: Flow<String?> = dismissed
         override val availableUpdate: Flow<CachedUpdate?> = cachedState
 
         override suspend fun setUpdateChecksEnabled(value: Boolean) { enabledState.value = value }
-        override suspend fun setUpdateChecksPerDay(perDay: Int) { checksPerDayState.value = perDay }
         override suspend fun setLastUpdateCheckAt(atMillis: Long) { lastCheckState.value = atMillis }
         override suspend fun setDismissedUpdateVersion(versionName: String?) { dismissed.value = versionName }
         override suspend fun setAvailableUpdate(update: CachedUpdate?) { cachedState.value = update }

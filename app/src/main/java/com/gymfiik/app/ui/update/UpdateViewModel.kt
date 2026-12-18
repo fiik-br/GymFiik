@@ -43,7 +43,6 @@ class UpdateViewModel(
     val updateToShow: StateFlow<CachedUpdate?> = manager.updateToShow
     val availableUpdate: StateFlow<CachedUpdate?> = manager.availableUpdate
     val checksEnabled: StateFlow<Boolean> = manager.checksEnabled
-    val checksPerDay: StateFlow<Int> = manager.checksPerDay
     val lastCheckAt: StateFlow<Long> = manager.lastCheckAt
 
     private val _downloadState = MutableStateFlow(UpdateDownloadState())
@@ -54,7 +53,7 @@ class UpdateViewModel(
 
     private var downloadJob: Job? = null
 
-    /** 1x ao abrir (o manager aplica o throttle de 24h). */
+    /** 1x ao abrir (verificação em toda abertura do app). */
     fun checkOnOpen() {
         viewModelScope.launch {
             try {
@@ -71,14 +70,10 @@ class UpdateViewModel(
         viewModelScope.launch { manager.setEnabled(enabled) }
     }
 
-    fun setChecksPerDay(perDay: Int) {
-        viewModelScope.launch { manager.setChecksPerDay(perDay) }
-    }
-
     fun checkNowManually() {
         viewModelScope.launch {
             val outcome = try {
-                manager.checkNow(force = true)
+                manager.checkNow()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -86,7 +81,6 @@ class UpdateViewModel(
             }
             _manualMessage.value = when (outcome) {
                 UpdateCheckOutcome.Disabled -> "Verificação de atualizações desativada."
-                UpdateCheckOutcome.Throttled -> "Verificação feita há pouco. Tente de novo mais tarde."
                 is UpdateCheckOutcome.Available -> "Nova versão ${outcome.update.versionName} disponível!"
                 UpdateCheckOutcome.UpToDate -> "Você já está na versão mais recente."
                 is UpdateCheckOutcome.Failed ->

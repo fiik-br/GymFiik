@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.gymfiik.app.data.update.CachedUpdate
-import com.gymfiik.app.data.update.DEFAULT_UPDATE_CHECKS_PER_DAY
 import com.gymfiik.app.data.update.UpdateStore
 import com.gymfiik.app.domain.model.Sex
 import com.gymfiik.app.ui.theme.AccentOptions
@@ -45,7 +44,6 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
 
     private val updateChecksEnabledKey = booleanPreferencesKey("update_checks_enabled")
-    private val updateChecksPerDayKey = intPreferencesKey("update_checks_per_day")
     private val lastUpdateCheckAtKey = longPreferencesKey("last_update_check_at")
     private val dismissedUpdateVersionKey = stringPreferencesKey("dismissed_update_version")
     private val availableUpdateVersionKey = stringPreferencesKey("available_update_version")
@@ -123,9 +121,6 @@ class SettingsRepository(private val context: Context) : UpdateStore {
 
     override val updateChecksEnabled: Flow<Boolean> = context.appSettingsDataStore.data
         .map { prefs -> prefs[updateChecksEnabledKey] ?: DEFAULT_UPDATE_CHECKS_ENABLED }
-
-    override val updateChecksPerDay: Flow<Int> = context.appSettingsDataStore.data
-        .map { prefs -> prefs[updateChecksPerDayKey] ?: DEFAULT_UPDATE_CHECKS_PER_DAY }
 
     override val lastUpdateCheckAt: Flow<Long> = context.appSettingsDataStore.data
         .map { prefs -> prefs[lastUpdateCheckAtKey] ?: 0L }
@@ -248,11 +243,6 @@ class SettingsRepository(private val context: Context) : UpdateStore {
 
     override suspend fun setUpdateChecksEnabled(enabled: Boolean) {
         context.appSettingsDataStore.edit { prefs -> prefs[updateChecksEnabledKey] = enabled }
-    }
-
-    override suspend fun setUpdateChecksPerDay(perDay: Int) {
-        require(perDay > 0) { "A frequência deve ser positiva" }
-        context.appSettingsDataStore.edit { prefs -> prefs[updateChecksPerDayKey] = perDay }
     }
 
     override suspend fun setLastUpdateCheckAt(atMillis: Long) {
