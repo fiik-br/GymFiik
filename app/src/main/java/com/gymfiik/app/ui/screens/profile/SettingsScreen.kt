@@ -95,6 +95,11 @@ fun SettingsScreen(
     val availableUpdate by updateViewModel.availableUpdate.collectAsState(initialValue = null)
     val lastUpdateCheckAt by updateViewModel.lastCheckAt.collectAsState(initialValue = 0L)
     val updateMessage by updateViewModel.manualMessage.collectAsState(initialValue = null)
+    val personalChallenges by viewModel.challenges.collectAsState()
+    val activeChallenges = personalChallenges.filter {
+        it.challenge.isActiveOn(java.time.LocalDate.now())
+    }
+    var showChallengeManager by remember { mutableStateOf(false) }
     val accentColor = LocalAccentColor.current
     var showProfileDialog by remember { mutableStateOf(false) }
     var showVersionLog by remember { mutableStateOf(false) }
@@ -312,6 +317,61 @@ fun SettingsScreen(
                         }
                     }
                 }
+                if (activeChallenges.isNotEmpty()) {
+                    GymFiikPanelDivider()
+                    GymFiikPanelRow(onClick = { showChallengeManager = true }) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.profile_personal_challenges), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.settings_personal_challenges_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (showChallengeManager) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showChallengeManager = false },
+                    title = { Text(stringResource(R.string.profile_personal_challenges)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            activeChallenges.forEach { progress ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(progress.challenge.title, style = MaterialTheme.typography.titleSmall)
+                                        Text(
+                                            "${progress.percent}%",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    TextButton(onClick = { viewModel.deleteChallenge(progress.challenge.id) }) {
+                                        Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            viewModel.deleteAllChallenges()
+                            showChallengeManager = false
+                        }) {
+                            Text(
+                                stringResource(R.string.settings_delete_all_challenges),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showChallengeManager = false }) {
+                            Text(stringResource(R.string.common_cancel))
+                        }
+                    },
+                )
             }
 
             GymFiikSectionHeader(title = stringResource(R.string.settings_updates))

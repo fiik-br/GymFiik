@@ -498,6 +498,15 @@ class ProfileViewModel(
         viewModelScope.launch { challengeRepository?.deleteChallenge(challengeId) }
     }
 
+    /** Remove todos os desafios pessoais de uma vez (confirmação na UI). */
+    fun deleteAllChallenges() {
+        viewModelScope.launch {
+            val ids = challengeRepository?.observeProgresses()?.first()
+                ?.map { it.challenge.id }.orEmpty()
+            ids.forEach { id -> challengeRepository?.deleteChallenge(id) }
+        }
+    }
+
     /** Abre o baú se a meta semanal foi batida; devolve a recompensa (ou null). */
     suspend fun openWeeklyChest(): com.gymfiik.app.domain.model.WeeklyChest? {
         val goal = settingsRepository.weeklyGoalSessions.first()
