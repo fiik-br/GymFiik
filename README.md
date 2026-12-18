@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.23 (`versionCode 24`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.24 (`versionCode 25`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Leia em: [Português](README.md) · [English](README.en.md)
@@ -438,6 +438,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.21 | Nomes do catálogo de exercícios localizados (171 exercícios, grupos e equipamentos); busca encontra o nome traduzido; personalizados mantêm o texto digitado |
 | 0.1.22 | Verificação de atualização a cada abertura do app (padrão); Configurações permite limitar a 1, 2, 4 ou 8 vezes por dia |
 | 0.1.23 | Correção: app não trava mais ao abrir a tela de treino com o companheiro; escolha entre contar o treino para o dia perdido ou para hoje |
+| 0.1.24 | Correções de problemas de versões antigas |
 
 ## Limitações conhecidas
 

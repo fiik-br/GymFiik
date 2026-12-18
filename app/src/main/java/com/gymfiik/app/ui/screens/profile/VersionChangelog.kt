@@ -14,6 +14,14 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.24",
+        highlight = "Correções de problemas de versões antigas",
+        fixItems = listOf(
+            "Correções de problemas de versões antigas",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.23",
         highlight = "Treinos de dias anteriores",
         newItems = listOf(
