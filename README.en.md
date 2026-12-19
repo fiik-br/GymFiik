@@ -518,10 +518,11 @@ Prefer small, focused commits (one change per commit), following the
 
 ## License
 
-This project is licensed under the **MIT License** — see the
-[LICENSE](LICENSE) file. Third-party vendored materials (icons,
-fonts) follow their own licenses, documented in
-`app/src/main/assets/licenses/` when applicable.
+This project is licensed under the **GNU General Public License v3.0
+(GPLv3)** — see the [LICENSE](LICENSE) file. Third-party vendored
+materials (icons, fonts) follow their own licenses, documented in
+`app/src/main/assets/licenses/` and `app/src/main/assets/fonts/` when
+applicable.
 
 ---
 

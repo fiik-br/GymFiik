@@ -503,10 +503,11 @@ padrão `<tipo>: <descrição>` (`feat`, `fix`, `chore`, `docs`, `test`).
 
 ## Licença
 
-Este projeto está licenciado sob a **Licença MIT** — veja o arquivo
-[LICENSE](LICENSE). Materiais de terceiros vendorizados (ícones, fontes)
-seguem suas licenças próprias, documentadas em
-`app/src/main/assets/licenses/` quando aplicável.
+Este projeto está licenciado sob a **GNU General Public License v3.0
+(GPLv3)** — veja o arquivo [LICENSE](LICENSE). Materiais de terceiros
+vendorizados (ícones, fontes) seguem suas licenças próprias,
+documentadas em `app/src/main/assets/licenses/` e
+`app/src/main/assets/fonts/` quando aplicável.
 
 ---
 
