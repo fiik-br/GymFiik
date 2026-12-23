@@ -15,6 +15,7 @@ import com.gymfiik.app.domain.model.TemplateSetProgress
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutSetType
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
 import com.gymfiik.app.domain.model.validateNotes
@@ -633,7 +634,8 @@ class WorkoutRepository(
         reps: Int,
         weightKg: Double,
         rpe: Double? = null,
-        notes: String? = null
+        notes: String? = null,
+        setType: WorkoutSetType = WorkoutSetType.PRINCIPAL,
     ): WorkoutSet {
         require(reps > 0) { "Repetições devem ser maiores que zero" }
         val numbers = validateWorkoutSetNumbers(weightKg, rpe)
@@ -651,7 +653,8 @@ class WorkoutRepository(
                 reps = reps,
                 weightKg = weightKg,
                 rpe = rpe,
-                notes = notes
+                notes = notes,
+                setType = setType,
             )
             val id = sessionDao.insertSet(set.toEntity())
             set.copy(id = id)

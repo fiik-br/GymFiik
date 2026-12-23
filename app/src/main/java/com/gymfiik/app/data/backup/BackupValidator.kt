@@ -6,6 +6,7 @@ import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
 import com.gymfiik.app.domain.model.validateWorkoutSetNumbers
 import com.gymfiik.app.domain.model.CHALLENGE_MILESTONE_PERCENTS
 import com.gymfiik.app.domain.model.TASK_XP_OPTIONS
+import com.gymfiik.app.domain.model.WorkoutSetType
 import com.gymfiik.app.domain.model.challengeMilestoneXp
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
 import com.gymfiik.app.repository.validateBodyMetricEntry
@@ -81,6 +82,7 @@ fun validateBackupPayload(payload: BackupPayload): BackupPayload {
     payload.sets.forEach { set ->
         requireBackup(set.sessionExerciseId in sessionExerciseIds)
         requireBackup(set.setNumber > 0 && set.reps > 0 && set.completedAt >= 0)
+        requireBackup(set.setType in WorkoutSetType.entries)
         requireValid(validateWorkoutSetNumbers(set.weightKg, set.rpe))
         requireValid(validateNotes(set.notes, "Observações da série"))
     }

@@ -50,8 +50,9 @@ import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
     // v9: tarefas diárias com XP e registro de água — ver MIGRATION_8_9.
     // v10: desafios pessoais, marcos pagos e baú semanal —
     // ver MIGRATION_9_10; v11: dia perdido da sessão em andamento —
-    // ver MIGRATION_10_11.
-    version = 11,
+    // ver MIGRATION_10_11; v12: tipo da série (aquecimento, principal,
+    // back-off, falha) — ver MIGRATION_11_12.
+    version = 12,
     exportSchema = true
 )
 @TypeConverters(Converters::class)

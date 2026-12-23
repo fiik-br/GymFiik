@@ -1,6 +1,7 @@
 package com.gymfiik.app.ui.components
 
 import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutSetType
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -17,12 +18,14 @@ class WorkoutDisplayFormatTest {
         weightKg: Double = 20.0,
         rpe: Double? = null,
         notes: String? = null,
+        setType: WorkoutSetType = WorkoutSetType.PRINCIPAL,
     ) = WorkoutSet(
         setNumber = setNumber,
         reps = reps,
         weightKg = weightKg,
         rpe = rpe,
         notes = notes,
+        setType = setType,
     )
 
     @Test
@@ -41,7 +44,7 @@ class WorkoutDisplayFormatTest {
     @Test
     fun minimalSetDescriptionHasRepsAndWeight() {
         assertEquals(
-            "Série 1: 10 reps · 20 kg",
+            "Série 1 (Principal): 10 reps · 20 kg",
             describeWorkoutSet(set()),
         )
     }
@@ -49,7 +52,7 @@ class WorkoutDisplayFormatTest {
     @Test
     fun rpeAndFractionalWeightAreIncluded() {
         assertEquals(
-            "Série 3: 10 reps · 82,5 kg · RPE 7,5",
+            "Série 3 (Principal): 10 reps · 82,5 kg · RPE 7,5",
             describeWorkoutSet(set(setNumber = 3, weightKg = 82.5, rpe = 7.5)),
         )
     }
@@ -57,7 +60,7 @@ class WorkoutDisplayFormatTest {
     @Test
     fun notesAreAppendedWhenPresent() {
         assertEquals(
-            "Série 2: 12 reps · 20 kg · RPE 8 · falhou na última",
+            "Série 2 (Principal): 12 reps · 20 kg · RPE 8 · falhou na última",
             describeWorkoutSet(set(setNumber = 2, reps = 12, rpe = 8.0, notes = "falhou na última")),
         )
     }
@@ -66,8 +69,28 @@ class WorkoutDisplayFormatTest {
     fun blankNotesAreOmitted() {
         // Defensive: a hand-edited row with a blank note renders clean.
         assertEquals(
-            "Série 1: 10 reps · 0 kg",
+            "Série 1 (Principal): 10 reps · 0 kg",
             describeWorkoutSet(set(weightKg = 0.0, notes = "   ")),
+        )
+    }
+
+    @Test
+    fun setTypeIsShownAndLocalized() {
+        assertEquals(
+            "Série 1 (Aquecimento): 10 reps · 20 kg",
+            describeWorkoutSet(set(setType = WorkoutSetType.WARMUP), java.util.Locale("pt", "BR")),
+        )
+        assertEquals(
+            "Set 1 (Warm-up): 10 reps · 20 kg",
+            describeWorkoutSet(set(setType = WorkoutSetType.WARMUP), java.util.Locale.ENGLISH),
+        )
+        assertEquals(
+            "Satz 1 (Versagen): 10 Wdh. · 20 kg",
+            describeWorkoutSet(set(setType = WorkoutSetType.FAILURE), java.util.Locale.GERMAN),
+        )
+        assertEquals(
+            "セット 1 (バックオフ): 10 回 · 20 kg",
+            describeWorkoutSet(set(setType = WorkoutSetType.BACKOFF), java.util.Locale.JAPANESE),
         )
     }
 

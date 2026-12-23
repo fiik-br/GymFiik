@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.session
 
+import com.gymfiik.app.domain.model.WorkoutSetType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -109,6 +110,17 @@ class SetDraftParseTest {
             assertTrue("carga aceita: $value", parse(weightKg = value) is SetDraftParse.Invalid)
             assertTrue("RPE aceito: $value", parse(rpe = value) is SetDraftParse.Invalid)
         }
+    }
+
+    @Test
+    fun choseSetTypeSurvivesParsing() {
+        val result = parseSetDraft(
+            SetDraft(reps = "8", weightKg = "60", setType = WorkoutSetType.WARMUP),
+        )
+
+        assertTrue(result is SetDraftParse.Valid)
+        assertEquals(WorkoutSetType.WARMUP, (result as SetDraftParse.Valid).setType)
+        assertEquals(WorkoutSetType.PRINCIPAL, parse().let { (it as SetDraftParse.Valid).setType })
     }
 
     @Test

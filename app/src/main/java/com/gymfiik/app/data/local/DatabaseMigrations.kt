@@ -172,3 +172,14 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
         db.execSQL("ALTER TABLE workout_sessions ADD COLUMN missedDayEpochDay INTEGER")
     }
 }
+
+/**
+ * Migração 11 -> 12: cada série ganha o tipo (aquecimento, principal,
+ * back-off ou falha). Séries já registradas nascem como PRINCIPAL,
+ * preservando o comportamento anterior.
+ */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE workout_sets ADD COLUMN setType TEXT NOT NULL DEFAULT 'PRINCIPAL'")
+    }
+}

@@ -12,6 +12,7 @@ import com.gymfiik.app.domain.model.WeeklyChest
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutSetType
 import com.gymfiik.app.data.seed.SEED_EXERCISES
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
@@ -241,6 +242,7 @@ private fun WorkoutSet.toJson(): JSONObject = JSONObject().apply {
     rpe?.let { put("rpe", it) }
     notes?.let { put("notes", it) }
     put("completedAt", completedAt)
+    put("setType", setType.name)
 }
 
 private fun BodyMetricEntry.toJson(): JSONObject = JSONObject().apply {
@@ -415,6 +417,7 @@ private fun JSONObject.toSet(): WorkoutSet = WorkoutSet(
     rpe = dbl("rpe"),
     notes = str("notes"),
     completedAt = optLong("completedAt", 0),
+    setType = WorkoutSetType.fromStorage(str("setType")),
 )
 
 private fun JSONObject.toMetric(): BodyMetricEntry = BodyMetricEntry(

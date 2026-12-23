@@ -5,6 +5,7 @@ import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutSetType
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
 import java.time.LocalDate
@@ -59,6 +60,7 @@ class BackupPayloadJsonTest {
             WorkoutSet(
                 id = 300, sessionExerciseId = 200, setNumber = 1, reps = 10,
                 weightKg = 82.5, rpe = 7.5, notes = "série pesada", completedAt = 1_700_000_010_000L,
+                setType = WorkoutSetType.BACKOFF,
             ),
         ),
         metrics = listOf(
@@ -114,6 +116,19 @@ class BackupPayloadJsonTest {
         assertEquals(true, restored.exercises.single { it.id == 2L }.custom)
         assertEquals(1, restored.templates.single { it.id == 10L }.sortOrder)
         assertEquals(0, restored.templates.single { it.id == 11L }.sortOrder)
+    }
+
+    @Test
+    fun `legacy sets without setType default to principal`() {
+        val root = JSONObject(samplePayload().toJsonBytes().decodeToString())
+        val set = root.getJSONArray("sets").getJSONObject(0)
+        set.remove("setType")
+        val restored = parseBackupPayload(root.toString().toByteArray())
+        assertEquals(WorkoutSetType.PRINCIPAL, restored.sets.single().setType)
+
+        set.put("setType", "valor-desconhecido")
+        val invalid = parseBackupPayload(root.toString().toByteArray())
+        assertEquals(WorkoutSetType.PRINCIPAL, invalid.sets.single().setType)
     }
 
     @Test

@@ -1,9 +1,11 @@
 package com.gymfiik.app.data.local.entities
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.gymfiik.app.domain.model.WorkoutSetType
 
 /**
  * A logged set inside a session exercise (table `workout_sets`).
@@ -33,5 +35,7 @@ data class WorkoutSetEntity(
     val weightKg: Double,
     val rpe: Double?,
     val notes: String?,
-    val completedAt: Long
+    val completedAt: Long,
+    @ColumnInfo(defaultValue = "PRINCIPAL")
+    val setType: String = WorkoutSetType.PRINCIPAL.name,
 )

@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.material3.Button
 import com.gymfiik.app.ui.components.GymFiikGlassCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,6 +75,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutSetType
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.ui.components.describeWorkoutSet
 import com.gymfiik.app.ui.components.formatDateTime
@@ -109,6 +112,8 @@ fun WorkoutSessionScreen(
     val undoCandidate by viewModel.undoCandidate.collectAsState()
     val haptic = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val setRegisteredLabel = stringResource(R.string.session_set_registered)
+    val undoLabel = stringResource(R.string.session_undo)
     var showFinishDialog by remember { mutableStateOf(false) }
     var pendingSetDeletion by remember { mutableStateOf<WorkoutSet?>(null) }
     var pendingExerciseRemoval by remember { mutableStateOf<OngoingExercise?>(null) }
@@ -130,8 +135,8 @@ fun WorkoutSessionScreen(
         val candidate = undoCandidate ?: return@LaunchedEffect
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         val result = snackbarHostState.showSnackbar(
-            message = "Série registrada",
-            actionLabel = "Desfazer",
+            message = setRegisteredLabel,
+            actionLabel = undoLabel,
             duration = SnackbarDuration.Short,
         )
         if (result == SnackbarResult.ActionPerformed) {
@@ -237,6 +242,7 @@ fun WorkoutSessionScreen(
                     formErrors = state.formErrors,
                     enabled = !state.logging && !state.finishing,
                     onDraftChange = viewModel::updateDraft,
+                    onSetTypeChange = viewModel::setSetType,
                     onLogSet = viewModel::logSet,
                     onDeleteSet = { pendingSetDeletion = it },
                     onRepeatLastSet = viewModel::repeatLastSet,
@@ -516,6 +522,7 @@ private fun OngoingSessionContent(
     formErrors: Map<Long, String>,
     enabled: Boolean,
     onDraftChange: (Long, SetField, String) -> Unit,
+    onSetTypeChange: (Long, WorkoutSetType) -> Unit,
     onLogSet: (Long) -> Unit,
     onDeleteSet: (WorkoutSet) -> Unit,
     onRepeatLastSet: (Long) -> Unit,
@@ -544,6 +551,9 @@ private fun OngoingSessionContent(
                 enabled = enabled,
                 onDraftChange = { field, value ->
                     onDraftChange(exercise.sessionExerciseId, field, value)
+                },
+                onSetTypeChange = { type ->
+                    onSetTypeChange(exercise.sessionExerciseId, type)
                 },
                 onLogSet = { onLogSet(exercise.sessionExerciseId) },
                 onDeleteSet = onDeleteSet,
@@ -584,6 +594,7 @@ private fun OngoingExerciseCard(
     error: String?,
     enabled: Boolean,
     onDraftChange: (SetField, String) -> Unit,
+    onSetTypeChange: (WorkoutSetType) -> Unit,
     onLogSet: () -> Unit,
     onDeleteSet: (WorkoutSet) -> Unit,
     onRepeatLastSet: () -> Unit,
@@ -627,10 +638,28 @@ private fun OngoingExerciseCard(
                 fontFamily = LocalMonoFontFamily.current,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                text = stringResource(R.string.session_set_type_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                WorkoutSetType.entries.forEach { type ->
+                    FilterChip(
+                        selected = draft.setType == type,
+                        onClick = { onSetTypeChange(type) },
+                        enabled = enabled,
+                        label = { Text(setTypeLabel(type)) },
+                    )
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SetTextField(
                     value = draft.reps,
-                    label = "Reps *",
+                    label = stringResource(R.string.session_reps_label),
                     keyboardType = KeyboardType.Number,
                     onValueChange = { onDraftChange(SetField.REPS, it) },
                     modifier = Modifier.weight(1f),
@@ -638,7 +667,7 @@ private fun OngoingExerciseCard(
                 )
                 SetTextField(
                     value = draft.weightKg,
-                    label = "Carga (kg) *",
+                    label = stringResource(R.string.session_weight_kg_label),
                     keyboardType = KeyboardType.Decimal,
                     onValueChange = { onDraftChange(SetField.WEIGHT, it) },
                     modifier = Modifier.weight(1f),
@@ -686,6 +715,16 @@ private fun OngoingExerciseCard(
 }
 
 @Composable
+private fun setTypeLabel(type: WorkoutSetType): String = stringResource(
+    when (type) {
+        WorkoutSetType.WARMUP -> R.string.set_type_warmup
+        WorkoutSetType.PRINCIPAL -> R.string.set_type_principal
+        WorkoutSetType.BACKOFF -> R.string.set_type_backoff
+        WorkoutSetType.FAILURE -> R.string.set_type_failure
+    }
+)
+
+@Composable
 private fun LoggedSetCard(
     set: WorkoutSet,
     highlighted: Boolean,
@@ -701,7 +740,7 @@ private fun LoggedSetCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = describeWorkoutSet(set),
+                text = describeWorkoutSet(set, LocalAppLocale.current),
                 style = MaterialTheme.typography.bodyMedium,
                 fontFamily = LocalMonoFontFamily.current,
                 color = MaterialTheme.colorScheme.onSurface,

@@ -11,6 +11,7 @@ import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.ExerciseLastSet
 import com.gymfiik.app.domain.model.MUSCLE_GROUPS
 import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutSetType
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.missedWorkoutDate
 import com.gymfiik.app.domain.model.validateExerciseInput
@@ -62,6 +63,7 @@ data class SetDraft(
     val weightKg: String = "",
     val rpe: String = "",
     val notes: String = "",
+    val setType: WorkoutSetType = WorkoutSetType.PRINCIPAL,
 )
 
 /**
@@ -82,6 +84,7 @@ internal sealed interface SetDraftParse {
         val weightKg: Double,
         val rpe: Double?,
         val notes: String?,
+        val setType: WorkoutSetType = WorkoutSetType.PRINCIPAL,
     ) : SetDraftParse
 
     data class Invalid(val message: String) : SetDraftParse
@@ -117,6 +120,7 @@ internal fun parseSetDraft(draft: SetDraft): SetDraftParse {
         weightKg = weight,
         rpe = rpe,
         notes = draft.notes.trim().ifBlank { null },
+        setType = draft.setType,
     )
 }
 
@@ -372,6 +376,14 @@ class WorkoutSessionViewModel(
         )
     }
 
+    /** Escolhe o tipo da próxima série a registrar (aquecimento, principal, back-off, falha). */
+    fun setSetType(sessionExerciseId: Long, setType: WorkoutSetType) = _state.update { state ->
+        val draft = state.drafts[sessionExerciseId] ?: SetDraft()
+        state.copy(
+            drafts = state.drafts + (sessionExerciseId to draft.copy(setType = setType)),
+        )
+    }
+
     /**
      * Validates the draft and logs a set for one session exercise.
      * Validation errors are shown inline in that exercise's card and
@@ -392,8 +404,9 @@ class WorkoutSessionViewModel(
                     sessionExerciseId to SetDraft(
                         reps = last.reps.toString(),
                         weightKg = formatDecimalValue(last.weightKg),
-                        rpe = last.rpe?.toString() ?: "",
+                        rpe = last.rpe?.let { formatDecimalValue(it) } ?: "",
                         notes = last.notes ?: "",
+                        setType = last.setType,
                     )
                 ),
             )
@@ -426,6 +439,7 @@ class WorkoutSessionViewModel(
                             weightKg = parsed.weightKg,
                             rpe = parsed.rpe,
                             notes = parsed.notes,
+                            setType = parsed.setType,
                         )
                         _state.update { current ->
                             current.copy(

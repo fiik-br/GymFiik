@@ -8,6 +8,7 @@ import com.gymfiik.app.data.local.entities.WorkoutTemplateExerciseEntity
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.domain.model.WorkoutSessionExercise
 import com.gymfiik.app.domain.model.WorkoutSet
+import com.gymfiik.app.domain.model.WorkoutSetType
 import com.gymfiik.app.domain.model.WorkoutTemplate
 import com.gymfiik.app.domain.model.WorkoutTemplateExercise
 
@@ -114,7 +115,8 @@ fun WorkoutSetEntity.toDomain(): WorkoutSet = WorkoutSet(
     weightKg = weightKg,
     rpe = rpe,
     notes = notes,
-    completedAt = completedAt
+    completedAt = completedAt,
+    setType = WorkoutSetType.fromStorage(setType),
 )
 
 fun WorkoutSet.toEntity(): WorkoutSetEntity = WorkoutSetEntity(
@@ -125,5 +127,6 @@ fun WorkoutSet.toEntity(): WorkoutSetEntity = WorkoutSetEntity(
     weightKg = weightKg,
     rpe = rpe,
     notes = notes,
-    completedAt = completedAt
+    completedAt = completedAt,
+    setType = setType.name,
 )

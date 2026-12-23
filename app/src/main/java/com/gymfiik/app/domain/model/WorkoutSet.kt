@@ -1,6 +1,24 @@
 package com.gymfiik.app.domain.model
 
 /**
+ * Marcador do papel da série no treino: aquecimento, principal,
+ * back-off (série de retorno mais leve) ou falha (até a falha
+ * concêntrica). O padrão para séries antigas e novas sem escolha é
+ * [PRINCIPAL]; o nome do enum é o valor persistido no banco/backup.
+ */
+enum class WorkoutSetType {
+    WARMUP,
+    PRINCIPAL,
+    BACKOFF,
+    FAILURE;
+
+    companion object {
+        fun fromStorage(value: String?): WorkoutSetType =
+            entries.firstOrNull { it.name == value } ?: PRINCIPAL
+    }
+}
+
+/**
  * Domain view of a logged set (série) inside a session exercise,
  * mirroring the spec's `WorkoutSet` model.
  *
@@ -15,7 +33,8 @@ data class WorkoutSet(
     val weightKg: Double,
     val rpe: Double? = null,
     val notes: String? = null,
-    val completedAt: Long = System.currentTimeMillis()
+    val completedAt: Long = System.currentTimeMillis(),
+    val setType: WorkoutSetType = WorkoutSetType.PRINCIPAL,
 )
 
 /**

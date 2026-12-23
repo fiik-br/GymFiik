@@ -548,7 +548,7 @@ private fun SessionExerciseCard(
             } else {
                 exercise.sets.forEach { set ->
                     Text(
-                        text = describeWorkoutSet(set),
+                        text = describeWorkoutSet(set, LocalAppLocale.current),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
