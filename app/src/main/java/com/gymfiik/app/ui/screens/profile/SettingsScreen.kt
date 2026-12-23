@@ -107,6 +107,8 @@ fun SettingsScreen(
     val accentColor = LocalAccentColor.current
     var showProfileDialog by remember { mutableStateOf(false) }
     var showVersionLog by remember { mutableStateOf(false) }
+    var showTerms by remember { mutableStateOf(false) }
+    var showPrivacyPolicy by remember { mutableStateOf(false) }
     var showAccentPicker by remember { mutableStateOf(false) }
     var showThemeModePicker by remember { mutableStateOf(false) }
     var showLanguagePicker by remember { mutableStateOf(false) }
@@ -545,11 +547,49 @@ fun SettingsScreen(
                     }
                 }
                 GymFiikPanelDivider()
+                GymFiikPanelRow(onClick = { showTerms = true }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.settings_terms), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.settings_terms_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                GymFiikPanelDivider()
+                GymFiikPanelRow(onClick = { showPrivacyPolicy = true }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.settings_privacy_policy), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.settings_privacy_policy_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                GymFiikPanelDivider()
                 GymFiikPanelRow {
                     GitHubLink()
                 }
             }
         }
+    }
+
+    if (showTerms) {
+        LegalTextDialog(
+            title = stringResource(R.string.settings_terms),
+            body = stringResource(R.string.legal_terms_body),
+            onDismiss = { showTerms = false },
+        )
+    }
+
+    if (showPrivacyPolicy) {
+        LegalTextDialog(
+            title = stringResource(R.string.settings_privacy_policy),
+            body = stringResource(R.string.legal_privacy_body),
+            onDismiss = { showPrivacyPolicy = false },
+        )
     }
 
     if (showLanguagePicker) {
@@ -616,6 +656,31 @@ fun SettingsScreen(
             onDismiss = { showThemeModePicker = false },
         )
     }
+}
+
+@Composable
+private fun LegalTextDialog(
+    title: String,
+    body: String,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(body, style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close))
+            }
+        },
+    )
 }
 
 @Composable
