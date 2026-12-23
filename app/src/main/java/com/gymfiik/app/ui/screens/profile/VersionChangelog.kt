@@ -14,6 +14,16 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.26",
+        highlight = "Tipos de série e pet interativo",
+        newItems = listOf(
+            "Marque cada série como Aquecimento, Principal, Back-off ou Falha (os rótulos aparecem nos 7 idiomas)",
+            "Escolha em Configurações se séries de aquecimento contam para ranking, XP, volume, recordes e progresso (padrão: não)",
+            "O pet da sessão agora é arrastável, guarda a posição entre treinos, fala ao registrar série e volta ao canto padrão com toque duplo",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.25",
         highlight = "Dias de treino e XP do Companheiro",
         newItems = listOf(

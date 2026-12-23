@@ -3,10 +3,9 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Novo: escolha quantos dias da semana você treina — a sequência não se perde nos dias de descanso.",
-    "Novo: o XP ganho (tarefas, baús e desafios) agora evolui o seu Companheiro.",
-    "Correção: Treinos e cargas mostra Dia, Semana, Mês e Ano direitinho.",
-    "Novo: UI de criar desafio e de perfil reorganizadas; desafios pessoais também podem ser removidos em Configurações.",
+    "Novo: marque cada série como Aquecimento, Principal, Back-off ou Falha.",
+    "Novo: escolha em Configurações se séries de aquecimento contam para o ranking, XP, volume, recordes e progresso.",
+    "Novo: o pet da sessão agora é arrastável, guarda a posição entre treinos e comemora com balão de fala.",
 )
 
 internal fun releaseNotesDecision(
