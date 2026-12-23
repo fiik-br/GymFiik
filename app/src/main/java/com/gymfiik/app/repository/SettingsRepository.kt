@@ -39,6 +39,7 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     private val profileTitleKey = stringPreferencesKey("profile_title")
     private val featuredMedalLevelKey = intPreferencesKey("featured_medal_level")
     private val weeklyGoalKey = intPreferencesKey("weekly_goal_sessions")
+    private val warmupSetsCountForRankingKey = booleanPreferencesKey("warmup_sets_count_for_ranking")
     private val trainingWeekdaysMaskKey = intPreferencesKey("training_weekdays_mask")
     private val appLanguageKey = stringPreferencesKey("app_language")
     private val onboardingCompletedVersionKey = intPreferencesKey("onboarding_completed_version")
@@ -108,6 +109,14 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     /** Meta semanal de sessões concluídas (padrão 3, opções 2–5). */
     val weeklyGoalSessions: Flow<Int> = context.appSettingsDataStore.data
         .map { prefs -> prefs[weeklyGoalKey] ?: DEFAULT_WEEKLY_GOAL }
+
+    /**
+     * Séries marcadas como aquecimento contam para ranking, XP, volume,
+     * recordes e progresso? Padrão: não (a meta semanal continua contando
+     * o treino concluído).
+     */
+    val warmupSetsCountForRanking: Flow<Boolean> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[warmupSetsCountForRankingKey] ?: DEFAULT_WARMUP_SETS_COUNT_FOR_RANKING }
 
     /** Máscara de bits dos dias de treino (0 = não escolhida). */
     val trainingWeekdaysMask: Flow<Int> = context.appSettingsDataStore.data
@@ -194,6 +203,10 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     suspend fun setWeeklyGoalSessions(goal: Int) {
         require(goal in WEEKLY_GOAL_OPTIONS) { "Meta semanal inválida" }
         context.appSettingsDataStore.edit { prefs -> prefs[weeklyGoalKey] = goal }
+    }
+
+    suspend fun setWarmupSetsCountForRanking(enabled: Boolean) {
+        context.appSettingsDataStore.edit { prefs -> prefs[warmupSetsCountForRankingKey] = enabled }
     }
 
     suspend fun setTrainingWeekdaysMask(mask: Int) {
@@ -292,6 +305,7 @@ class SettingsRepository(private val context: Context) : UpdateStore {
         const val DEFAULT_BLOCK_ON_LAUNCH = false
         const val DEFAULT_UPDATE_CHECKS_ENABLED = true
         const val DEFAULT_WEEKLY_GOAL = 3
+        const val DEFAULT_WARMUP_SETS_COUNT_FOR_RANKING = false
         val WEEKLY_GOAL_OPTIONS = listOf(2, 3, 4, 5)
     }
 }

@@ -35,7 +35,7 @@ class WorkoutSummaryTest {
         assertTrue(summary.leveledUp)
         assertEquals("Novo nível: Bronze II!", summary.levelUpMessage)
         assertEquals(listOf("Supino"), summary.personalRecordExercises)
-        assertFalse(summary.helpedWeeklyGoal)
+        assertTrue(summary.helpedWeeklyGoal)
     }
 
     @Test
@@ -54,6 +54,64 @@ class WorkoutSummaryTest {
         assertTrue(summary.personalRecordExercises.isEmpty())
         assertFalse(summary.leveledUp)
         assertEquals(null, summary.levelUpMessage)
+    }
+
+    @Test
+    fun warmupSetsAreExcludedFromSummaryByDefault() {
+        val warmup = WorkoutSet(
+            setNumber = 1,
+            reps = 10,
+            weightKg = 100.0,
+            setType = WorkoutSetType.WARMUP,
+        )
+        val working = set(10, 50.0, 2)
+        val summary = buildWorkoutSummary(
+            startedAt = 0L,
+            finishedAt = 60_000L,
+            exercises = listOf("Supino" to listOf(warmup, working)),
+            previousTotalPoints = 0L,
+            previousBestByExercise = mapOf(1L to 60.0),
+            exerciseIds = mapOf("Supino" to 1L),
+            weeklySessionsBefore = 0,
+            weeklyGoal = 3,
+        )
+
+        // Só a série principal (50x10 = 550 -> 55 pts) entra; aquecimento de 100 kg não vira recorde.
+        assertEquals(55L, summary.xpEarned)
+        // Volume bruto com bônus de repetições: 50 × 10 × 1,1 = 550.
+        assertEquals(550.0, summary.volumeKg, 0.001)
+        assertEquals(1, summary.setCount)
+        assertTrue(summary.personalRecordExercises.isEmpty())
+        assertTrue(summary.helpedWeeklyGoal)
+    }
+
+    @Test
+    fun warmupSetsCountWhenRankingIncludesWarmups() {
+        val warmup = WorkoutSet(
+            setNumber = 1,
+            reps = 10,
+            weightKg = 100.0,
+            setType = WorkoutSetType.WARMUP,
+        )
+        val working = set(10, 100.0, 2)
+        val summary = buildWorkoutSummary(
+            startedAt = 0L,
+            finishedAt = 60_000L,
+            exercises = listOf("Supino" to listOf(warmup, working)),
+            previousTotalPoints = 0L,
+            previousBestByExercise = emptyMap(),
+            exerciseIds = mapOf("Supino" to 1L),
+            weeklySessionsBefore = 3,
+            weeklyGoal = 3,
+            includeWarmups = true,
+        )
+
+        assertEquals(220L, summary.xpEarned)
+        assertEquals(2_200.0, summary.volumeKg, 0.001)
+        assertEquals(2, summary.setCount)
+        assertEquals(listOf("Supino"), summary.personalRecordExercises)
+        // Meta semanal já batida antes do treino: este não "ajudou".
+        assertFalse(summary.helpedWeeklyGoal)
     }
 
     @Test

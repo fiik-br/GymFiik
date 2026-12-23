@@ -363,6 +363,19 @@ class ProfileViewModel(
         viewModelScope.launch { settingsRepository.setWeeklyGoalSessions(goal) }
     }
 
+    /** Séries de aquecimento contam para ranking/XP/volume/recordes/progresso? */
+    val warmupSetsCountForRanking: StateFlow<Boolean> =
+        settingsRepository.warmupSetsCountForRanking
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                SettingsRepository.DEFAULT_WARMUP_SETS_COUNT_FOR_RANKING,
+            )
+
+    fun setWarmupSetsCountForRanking(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setWarmupSetsCountForRanking(enabled) }
+    }
+
     /** Máscara de bits dos dias de treino (0 = não escolhida). */
     val trainingDaysMask: StateFlow<Int> =
         settingsRepository.trainingWeekdaysMask

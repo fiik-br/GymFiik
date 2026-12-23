@@ -87,6 +87,7 @@ fun SettingsScreen(
     val age by viewModel.age.collectAsState(initialValue = null)
     val sex by viewModel.sex.collectAsState(initialValue = Sex.UNSPECIFIED)
     val weeklyGoal by viewModel.weeklyGoal.collectAsState(initialValue = 3)
+    val warmupSetsCountForRanking by viewModel.warmupSetsCountForRanking.collectAsState(initialValue = false)
     val appLanguage by viewModel.appLanguage.collectAsState(initialValue = com.gymfiik.app.ui.theme.AppLanguage.AUTO)
     val profileFrameTier by viewModel.profileFrameTier.collectAsState(initialValue = null)
     val profileTitle by viewModel.profileTitle.collectAsState(initialValue = null)
@@ -338,6 +339,30 @@ fun SettingsScreen(
                                 )
                             }
                         }
+                    }
+                }
+                GymFiikPanelDivider()
+                GymFiikPanelRow {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(stringResource(R.string.settings_warmup_ranking), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.settings_warmup_ranking_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = warmupSetsCountForRanking,
+                            onCheckedChange = viewModel::setWarmupSetsCountForRanking,
+                        )
                     }
                 }
                 if (activeChallenges.isNotEmpty()) {

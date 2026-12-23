@@ -17,6 +17,7 @@ import com.gymfiik.app.domain.model.missedWorkoutDate
 import com.gymfiik.app.domain.model.validateExerciseInput
 import com.gymfiik.app.domain.model.validateWorkoutSetNumbers
 import com.gymfiik.app.repository.ExerciseRepository
+import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.WorkoutRepository
 import com.gymfiik.app.ui.components.formatDecimalValue
 import java.time.DayOfWeek
@@ -233,6 +234,7 @@ class WorkoutSessionViewModel(
     private val workoutRepository: WorkoutRepository,
     private val exerciseRepository: ExerciseRepository,
     private val dailyRepository: com.gymfiik.app.repository.DailyRepository? = null,
+    private val settingsRepository: SettingsRepository? = null,
 ) : ViewModel() {
 
     /** Active fichas offered by the chooser (archived ones must be reactivated first). */
@@ -621,6 +623,9 @@ class WorkoutSessionViewModel(
                 val weeklyGoal = runCatching {
                     dailyRepository?.observeWeeklyGoal()?.first() ?: 3
                 }.getOrDefault(3)
+                val includeWarmups = runCatching {
+                    settingsRepository?.warmupSetsCountForRanking?.first() ?: false
+                }.getOrDefault(false)
 
                 workoutRepository.finishSession(
                     ongoing.sessionId,
@@ -636,6 +641,7 @@ class WorkoutSessionViewModel(
                     exerciseIds = ongoing.exercises.associate { it.exercise.name to it.exercise.id },
                     weeklySessionsBefore = weekCount,
                     weeklyGoal = weeklyGoal,
+                    includeWarmups = includeWarmups,
                 )
                 _state.update { it.copy(finishing = false, finishedSummary = summary) }
                 // O companheiro comemora o treino concluído.
@@ -897,6 +903,7 @@ class WorkoutSessionViewModel(
                     container.workoutRepository,
                     container.exerciseRepository,
                     container.dailyRepository,
+                    container.settingsRepository,
                 )
             }
         }

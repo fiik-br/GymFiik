@@ -81,12 +81,13 @@ interface WorkoutSessionDao {
             "WHERE te.templateId = t.id), 0) AS targetSets, " +
             "COALESCE((SELECT COUNT(*) FROM workout_sets s " +
             "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
-            "WHERE se.sessionId = (SELECT ws.id FROM workout_sessions ws " +
+            "WHERE (:includeWarmups = 1 OR s.setType != 'WARMUP') " +
+            "AND se.sessionId = (SELECT ws.id FROM workout_sessions ws " +
             "WHERE ws.templateId = t.id AND ws.finishedAt IS NOT NULL " +
             "ORDER BY ws.startedAt DESC, ws.id DESC LIMIT 1)), 0) AS completedSets " +
             "FROM workout_templates t"
     )
-    fun observeTemplateSetProgress(): Flow<List<TemplateSetProgressRow>>
+    fun observeTemplateSetProgress(includeWarmups: Boolean): Flow<List<TemplateSetProgressRow>>
 
     @Query("SELECT * FROM workout_session_exercises WHERE id = :id")
     suspend fun getSessionExerciseById(id: Long): WorkoutSessionExerciseEntity?
@@ -117,9 +118,10 @@ interface WorkoutSessionDao {
             "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
             "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
             "LEFT JOIN exercises e ON e.id = se.exerciseId " +
-            "WHERE ws.finishedAt IS NOT NULL"
+            "WHERE ws.finishedAt IS NOT NULL " +
+            "AND (:includeWarmups = 1 OR s.setType != 'WARMUP')"
     )
-    fun observeSessionVolume(): Flow<List<SessionVolumeRow>>
+    fun observeSessionVolume(includeWarmups: Boolean): Flow<List<SessionVolumeRow>>
 
     @Query(
         "SELECT " +
@@ -127,12 +129,13 @@ interface WorkoutSessionDao {
             "FROM workout_sets s " +
             "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
             "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
-            "WHERE ws.finishedAt IS NOT NULL) " +
+            "WHERE ws.finishedAt IS NOT NULL " +
+            "AND (:includeWarmups = 1 OR s.setType != 'WARMUP')) " +
             "+ (SELECT COALESCE(SUM(xpAwarded), 0) FROM task_completions) " +
             "+ (SELECT COALESCE(SUM(xpAwarded), 0) FROM challenge_milestones) " +
-            "+ (SELECT COALESCE(SUM(rewardXp), 0) FROM weekly_chests)",
+            "+ (SELECT COALESCE(SUM(rewardXp), 0) FROM weekly_chests)"
     )
-    fun observeRankingPoints(): Flow<Double?>
+    fun observeRankingPoints(includeWarmups: Boolean): Flow<Double?>
 
     /**
      * XP acumulado (tarefas + marcos de desafio + baús): o combustível
@@ -157,6 +160,7 @@ interface WorkoutSessionDao {
             "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
             "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
             "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL " +
+            "AND s.setType != 'WARMUP' " +
             "AND ws.id != :excludeSessionId " +
             "ORDER BY ws.startedAt DESC, s.setNumber DESC LIMIT 1"
     )
@@ -204,18 +208,20 @@ interface WorkoutSessionDao {
             "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
             "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
             "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL " +
+            "AND (:includeWarmups = 1 OR s.setType != 'WARMUP') " +
             "GROUP BY ws.id ORDER BY ws.startedAt ASC"
     )
-    fun observeExerciseProgress(exerciseId: Long): Flow<List<ExerciseProgressRow>>
+    fun observeExerciseProgress(exerciseId: Long, includeWarmups: Boolean): Flow<List<ExerciseProgressRow>>
 
     /** Heaviest set ever logged for [exerciseId] (finished sessions). */
     @Query(
         "SELECT MAX(s.weightKg) FROM workout_sets s " +
             "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
             "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
-            "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL"
+            "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL " +
+            "AND (:includeWarmups = 1 OR s.setType != 'WARMUP')"
     )
-    fun observeBestWeightForExercise(exerciseId: Long): Flow<Double?>
+    fun observeBestWeightForExercise(exerciseId: Long, includeWarmups: Boolean): Flow<Double?>
 
     /** Melhor carga em sessões concluídas antes de [excludeSessionId]. */
     @Query(
@@ -223,9 +229,14 @@ interface WorkoutSessionDao {
             "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
             "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
             "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL " +
+            "AND (:includeWarmups = 1 OR s.setType != 'WARMUP') " +
             "AND ws.id != :excludeSessionId"
     )
-    suspend fun getBestWeightForExerciseExcluding(exerciseId: Long, excludeSessionId: Long): Double?
+    suspend fun getBestWeightForExerciseExcluding(
+        exerciseId: Long,
+        excludeSessionId: Long,
+        includeWarmups: Boolean,
+    ): Double?
 
     @Insert
     suspend fun insertSession(session: WorkoutSessionEntity): Long

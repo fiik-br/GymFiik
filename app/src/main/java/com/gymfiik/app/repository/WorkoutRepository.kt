@@ -27,7 +27,11 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToLong
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
@@ -156,11 +160,21 @@ internal fun templateLinesFromSession(
  * (template creation/replacement, session start, set logging) are
  * atomic.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class WorkoutRepository(
     private val templateDao: WorkoutTemplateDao,
     private val sessionDao: WorkoutSessionDao,
-    private val database: AppDatabase
+    private val database: AppDatabase,
+    private val settingsRepository: SettingsRepository? = null,
 ) {
+
+    /**
+     * Aquecimento conta para ranking/volume/progresso? Sem settings (testes
+     * que constroem o repositório com 3 DAOs) o padrão é excluir, igual ao
+     * padrão do app.
+     */
+    private fun includeWarmupsFlow(): Flow<Boolean> =
+        settingsRepository?.warmupSetsCountForRanking ?: flowOf(false)
 
     // ------------------------------------------------------------------
     // Templates (fichas)
@@ -467,9 +481,11 @@ class WorkoutRepository(
         sessionDao.observeLatestFinishedSession().map { it?.toDomain() }
 
     fun observeTemplateSetProgress(): Flow<Map<Long, TemplateSetProgress>> =
-        sessionDao.observeTemplateSetProgress().map { rows ->
-            rows.associate {
-                it.templateId to TemplateSetProgress(it.completedSets, it.targetSets)
+        includeWarmupsFlow().flatMapLatest { include ->
+            sessionDao.observeTemplateSetProgress(include).map { rows ->
+                rows.associate {
+                    it.templateId to TemplateSetProgress(it.completedSets, it.targetSets)
+                }
             }
         }
 
@@ -479,15 +495,19 @@ class WorkoutRepository(
      * rest of the history surface.
      */
     fun observeSessionVolume(): Flow<List<SessionVolumePoint>> =
-        sessionDao.observeSessionVolume().map { rows ->
-            rows.map {
-                SessionVolumePoint(it.sessionId, it.startedAt, it.exerciseName, it.weightKg, it.reps)
+        includeWarmupsFlow().flatMapLatest { include ->
+            sessionDao.observeSessionVolume(include).map { rows ->
+                rows.map {
+                    SessionVolumePoint(it.sessionId, it.startedAt, it.exerciseName, it.weightKg, it.reps)
+                }
             }
         }
 
     /** Total de pontos do ranking, derivado apenas de sessões concluídas. */
     fun observeRankingPoints(): Flow<Long> =
-        sessionDao.observeRankingPoints().map { (it ?: 0.0).roundToLong() }
+        includeWarmupsFlow().flatMapLatest { include ->
+            sessionDao.observeRankingPoints(include).map { (it ?: 0.0).roundToLong() }
+        }
 
     /** XP acumulado do Companheiro (tarefas, marcos de desafio e baús). */
     fun observeTotalXp(): Flow<Int> =
@@ -541,17 +561,23 @@ class WorkoutRepository(
 
     /** Heaviest set per session for [exerciseId], oldest first (chart points). */
     fun observeExerciseProgress(exerciseId: Long): Flow<List<ExerciseProgressPoint>> =
-        sessionDao.observeExerciseProgress(exerciseId).map { rows ->
-            rows.map { ExerciseProgressPoint(it.startedAt, it.bestWeightKg) }
+        includeWarmupsFlow().flatMapLatest { include ->
+            sessionDao.observeExerciseProgress(exerciseId, include).map { rows ->
+                rows.map { ExerciseProgressPoint(it.startedAt, it.bestWeightKg) }
+            }
         }
 
     /** Heaviest set in finished sessions before [excludeSessionId] (recordes do resumo). */
-    suspend fun getBestWeightForExercise(exerciseId: Long, excludeSessionId: Long): Double? =
-        sessionDao.getBestWeightForExerciseExcluding(exerciseId, excludeSessionId)
+    suspend fun getBestWeightForExercise(exerciseId: Long, excludeSessionId: Long): Double? {
+        val includeWarmups = settingsRepository?.warmupSetsCountForRanking?.first() ?: false
+        return sessionDao.getBestWeightForExerciseExcluding(exerciseId, excludeSessionId, includeWarmups)
+    }
 
     /** Heaviest set ever logged for [exerciseId] (null when never trained). */
     fun observeBestWeightForExercise(exerciseId: Long): Flow<Double?> =
-        sessionDao.observeBestWeightForExercise(exerciseId)
+        includeWarmupsFlow().flatMapLatest { include ->
+            sessionDao.observeBestWeightForExercise(exerciseId, include)
+        }
 
     /** Returns the logged sets of one session exercise, by set number. */
     suspend fun getSetsForSessionExercise(sessionExerciseId: Long): List<WorkoutSet> =

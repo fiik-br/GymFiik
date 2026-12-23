@@ -48,22 +48,27 @@ internal fun buildWorkoutSummary(
     exerciseIds: Map<String, Long>,
     weeklySessionsBefore: Int,
     weeklyGoal: Int,
+    includeWarmups: Boolean = false,
 ): WorkoutSummary {
     val allSets = exercises.flatMap { it.second }
-    val xp = setsXp(allSets)
+    fun counted(sets: List<WorkoutSet>): List<WorkoutSet> =
+        if (includeWarmups) sets else sets.filterNot { it.setType == WorkoutSetType.WARMUP }
+
+    val countedSets = counted(allSets)
+    val xp = setsXp(countedSets)
     val before = rankForPoints(previousTotalPoints)
     val after = rankForPoints(previousTotalPoints + xp)
     val records = exercises.mapNotNull { (name, sets) ->
         val id = exerciseIds[name] ?: return@mapNotNull null
-        val bestToday = sets.maxOfOrNull { it.weightKg } ?: return@mapNotNull null
+        val bestToday = counted(sets).maxOfOrNull { it.weightKg } ?: return@mapNotNull null
         val previousBest = previousBestByExercise[id] ?: 0.0
         if (bestToday > previousBest && bestToday > 0.0) name else null
     }
-    val helpedGoal = weeklySessionsBefore >= weeklyGoal && allSets.isNotEmpty()
+    val helpedGoal = weeklySessionsBefore < weeklyGoal && allSets.isNotEmpty()
     return WorkoutSummary(
         durationMillis = (finishedAt - startedAt).coerceAtLeast(0L),
-        volumeKg = grossVolumeKg(allSets),
-        setCount = allSets.size,
+        volumeKg = grossVolumeKg(countedSets),
+        setCount = countedSets.size,
         xpEarned = xp,
         previousRank = before,
         newRank = after,
