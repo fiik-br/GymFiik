@@ -25,6 +25,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -236,6 +237,21 @@ class WorkoutSessionViewModel(
     private val dailyRepository: com.gymfiik.app.repository.DailyRepository? = null,
     private val settingsRepository: SettingsRepository? = null,
 ) : ViewModel() {
+
+    /** Posição salva do pet (normalizada 0..1) dentro da área da sessão. */
+    val petOffset: StateFlow<Pair<Float, Float>> =
+        (settingsRepository?.petOffset ?: flowOf(1f to 1f))
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 1f to 1f)
+
+    fun setPetOffset(normalizedX: Float, normalizedY: Float) {
+        viewModelScope.launch {
+            settingsRepository?.setPetOffset(normalizedX, normalizedY)
+        }
+    }
+
+    fun resetPetOffset() {
+        viewModelScope.launch { settingsRepository?.resetPetOffset() }
+    }
 
     /** Active fichas offered by the chooser (archived ones must be reactivated first). */
     val templates: StateFlow<List<WorkoutTemplate>> = workoutRepository.observeActiveTemplates()

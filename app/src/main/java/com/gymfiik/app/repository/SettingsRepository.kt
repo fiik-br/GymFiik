@@ -3,6 +3,7 @@ package com.gymfiik.app.repository
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -41,6 +42,8 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     private val weeklyGoalKey = intPreferencesKey("weekly_goal_sessions")
     private val warmupSetsCountForRankingKey = booleanPreferencesKey("warmup_sets_count_for_ranking")
     private val trainingWeekdaysMaskKey = intPreferencesKey("training_weekdays_mask")
+    private val petOffsetXKey = floatPreferencesKey("pet_offset_x")
+    private val petOffsetYKey = floatPreferencesKey("pet_offset_y")
     private val appLanguageKey = stringPreferencesKey("app_language")
     private val onboardingCompletedVersionKey = intPreferencesKey("onboarding_completed_version")
     private val onboardingCompletedKey = booleanPreferencesKey("onboarding_completed")
@@ -117,6 +120,17 @@ class SettingsRepository(private val context: Context) : UpdateStore {
      */
     val warmupSetsCountForRanking: Flow<Boolean> = context.appSettingsDataStore.data
         .map { prefs -> prefs[warmupSetsCountForRankingKey] ?: DEFAULT_WARMUP_SETS_COUNT_FOR_RANKING }
+
+    /**
+     * Posição normalizada (0..1) do pet da sessão dentro da área livre.
+     * Padrão bottom-right (1, 1); fica salva entre treinos.
+     */
+    val petOffset: Flow<Pair<Float, Float>> = context.appSettingsDataStore.data
+        .map { prefs ->
+            val x = (prefs[petOffsetXKey] ?: DEFAULT_PET_OFFSET_X).coerceIn(0f, 1f)
+            val y = (prefs[petOffsetYKey] ?: DEFAULT_PET_OFFSET_Y).coerceIn(0f, 1f)
+            x to y
+        }
 
     /** Máscara de bits dos dias de treino (0 = não escolhida). */
     val trainingWeekdaysMask: Flow<Int> = context.appSettingsDataStore.data
@@ -207,6 +221,20 @@ class SettingsRepository(private val context: Context) : UpdateStore {
 
     suspend fun setWarmupSetsCountForRanking(enabled: Boolean) {
         context.appSettingsDataStore.edit { prefs -> prefs[warmupSetsCountForRankingKey] = enabled }
+    }
+
+    suspend fun setPetOffset(normalizedX: Float, normalizedY: Float) {
+        context.appSettingsDataStore.edit { prefs ->
+            prefs[petOffsetXKey] = normalizedX.coerceIn(0f, 1f)
+            prefs[petOffsetYKey] = normalizedY.coerceIn(0f, 1f)
+        }
+    }
+
+    suspend fun resetPetOffset() {
+        context.appSettingsDataStore.edit { prefs ->
+            prefs.remove(petOffsetXKey)
+            prefs.remove(petOffsetYKey)
+        }
     }
 
     suspend fun setTrainingWeekdaysMask(mask: Int) {
@@ -306,6 +334,8 @@ class SettingsRepository(private val context: Context) : UpdateStore {
         const val DEFAULT_UPDATE_CHECKS_ENABLED = true
         const val DEFAULT_WEEKLY_GOAL = 3
         const val DEFAULT_WARMUP_SETS_COUNT_FOR_RANKING = false
+        const val DEFAULT_PET_OFFSET_X = 1f
+        const val DEFAULT_PET_OFFSET_Y = 1f
         val WEEKLY_GOAL_OPTIONS = listOf(2, 3, 4, 5)
     }
 }

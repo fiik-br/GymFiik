@@ -2,8 +2,11 @@ package com.gymfiik.app.ui.screens.session
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,7 +30,6 @@ import com.gymfiik.app.ui.components.GymFiikGlassCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +37,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
@@ -70,9 +76,16 @@ import com.gymfiik.app.ui.theme.LocalAppLocale
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gymfiik.app.domain.model.WorkoutSet
 import com.gymfiik.app.domain.model.WorkoutSetType
@@ -108,6 +121,7 @@ fun WorkoutSessionScreen(
     val state by viewModel.state.collectAsState()
     val templates by viewModel.templates.collectAsState()
     val catalog by viewModel.catalog.collectAsState()
+    val petOffset by viewModel.petOffset.collectAsState()
     val message by viewModel.message.collectAsState()
     val undoCandidate by viewModel.undoCandidate.collectAsState()
     val haptic = LocalHapticFeedback.current
@@ -204,24 +218,8 @@ fun WorkoutSessionScreen(
                 )
             }
         },
-        floatingActionButton = {
-            // Companheiro da sessão: pequeno, no canto, reagindo às
-            // séries registradas e à conclusão do treino.
-            FloatingActionButton(
-                onClick = { /* O pet é decoração viva; o toque não faz nada. */ },
-                containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                contentColor = LocalAccentColor.current,
-            ) {
-                OngoingSessionPet(
-                    celebrate = state.petCelebrate,
-                    cheer = state.petCheer,
-                    onCelebrateConsumed = viewModel::consumePetCelebrate,
-                    onCheerConsumed = viewModel::consumePetCheer,
-                )
-            }
-        },
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(padding)) {
             val ongoing = state.ongoing
             when {
                 !state.loaded -> Column(
@@ -249,6 +247,19 @@ fun WorkoutSessionScreen(
                     onRemoveExercise = { pendingExerciseRemoval = it },
                     onAddExerciseRequest = { showExercisePicker = true },
                     onFinishRequest = { showFinishDialog = true },
+                )
+            }
+            if (ongoing != null) {
+                SessionPetOverlay(
+                    containerWidthPx = constraints.maxWidth,
+                    containerHeightPx = constraints.maxHeight,
+                    savedOffset = petOffset,
+                    celebrate = state.petCelebrate,
+                    cheer = state.petCheer,
+                    onCelebrateConsumed = viewModel::consumePetCelebrate,
+                    onCheerConsumed = viewModel::consumePetCheer,
+                    onOffsetSaved = viewModel::setPetOffset,
+                    onReset = viewModel::resetPetOffset,
                 )
             }
         }
@@ -988,6 +999,152 @@ private fun formatVolumeKg(valueKg: Double, locale: java.util.Locale = java.util
  * A stage/estágio vem do histórico real (melhor sequência semanal),
  * então ele acompanha a evolução do Perfil.
  */
+/**
+ * Pet flutuante da sessão: arrastável dentro da área do treino, com a
+ * posição salva entre sessões (normalizada 0..1), toque duplo para
+ * voltar ao canto padrão e balão de fala ao registrar série/finalizar.
+ */
+@Composable
+private fun SessionPetOverlay(
+    containerWidthPx: Int,
+    containerHeightPx: Int,
+    savedOffset: Pair<Float, Float>,
+    celebrate: Boolean,
+    cheer: Boolean,
+    onCelebrateConsumed: () -> Unit,
+    onCheerConsumed: () -> Unit,
+    onOffsetSaved: (Float, Float) -> Unit,
+    onReset: () -> Unit,
+) {
+    val density = LocalDensity.current
+    val petSizePx = with(density) { 64.dp.toPx() }
+    val gapPx = with(density) { 8.dp.toPx() }
+    val maxX = (containerWidthPx - petSizePx).coerceAtLeast(0f)
+    val maxY = (containerHeightPx - petSizePx).coerceAtLeast(0f)
+    var offset by remember { mutableStateOf(savedOffset) }
+    var dragging by remember { mutableStateOf(false) }
+    LaunchedEffect(savedOffset) {
+        if (!dragging) offset = savedOffset
+    }
+
+    val pxX = offset.first.coerceIn(0f, 1f) * maxX
+    val pxY = offset.second.coerceIn(0f, 1f) * maxY
+
+    // Pet arrastável + toque duplo para resetar.
+    Box(
+        modifier = Modifier
+            .offset { IntOffset(pxX.roundToInt(), pxY.roundToInt()) }
+            .size(64.dp)
+            .pointerInput(maxX, maxY) {
+                var lastTapUptime = 0L
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    val startOffset = offset
+                    val startPxX = startOffset.first.coerceIn(0f, 1f) * maxX
+                    val startPxY = startOffset.second.coerceIn(0f, 1f) * maxY
+                    var totalDx = 0f
+                    var totalDy = 0f
+                    var draggingNow = false
+                    val touchSlop = viewConfiguration.touchSlop
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) {
+                            if (draggingNow) {
+                                dragging = false
+                                onOffsetSaved(
+                                    offset.first.coerceIn(0f, 1f),
+                                    offset.second.coerceIn(0f, 1f),
+                                )
+                            } else {
+                                val now = change.uptimeMillis
+                                if (now - lastTapUptime <= viewConfiguration.doubleTapTimeoutMillis) {
+                                    lastTapUptime = 0L
+                                    offset = 1f to 1f
+                                    onReset()
+                                } else {
+                                    lastTapUptime = now
+                                }
+                            }
+                            break
+                        }
+                        val delta = change.positionChange()
+                        totalDx += delta.x
+                        totalDy += delta.y
+                        if (!draggingNow && (abs(totalDx) > touchSlop || abs(totalDy) > touchSlop)) {
+                            draggingNow = true
+                            dragging = true
+                        }
+                        if (draggingNow) {
+                            val newPxX = (startPxX + totalDx).coerceIn(0f, maxX)
+                            val newPxY = (startPxY + totalDy).coerceIn(0f, maxY)
+                            offset = (
+                                if (maxX > 0f) newPxX / maxX else 1f
+                            ) to (
+                                if (maxY > 0f) newPxY / maxY else 1f
+                            )
+                            change.consume()
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        OngoingSessionPet(
+            celebrate = celebrate,
+            cheer = cheer,
+            onCelebrateConsumed = onCelebrateConsumed,
+            onCheerConsumed = onCheerConsumed,
+        )
+    }
+
+    if ((celebrate || cheer) && containerWidthPx > 0 && containerHeightPx > 0) {
+        var bubbleHeightPx by remember { mutableStateOf(0f) }
+        val bubbleMaxPx = with(density) { 200.dp.toPx() }
+            .coerceAtMost(containerWidthPx.toFloat())
+        val bubbleX: Float
+        val alignEnd = (pxX + petSizePx / 2f) > containerWidthPx / 2f
+        val maxBubbleX = (containerWidthPx - bubbleMaxPx).coerceAtLeast(0f)
+        bubbleX = if (alignEnd) {
+            (pxX + petSizePx - bubbleMaxPx).coerceIn(0f, maxBubbleX)
+        } else {
+            pxX.coerceIn(0f, maxBubbleX)
+        }
+        val aboveY = pxY - gapPx - bubbleHeightPx
+        val bubbleY = if (aboveY >= 0f) {
+            aboveY
+        } else {
+            (pxY + petSizePx + gapPx).coerceAtMost(
+                (containerHeightPx - bubbleHeightPx).coerceAtLeast(0f),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(bubbleX.roundToInt(), bubbleY.roundToInt()) }
+                .width(with(density) { bubbleMaxPx.toDp() })
+                .wrapContentWidth(if (alignEnd) Alignment.End else Alignment.Start),
+        ) {
+            Surface(
+                modifier = Modifier.onSizeChanged { bubbleHeightPx = it.height.toFloat() },
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.inverseSurface,
+                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                tonalElevation = 3.dp,
+                shadowElevation = 4.dp,
+            ) {
+                Text(
+                    text = stringResource(
+                        if (celebrate) R.string.pet_cheer_set else R.string.pet_cheer_finish,
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun OngoingSessionPet(
     celebrate: Boolean,
