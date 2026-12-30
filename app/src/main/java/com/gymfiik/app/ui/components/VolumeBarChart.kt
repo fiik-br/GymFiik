@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.ui.screens.tabs.ChartBucket
+import com.gymfiik.app.ui.util.chartBucketLabel
 import com.gymfiik.app.ui.theme.LocalAccentColor
 
 /**
@@ -28,6 +29,7 @@ fun VolumeBarChart(
     if (buckets.isEmpty()) return
     val accent = LocalAccentColor.current
     val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val labels = buckets.map { chartBucketLabel(it) }
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -66,7 +68,7 @@ fun VolumeBarChart(
                 cornerRadius = CornerRadius(1.dp.toPx(), 1.dp.toPx()),
             )
             drawContext.canvas.nativeCanvas.drawText(
-                bucket.label,
+                labels[index],
                 slotStart + slotWidth / 2f,
                 size.height,
                 labelPaint,

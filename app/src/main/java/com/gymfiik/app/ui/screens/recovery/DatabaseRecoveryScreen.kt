@@ -84,13 +84,9 @@ fun DatabaseRecoveryScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = if (keyFailure) {
-                "A chave que protege o banco não pôde ser desbloqueada. " +
-                    "Isso pode acontecer se a chave do Android Keystore foi " +
-                    "invalidada ou restaurada de outro aparelho."
-            } else {
-                "O banco de dados não pôde ser aberto."
-            },
+            text = stringResource(
+                if (keyFailure) R.string.recovery_error_key else R.string.recovery_error_db,
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -116,7 +112,7 @@ fun DatabaseRecoveryScreen(
             enabled = !restoring,
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            Text(if (restoring) "Preparando..." else "Restaurar backup")
+            Text(stringResource(if (restoring) R.string.recovery_preparing else R.string.recovery_restore_button))
         }
 
         restoreError?.let { message ->
@@ -144,12 +140,7 @@ fun DatabaseRecoveryScreen(
             title = { Text(stringResource(R.string.recovery_restore_title)) },
             text = {
                 FilterObscuredTouches()
-                Text(
-                    "Para receber o backup, o app precisa criar um banco novo. " +
-                        "O banco atual será arquivado no armazenamento privado do " +
-                        "app e não será apagado, mas não poderá ser aberto sem a " +
-                        "chave original. Tenha o arquivo .gfk e a senha em mãos."
-                )
+                Text(stringResource(R.string.recovery_restore_confirm_desc))
             },
             confirmButton = {
                 TextButton(

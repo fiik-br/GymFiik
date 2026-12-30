@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.home
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
@@ -7,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.BodyMetricEntry
 import com.gymfiik.app.domain.model.SessionVolumePoint
 import com.gymfiik.app.domain.model.TemplateSetProgress
@@ -17,6 +19,7 @@ import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.WorkoutRepository
+import com.gymfiik.app.ui.util.localizedString
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.Instant
@@ -89,9 +92,11 @@ internal fun selectedHomeTemplate(
 internal fun sessionTitle(
     session: WorkoutSession,
     templatesById: Map<Long, WorkoutTemplate>,
+    templateFallback: (Long) -> String = { "Ficha #$it" },
+    freeWorkoutLabel: String = "Treino livre",
 ): String = session.templateName
-    ?: session.templateId?.let { templatesById[it]?.name ?: "Ficha #$it" }
-    ?: "Treino livre"
+    ?: session.templateId?.let { templatesById[it]?.name ?: templateFallback(it) }
+    ?: freeWorkoutLabel
 
 internal fun trainingStreakDays(
     sessions: List<WorkoutSession>,
@@ -229,6 +234,7 @@ class HomeViewModel(
     bodyMetricsRepository: BodyMetricsRepository,
     private val exerciseRepository: ExerciseRepository? = null,
     settingsRepository: SettingsRepository? = null,
+    private val application: Application? = null,
 ) : ViewModel() {
 
     private val profilePhotoPath: Flow<String?> = settingsRepository?.profilePhotoPath ?: flowOf(null)
@@ -252,7 +258,21 @@ class HomeViewModel(
             lastSession = lastSession,
             previousSession = previousSession,
             lastSessionTitle = lastSession?.let {
-                sessionTitle(it, templates.associateBy { template -> template.id })
+                sessionTitle(
+                    it,
+                    templates.associateBy { template -> template.id },
+                    templateFallback = { id ->
+                        application.localizedString(
+                            R.string.template_fallback_name,
+                            "Ficha #%1\$d",
+                            id,
+                        )
+                    },
+                    freeWorkoutLabel = application.localizedString(
+                        R.string.session_free_workout,
+                        "Treino livre",
+                    ),
+                )
             },
             activeTemplates = templates.filter { it.active },
             latestBodyMetric = latestMetric,
@@ -309,6 +329,7 @@ class HomeViewModel(
                     container.bodyMetricsRepository,
                     container.exerciseRepository,
                     container.settingsRepository,
+                    application as Application,
                 )
             }
         }

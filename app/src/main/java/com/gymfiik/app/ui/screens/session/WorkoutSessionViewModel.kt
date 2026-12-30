@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.session
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
@@ -7,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.ExerciseLastSet
 import com.gymfiik.app.domain.model.MUSCLE_GROUPS
@@ -20,6 +22,7 @@ import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.WorkoutRepository
 import com.gymfiik.app.ui.components.formatDecimalValue
+import com.gymfiik.app.ui.util.localizedString
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlinx.coroutines.Job
@@ -234,6 +237,7 @@ class WorkoutSessionViewModel(
     private val exerciseRepository: ExerciseRepository,
     private val dailyRepository: com.gymfiik.app.repository.DailyRepository? = null,
     private val settingsRepository: SettingsRepository? = null,
+    private val application: Application? = null,
 ) : ViewModel() {
 
     /** Posição salva do pet (normalizada 0..1) dentro da área da sessão. */
@@ -277,6 +281,9 @@ class WorkoutSessionViewModel(
     /** Running rest countdown (re-created per logged set). */
     private var restJob: Job? = null
 
+    /** Whether the current rest already published its "done" notice. */
+    private var restDoneNotified = false
+
     /** Id crescente das reações do pet para a UI reiniciar animação/balão. */
     private var petReactionSequence = 0L
     private var petTapVariant = 0
@@ -296,6 +303,7 @@ class WorkoutSessionViewModel(
      */
     private fun startRest(totalSeconds: Int?) {
         restJob?.cancel()
+        restDoneNotified = false
         if (totalSeconds == null || totalSeconds <= 0) {
             _state.update { it.copy(restRemainingSeconds = null, restTotalSeconds = 0) }
             return
@@ -321,6 +329,7 @@ class WorkoutSessionViewModel(
     /** "Pular": the user doesn't want the rest — drop the timer. */
     fun skipRest() {
         restJob?.cancel()
+        restDoneNotified = false
         _state.update { it.copy(restRemainingSeconds = null, restTotalSeconds = 0) }
     }
 
@@ -340,13 +349,18 @@ class WorkoutSessionViewModel(
             val ongoing = try {
                 workoutRepository.getOngoingSession()
             } catch (e: Exception) {
-                _message.value = "Erro ao carregar o treino"
+                _message.value = application.localizedString(R.string.session_error_load, "Erro ao carregar o treino")
                 null
             }
             when {
                 ongoing != null -> {
                     loadOngoing(ongoing.id, missedDayEpochDay = ongoing.missedDayEpochDay)
-                    if (templateId != 0L) _message.value = "Você já tem um treino em andamento"
+                    if (templateId != 0L) {
+                        _message.value = application.localizedString(
+                            R.string.session_already_running,
+                            "Você já tem um treino em andamento",
+                        )
+                    }
                 }
                 templateId != 0L -> {
                     _state.update { it.copy(starting = true) }
@@ -386,10 +400,10 @@ class WorkoutSessionViewModel(
         } catch (e: IllegalArgumentException) {
             // e.g. ficha archived/emptied between the list and the tap.
             _state.update { it.copy(starting = false, loaded = true) }
-            _message.value = e.message ?: "Ficha inválida"
+            _message.value = e.message ?: application.localizedString(R.string.template_invalid, "Ficha inválida")
         } catch (e: Exception) {
             _state.update { it.copy(starting = false, loaded = true) }
-            _message.value = "Erro ao iniciar o treino"
+            _message.value = application.localizedString(R.string.session_error_start, "Erro ao iniciar o treino")
         }
     }
 
@@ -514,14 +528,24 @@ class WorkoutSessionViewModel(
                         _state.update {
                             it.copy(
                                 logging = false,
-                                formErrors = it.formErrors + (sessionExerciseId to (e.message ?: "Série inválida")),
+                                formErrors = it.formErrors + (
+                                    sessionExerciseId to (e.message ?: application.localizedString(
+                                        R.string.session_invalid_set,
+                                        "Série inválida",
+                                    ))
+                                ),
                             )
                         }
                     } catch (e: Exception) {
                         _state.update {
                             it.copy(
                                 logging = false,
-                                formErrors = it.formErrors + (sessionExerciseId to "Erro ao registrar a série"),
+                                formErrors = it.formErrors + (
+                                    sessionExerciseId to application.localizedString(
+                                        R.string.session_error_log_set,
+                                        "Erro ao registrar a série",
+                                    )
+                                ),
                             )
                         }
                     }
@@ -569,7 +593,10 @@ class WorkoutSessionViewModel(
                     }
                 }
             } catch (e: Exception) {
-                _message.value = e.message ?: "Não foi possível adicionar o exercício"
+                _message.value = e.message ?: application.localizedString(
+                    R.string.session_error_add_exercise,
+                    "Não foi possível adicionar o exercício",
+                )
             }
         }
     }
@@ -587,14 +614,18 @@ class WorkoutSessionViewModel(
     ) {
         viewModelScope.launch {
             val result = runCatching {
-                require(muscleGroup in MUSCLE_GROUPS) { "Escolha um grupo muscular" }
+                require(muscleGroup in MUSCLE_GROUPS) {
+                    application.localizedString(R.string.exercise_choose_muscle_group, "Escolha um grupo muscular")
+                }
                 require(validateExerciseInput(name, primaryMuscleGroup = muscleGroup).valid) {
-                    "Informe um nome válido"
+                    application.localizedString(R.string.exercise_invalid_name, "Informe um nome válido")
                 }
                 val duplicate = exerciseRepository.getAllExercises().any {
                     normalizedSessionExerciseName(it.name) == normalizedSessionExerciseName(name)
                 }
-                require(!duplicate) { "Esse exercício já está no catálogo" }
+                require(!duplicate) {
+                    application.localizedString(R.string.exercise_already_in_catalog, "Esse exercício já está no catálogo")
+                }
                 exerciseRepository.saveExercise(
                     Exercise(name = name.trim(), primaryMuscleGroup = muscleGroup),
                 )
@@ -630,7 +661,10 @@ class WorkoutSessionViewModel(
                     )
                 }
             } catch (e: Exception) {
-                _message.value = e.message ?: "Não foi possível remover o exercício"
+                _message.value = e.message ?: application.localizedString(
+                    R.string.session_error_remove_exercise,
+                    "Não foi possível remover o exercício",
+                )
             }
         }
     }
@@ -639,6 +673,7 @@ class WorkoutSessionViewModel(
         val ongoing = _state.value.ongoing ?: return
         if (_state.value.finishing) return
         restJob?.cancel()
+        restDoneNotified = false
         _state.update { it.copy(finishing = true, restRemainingSeconds = null, restTotalSeconds = 0) }
         viewModelScope.launch {
             try {
@@ -683,10 +718,10 @@ class WorkoutSessionViewModel(
                 publishPetReaction(PetReactionKind.FINISH)
             } catch (e: IllegalArgumentException) {
                 _state.update { it.copy(finishing = false) }
-                _message.value = e.message ?: "Sessão não encontrada"
+                _message.value = e.message ?: application.localizedString(R.string.session_not_found, "Sessão não encontrada")
             } catch (e: Exception) {
                 _state.update { it.copy(finishing = false) }
-                _message.value = "Erro ao finalizar o treino"
+                _message.value = application.localizedString(R.string.session_error_finish, "Erro ao finalizar o treino")
             }
         }
     }
@@ -733,7 +768,10 @@ class WorkoutSessionViewModel(
                 try {
                     workoutRepository.moveSessionToDate(sessionId, LocalDate.ofEpochDay(epochDay))
                 } catch (e: Exception) {
-                    _message.value = "Não foi possível ajustar o dia do treino"
+                    _message.value = application.localizedString(
+                        R.string.session_error_move_day,
+                        "Não foi possível ajustar o dia do treino",
+                    )
                 }
             }
             _state.update {
@@ -762,8 +800,9 @@ class WorkoutSessionViewModel(
 
     /** Called once when the rest countdown reaches zero (snackbar + haptic). */
     fun reportRestDone() {
-        if (_message.value != "Descanso concluído") {
-            _message.value = "Descanso concluído"
+        if (!restDoneNotified) {
+            restDoneNotified = true
+            _message.value = application.localizedString(R.string.session_rest_done, "Descanso concluído")
         }
         publishPetReaction(PetReactionKind.REST_DONE)
     }
@@ -784,7 +823,7 @@ class WorkoutSessionViewModel(
             val session = workoutRepository.getSessionById(sessionId)
             if (session == null) {
                 _state.update { it.copy(loaded = true, starting = false, ongoing = null) }
-                _message.value = "Sessão não encontrada"
+                _message.value = application.localizedString(R.string.session_not_found, "Sessão não encontrada")
                 return
             }
             val sessionExercises = workoutRepository.getSessionExercises(sessionId)
@@ -796,14 +835,24 @@ class WorkoutSessionViewModel(
                 OngoingExercise(
                     sessionExerciseId = line.id,
                     exercise = exercisesById[line.exerciseId]
-                        ?: Exercise(id = line.exerciseId, name = "Exercício ${line.exerciseId}"),
+                        ?: Exercise(
+                            id = line.exerciseId,
+                            name = application.localizedString(
+                                R.string.session_exercise_fallback,
+                                "Exercício %1\$d",
+                                line.exerciseId,
+                            ),
+                        ),
                     sets = setsByLine[line.id].orEmpty(),
                 )
             }
             val templateName = session.templateName
                 ?: session.templateId
-                    ?.let { workoutRepository.getTemplateById(it)?.name ?: "Ficha #${it}" }
-                ?: "Treino livre"
+                    ?.let {
+                        workoutRepository.getTemplateById(it)?.name
+                            ?: application.localizedString(R.string.template_fallback_name, "Ficha #%1\$d", it)
+                    }
+                ?: application.localizedString(R.string.session_free_workout, "Treino livre")
             // "Repeat last time": seed each exercise's first set form
             // with its last performance from a previous session.
             val seededDrafts = exercises.associate { line ->
@@ -846,7 +895,7 @@ class WorkoutSessionViewModel(
             )
         } catch (e: Exception) {
             _state.update { it.copy(loaded = true, starting = false, ongoing = null) }
-            _message.value = "Erro ao carregar o treino"
+            _message.value = application.localizedString(R.string.session_error_load, "Erro ao carregar o treino")
         }
     }
 
@@ -883,7 +932,10 @@ class WorkoutSessionViewModel(
                     )
                 }
             } catch (e: Exception) {
-                _message.value = "Não foi possível desfazer a série"
+                _message.value = application.localizedString(
+                    R.string.session_error_undo_set,
+                    "Não foi possível desfazer a série",
+                )
             }
         }
     }
@@ -923,7 +975,10 @@ class WorkoutSessionViewModel(
                     )
                 }
             } catch (e: Exception) {
-                _message.value = e.message ?: "Não foi possível excluir a série"
+                _message.value = e.message ?: application.localizedString(
+                    R.string.session_error_delete_set,
+                    "Não foi possível excluir a série",
+                )
             }
         }
     }
@@ -942,6 +997,7 @@ class WorkoutSessionViewModel(
                     container.exerciseRepository,
                     container.dailyRepository,
                     container.settingsRepository,
+                    application,
                 )
             }
         }

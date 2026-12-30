@@ -83,6 +83,7 @@ fun ExercisePickerDialog(
     var detailExercise by remember { mutableStateOf<Exercise?>(null) }
 
     var customOpen by remember { mutableStateOf(false) }
+    val chooseMuscleGroupMessage = stringResource(R.string.exercise_choose_muscle_group)
     var customName by remember { mutableStateOf("") }
     var customGroup by remember { mutableStateOf<String?>(null) }
     var groupExpanded by remember { mutableStateOf(false) }
@@ -277,7 +278,7 @@ fun ExercisePickerDialog(
                     onClick = {
                         val group = customGroup
                         if (group == null) {
-                            customError = "Escolha um grupo muscular"
+                            customError = chooseMuscleGroupMessage
                             return@TextButton
                         }
                         creating = true
@@ -309,7 +310,7 @@ fun ExercisePickerDialog(
                         }
                     },
                 ) {
-                    Text(if (creating) "Salvando..." else "Criar")
+                    Text(if (creating) stringResource(R.string.common_saving) else stringResource(R.string.common_create))
                 }
             },
             dismissButton = {

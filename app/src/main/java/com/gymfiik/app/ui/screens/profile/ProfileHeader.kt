@@ -47,6 +47,7 @@ import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.Sex
 import com.gymfiik.app.domain.model.frameByTierIndex
 import com.gymfiik.app.domain.model.titleById
+import com.gymfiik.app.ui.util.profileTitleLabel
 import com.gymfiik.app.ui.screens.tabs.ProfileViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -197,7 +198,7 @@ fun ProfileHeader(
         val shownTitle = titleById(selectedTitleId)
         if (shownTitle != null && profileState.ranking.current.index >= shownTitle.requiredLevelIndex) {
             Text(
-                text = shownTitle.label,
+                text = profileTitleLabel(shownTitle),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,

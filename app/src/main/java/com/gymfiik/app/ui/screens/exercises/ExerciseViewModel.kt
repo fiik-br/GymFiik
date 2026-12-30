@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.exercises
 
+import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -8,11 +9,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.validateExerciseInput
 import com.gymfiik.app.media.ExerciseImageStore
 import com.gymfiik.app.repository.DeleteOutcome
 import com.gymfiik.app.repository.ExerciseRepository
+import com.gymfiik.app.ui.util.localizedString
+import com.gymfiik.app.ui.util.localizedValidationMessage
 import java.io.File
 import java.io.IOException
 import java.text.Normalizer
@@ -67,9 +71,18 @@ internal fun normalizedExerciseName(value: String): String =
         .lowercase()
         .replace("\\s+".toRegex(), " ")
 
-internal fun deleteOutcomeMessage(outcome: DeleteOutcome): String? = when (outcome) {
-    DeleteOutcome.DELETED -> "Exercício personalizado excluído."
-    DeleteOutcome.DEACTIVATED -> "O exercício já foi usado em treinos e foi desativado."
+internal fun deleteOutcomeMessage(outcome: DeleteOutcome): String? =
+    deleteOutcomeMessage(outcome, null)
+
+internal fun deleteOutcomeMessage(outcome: DeleteOutcome, application: Application?): String? = when (outcome) {
+    DeleteOutcome.DELETED -> application.localizedString(
+        R.string.exercise_delete_custom_done,
+        "Exercício personalizado excluído.",
+    )
+    DeleteOutcome.DEACTIVATED -> application.localizedString(
+        R.string.exercise_delete_deactivated,
+        "O exercício já foi usado em treinos e foi desativado.",
+    )
     DeleteOutcome.NOT_ALLOWED -> null
 }
 
@@ -162,6 +175,7 @@ class ExerciseViewModel(
         withContext(Dispatchers.IO) { imageStore.copyToInternalStorage(uri) }
     },
     private val localizedName: (String) -> String = { it },
+    private val application: Application? = null,
 ) : ViewModel() {
 
     private val _filter = MutableStateFlow(ExerciseListFilter())
@@ -231,7 +245,13 @@ class ExerciseViewModel(
         viewModelScope.launch {
             val exercise = repository.getExerciseById(exerciseId)
             _formState.value = if (exercise == null) {
-                ExerciseFormState(loaded = true, saveError = "Exercício não encontrado")
+                ExerciseFormState(
+                    loaded = true,
+                    saveError = application.localizedString(
+                        R.string.exercise_error_not_found,
+                        "Exercício não encontrado",
+                    ),
+                )
             } else {
                 ExerciseFormState(
                     loaded = true,
@@ -313,12 +333,21 @@ class ExerciseViewModel(
         // second tap during that pop transition must not save twice.
         if (state.saving || state.saved) return
         if (state.photoLoading) {
-            _formState.update { it.copy(photoError = "Aguarde o carregamento da foto") }
+            _formState.update {
+                it.copy(
+                    photoError = application.localizedString(
+                        R.string.exercise_error_photo_wait,
+                        "Aguarde o carregamento da foto",
+                    ),
+                )
+            }
             return
         }
         val validation = validateExerciseInput(state.name)
         if (!validation.valid) {
-            _formState.update { it.copy(nameError = validation.message) }
+            _formState.update {
+                it.copy(nameError = application.localizedValidationMessage(validation.message))
+            }
             return
         }
         _formState.update { it.copy(saving = true, saveError = null) }
@@ -339,9 +368,26 @@ class ExerciseViewModel(
                 if (original != null && original != state.photoPath) deleteFile(original)
                 _formState.update { it.copy(saving = false, saved = true) }
             } catch (e: IllegalArgumentException) {
-                _formState.update { it.copy(saving = false, saveError = e.message ?: "Exercício inválido") }
+                _formState.update {
+                    it.copy(
+                        saving = false,
+                        saveError = application.localizedValidationMessage(e.message)
+                            ?: application.localizedString(
+                                R.string.exercise_error_invalid,
+                                "Exercício inválido",
+                            ),
+                    )
+                }
             } catch (e: Exception) {
-                _formState.update { it.copy(saving = false, saveError = "Erro ao salvar o exercício") }
+                _formState.update {
+                    it.copy(
+                        saving = false,
+                        saveError = application.localizedString(
+                            R.string.exercise_error_save,
+                            "Erro ao salvar o exercício",
+                        ),
+                    )
+                }
             }
         }
     }
@@ -356,9 +402,16 @@ class ExerciseViewModel(
             try {
                 repository.deactivateExercise(exerciseId)
             } catch (e: IllegalArgumentException) {
-                _listError.value = e.message ?: "Exercício não encontrado"
+                _listError.value = application.localizedValidationMessage(e.message)
+                    ?: application.localizedString(
+                        R.string.exercise_error_not_found,
+                        "Exercício não encontrado",
+                    )
             } catch (e: Exception) {
-                _listError.value = "Erro ao desativar o exercício"
+                _listError.value = application.localizedString(
+                    R.string.exercise_error_deactivate,
+                    "Erro ao desativar o exercício",
+                )
             }
         }
     }
@@ -368,9 +421,16 @@ class ExerciseViewModel(
             try {
                 _lastDeleteOutcome.value = repository.deleteCustomExercise(exerciseId)
             } catch (e: IllegalArgumentException) {
-                _listError.value = e.message ?: "Exercício não encontrado"
+                _listError.value = application.localizedValidationMessage(e.message)
+                    ?: application.localizedString(
+                        R.string.exercise_error_not_found,
+                        "Exercício não encontrado",
+                    )
             } catch (e: Exception) {
-                _listError.value = "Erro ao excluir o exercício"
+                _listError.value = application.localizedString(
+                    R.string.exercise_error_delete,
+                    "Erro ao excluir o exercício",
+                )
             }
         }
     }
@@ -406,7 +466,12 @@ class ExerciseViewModel(
             } catch (_: Exception) {
                 if (selection == photoSelection) {
                     _formState.update {
-                        it.copy(photoError = "Não foi possível carregar a imagem")
+                        it.copy(
+                            photoError = application.localizedString(
+                                R.string.exercise_error_photo_load,
+                                "Não foi possível carregar a imagem",
+                            ),
+                        )
                     }
                 }
             } finally {
@@ -450,6 +515,7 @@ class ExerciseViewModel(
                         com.gymfiik.app.ui.components.SEED_EXERCISE_NAME_RES[name]
                             ?.let { application.getString(it) } ?: name
                     },
+                    application = application as Application,
                 )
             }
         }

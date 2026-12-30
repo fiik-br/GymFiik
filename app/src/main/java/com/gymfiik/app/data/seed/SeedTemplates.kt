@@ -68,7 +68,7 @@ internal val SEED_TEMPLATES: List<SeedTemplate> = listOf(
     ),
     SeedTemplate(
         "Costas B",
-        "Remaque puxando o próprio peso e mais volume nas máquinas.",
+        "Remada puxando o próprio peso e mais volume nas máquinas.",
         listOf(
             SeedTemplateLine("Barra fixa", 4, 5, 10, 90, notes = "Use a puxada assistida se ainda não completa."),
             SeedTemplateLine("Remonto cavalinho", 4, 10, 12, 90),

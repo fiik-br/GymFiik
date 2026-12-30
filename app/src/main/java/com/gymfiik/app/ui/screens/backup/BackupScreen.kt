@@ -93,6 +93,7 @@ fun BackupScreen(
     // A backup shared by another app (ACTION_SEND) starts loaded, including
     // a second share delivered while this screen is already composed.
     val intakeRevision by BackupIntake.revision.collectAsState()
+    val sendBackupTitle = stringResource(R.string.backup_send)
     LaunchedEffect(intakeRevision) {
         BackupIntake.consumePending()?.let { uri -> viewModel.loadDocument(uri) }
     }
@@ -182,7 +183,7 @@ fun BackupScreen(
                                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 }
                                 context.startActivity(
-                                    Intent.createChooser(send, "Enviar backup"),
+                                    Intent.createChooser(send, sendBackupTitle),
                                 )
                             },
                             modifier = Modifier.fillMaxWidth(),
@@ -236,9 +237,9 @@ fun BackupScreen(
                     if (state.documentLoaded) {
                         GymFiikPrimaryButton(
                             text = when (state.busyOperation) {
-                                BackupOperation.VALIDATE -> "Validando..."
-                                BackupOperation.RESTORE -> "Restaurando..."
-                                else -> "Restaurar"
+                                BackupOperation.VALIDATE -> stringResource(R.string.backup_validating)
+                                BackupOperation.RESTORE -> stringResource(R.string.backup_restoring)
+                                else -> stringResource(R.string.backup_restore)
                             },
                             onClick = { viewModel.validatePassword(importPassword) },
                             enabled = state.busyOperation == null,

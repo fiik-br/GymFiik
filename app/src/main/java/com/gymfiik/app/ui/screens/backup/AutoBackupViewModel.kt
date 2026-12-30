@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
@@ -11,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
 import com.gymfiik.app.data.backup.AutoBackupFiles
 import com.gymfiik.app.data.backup.AutoBackupOutcome
 import com.gymfiik.app.data.backup.AutoBackupPasswordStore
@@ -18,6 +20,7 @@ import com.gymfiik.app.data.backup.AutoBackupScheduler
 import com.gymfiik.app.data.backup.AutoBackupSettingsStore
 import com.gymfiik.app.data.backup.BackupPasswordPolicy
 import com.gymfiik.app.ui.components.formatDateTime
+import com.gymfiik.app.ui.util.localizedString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -52,6 +55,21 @@ private fun outcomeLabel(outcome: AutoBackupOutcome): String = when (outcome) {
     AutoBackupOutcome.SKIPPED -> "não executado"
 }
 
+private fun localizedIntervalLabel(application: Application, days: Int): String = when (days) {
+    1 -> application.localizedString(R.string.autobackup_daily, "Todo dia")
+    3 -> application.localizedString(R.string.autobackup_every_3_days, "A cada 3 dias")
+    else -> application.localizedString(R.string.autobackup_weekly, "A cada semana")
+}
+
+private fun localizedOutcomeLabel(application: Application, outcome: AutoBackupOutcome): String = when (outcome) {
+    AutoBackupOutcome.SUCCESS -> application.localizedString(R.string.autobackup_outcome_saved, "salvo")
+    AutoBackupOutcome.FAILED -> application.localizedString(R.string.autobackup_outcome_failed, "falhou")
+    AutoBackupOutcome.PERMISSION_LOST ->
+        application.localizedString(R.string.autobackup_outcome_permission_lost, "pasta sem permissão")
+    AutoBackupOutcome.SKIPPED ->
+        application.localizedString(R.string.autobackup_outcome_skipped, "não executado")
+}
+
 /**
  * Estado da tela de backup automático. A senha nunca aparece na UI depois de
  * digitada: só o fato de existir no cofre. A pasta é uma URI persistente do
@@ -81,7 +99,7 @@ class AutoBackupViewModel(
             intervalDays = config.intervalDays,
             hasPassword = passwordReady,
             lastRunLabel = lastRun?.let { run ->
-                val outcome = outcomeLabel(run.outcome)
+                val outcome = localizedOutcomeLabel(application, run.outcome)
                 val file = run.fileName.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
                 val detail = run.detail?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
                 "${formatDateTime(run.at)} — $outcome$file$detail"
@@ -101,15 +119,18 @@ class AutoBackupViewModel(
         viewModelScope.launch {
             val config = withContext(Dispatchers.IO) { settings.snapshot() }
             if (enabled && (config.folderUri.isNullOrBlank() || !passwordReady())) {
-                notice.value = "Escolha a pasta e defina a senha antes de ativar." to true
+                notice.value = application.localizedString(
+                    R.string.autobackup_error_need_folder_password,
+                    "Escolha a pasta e defina a senha antes de ativar.",
+                ) to true
                 return@launch
             }
             withContext(Dispatchers.IO) { settings.setEnabled(enabled) }
             if (enabled) scheduler.schedule(config.intervalDays) else scheduler.cancel()
             notice.value = if (enabled) {
-                "Backup automático ativado." to false
+                application.localizedString(R.string.autobackup_enabled, "Backup automático ativado.") to false
             } else {
-                "Backup automático desativado." to false
+                application.localizedString(R.string.autobackup_disabled, "Backup automático desativado.") to false
             }
         }
     }
@@ -123,12 +144,19 @@ class AutoBackupViewModel(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
             )
         } catch (e: SecurityException) {
-            notice.value = "Este provedor não permite guardar a pasta. Escolha outra." to true
+            notice.value = application.localizedString(
+                R.string.autobackup_error_provider,
+                "Este provedor não permite guardar a pasta. Escolha outra.",
+            ) to true
             return
         }
         viewModelScope.launch {
             withContext(Dispatchers.IO) { settings.setFolderUri(uri.toString()) }
-            notice.value = "Pasta escolhida: ${folderLabel(uri.toString())}" to false
+            notice.value = application.localizedString(
+                R.string.autobackup_folder_chosen,
+                "Pasta escolhida: %1\$s",
+                folderLabel(uri.toString()),
+            ) to false
         }
     }
 
@@ -139,17 +167,37 @@ class AutoBackupViewModel(
                 settings.snapshot().enabled
             }
             if (enabled) scheduler.schedule(days)
-            notice.value = "Frequência: ${autoBackupIntervalLabel(days)}." to false
+            notice.value = application.localizedString(
+                R.string.autobackup_frequency_set,
+                "Frequência: %1\$s.",
+                localizedIntervalLabel(application, days),
+            ) to false
         }
     }
 
     fun setPassword(password: String, confirm: String) {
-        BackupPasswordPolicy.validate(password)?.let { problem ->
+        BackupPasswordPolicy.validate(password)?.let {
+            val problem = if (password.length < BackupPasswordPolicy.MIN_LENGTH) {
+                application.localizedString(
+                    R.string.backup_password_too_short,
+                    "A senha precisa ter pelo menos %1\$d caracteres.",
+                    BackupPasswordPolicy.MIN_LENGTH,
+                )
+            } else {
+                application.localizedString(
+                    R.string.backup_password_too_long,
+                    "A senha pode ter no máximo %1\$d caracteres.",
+                    BackupPasswordPolicy.MAX_LENGTH,
+                )
+            }
             notice.value = problem to true
             return
         }
         if (password != confirm) {
-            notice.value = "As senhas não conferem." to true
+            notice.value = application.localizedString(
+                R.string.backup_passwords_mismatch,
+                "As senhas não conferem.",
+            ) to true
             return
         }
         viewModelScope.launch {
@@ -162,7 +210,10 @@ class AutoBackupViewModel(
                 }
             }
             hasPassword.value = true
-            notice.value = "Senha guardada no cofre do aparelho." to false
+            notice.value = application.localizedString(
+                R.string.autobackup_password_saved,
+                "Senha guardada no cofre do aparelho.",
+            ) to false
         }
     }
 
@@ -174,12 +225,18 @@ class AutoBackupViewModel(
                     settings.setEnabled(false)
                 }
             } catch (e: Exception) {
-                notice.value = "Não foi possível remover a senha." to true
+                notice.value = application.localizedString(
+                    R.string.autobackup_error_remove_password,
+                    "Não foi possível remover a senha.",
+                ) to true
                 return@launch
             }
             scheduler.cancel()
             hasPassword.value = false
-            notice.value = "Senha removida; backup automático desativado." to false
+            notice.value = application.localizedString(
+                R.string.autobackup_password_removed,
+                "Senha removida; backup automático desativado.",
+            ) to false
         }
     }
 
@@ -187,12 +244,24 @@ class AutoBackupViewModel(
         viewModelScope.launch {
             val config = withContext(Dispatchers.IO) { settings.snapshot() }
             when {
-                !config.enabled -> notice.value = "Ative o backup automático primeiro." to true
-                config.folderUri.isNullOrBlank() -> notice.value = "Escolha a pasta do Drive." to true
-                !passwordReady() -> notice.value = "Defina a senha do backup." to true
+                !config.enabled -> notice.value = application.localizedString(
+                    R.string.autobackup_error_enable_first,
+                    "Ative o backup automático primeiro.",
+                ) to true
+                config.folderUri.isNullOrBlank() -> notice.value = application.localizedString(
+                    R.string.autobackup_error_choose_folder,
+                    "Escolha a pasta do Drive.",
+                ) to true
+                !passwordReady() -> notice.value = application.localizedString(
+                    R.string.autobackup_error_define_password,
+                    "Defina a senha do backup.",
+                ) to true
                 else -> {
                     scheduler.runNow()
-                    notice.value = "Backup agendado. O resultado aparece em \"Último backup\"." to false
+                    notice.value = application.localizedString(
+                        R.string.autobackup_scheduled,
+                        "Backup agendado. O resultado aparece em \"Último backup\".",
+                    ) to false
                 }
             }
         }
@@ -207,7 +276,7 @@ class AutoBackupViewModel(
     }
 
     private fun folderLabel(uri: String): String {
-        val id = runCatching { DocumentsContract.getTreeDocumentId(Uri.parse(uri)) }.getOrDefault("")
+        val id = runCatching { DocumentsContract.getTreeDocumentId(uri.toUri()) }.getOrDefault("")
         return AutoBackupFiles.folderLabel(id)
     }
 

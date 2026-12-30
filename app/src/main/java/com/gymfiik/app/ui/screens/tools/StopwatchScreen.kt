@@ -70,7 +70,7 @@ fun StopwatchScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StopwatchViewModel.PRESETS.forEach { seconds ->
                     OutlinedButton(onClick = { viewModel.usePreset(seconds) }) {
-                        Text("$seconds s")
+                        Text(stringResource(R.string.units_seconds_short, seconds))
                     }
                 }
             }
@@ -82,7 +82,7 @@ fun StopwatchScreen(
                     onClick = { if (state.running) viewModel.pause() else viewModel.start() },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(if (state.running) "Pausar" else "Iniciar")
+                    Text(stringResource(if (state.running) R.string.stopwatch_pause else R.string.stopwatch_resume))
                 }
                 OutlinedButton(
                     onClick = viewModel::reset,

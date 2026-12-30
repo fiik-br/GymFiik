@@ -86,7 +86,7 @@ internal val SEED_EXERCISES: List<SeedExercise> = listOf(
         "Um braço por vez; o outro descansa na coxa."),
     SeedExercise("Crucifixo unilateral na polia", SeedMuscleGroups.PEITO, SeedEquipment.POLIA),
     SeedExercise("Supino com halteres pegada neutra", SeedMuscleGroups.PEITO, SeedEquipment.HALTER,
-        "Palmas viradas para dentro — melhor para ombrosinchados."),
+        "Palmas viradas para dentro — melhor para ombros inchados."),
     SeedExercise("Flexão de braço inclinada", SeedMuscleGroups.PEITO, SeedEquipment.PESO_DO_CORPO,
         "Mãos mais altas que os ombros: mais peso no peito."),
 

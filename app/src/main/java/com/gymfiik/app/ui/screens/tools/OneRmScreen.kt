@@ -39,6 +39,8 @@ fun OneRmScreen(onBack: () -> Unit) {
     var result by remember { mutableStateOf<Double?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val invalidInputMessage = stringResource(R.string.onerm_invalid_input)
+    val invalidWeightMessage = stringResource(R.string.onerm_invalid_weight)
+    val invalidRepsMessage = stringResource(R.string.onerm_invalid_reps)
 
     Scaffold(
         topBar = {
@@ -86,7 +88,11 @@ fun OneRmScreen(onBack: () -> Unit) {
                             error = null
                         } catch (e: IllegalArgumentException) {
                             result = null
-                            error = e.message
+                            error = when (e.message) {
+                                "A carga deve ser maior que zero" -> invalidWeightMessage
+                                "As repetições devem estar entre 1 e 30" -> invalidRepsMessage
+                                else -> e.message
+                            }
                         }
                     }
                 },

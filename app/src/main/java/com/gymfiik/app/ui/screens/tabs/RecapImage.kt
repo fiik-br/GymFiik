@@ -4,12 +4,16 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withClip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.MonthlyRecap
 import com.gymfiik.app.domain.model.RankingProgress
 import com.gymfiik.app.ui.components.formatDecimalValue
+import com.gymfiik.app.ui.util.rankTierLabel
+import com.gymfiik.app.ui.util.rankingLevelLabel
 import java.io.File
 import java.io.FileOutputStream
 import java.time.YearMonth
@@ -50,7 +54,7 @@ object RecapImageFactory {
     ): Bitmap {
         fun tr(id: Int, fallback: String): String =
             context?.getString(id) ?: fallback
-        val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = android.graphics.Canvas(bitmap)
         // Um acento escuro (ex.: grafite) some no fundo: clareia para
         // um tom legível mantendo a identidade da cor escolhida.
@@ -105,20 +109,19 @@ object RecapImageFactory {
             val clip = android.graphics.Path().apply {
                 addCircle(photoCx, photoCy, photoR, android.graphics.Path.Direction.CW)
             }
-            canvas.save()
-            canvas.clipPath(clip)
-            val scale = maxOf(
-                (photoR * 2f) / photoBitmap.width,
-                (photoR * 2f) / photoBitmap.height,
-            )
-            val dw = photoBitmap.width * scale
-            val dh = photoBitmap.height * scale
-            canvas.drawBitmap(
-                photoBitmap,
-                photoCx - dw / 2f, photoCy - dh / 2f,
-                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
-            )
-            canvas.restore()
+            canvas.withClip(clip) {
+                val scale = maxOf(
+                    (photoR * 2f) / photoBitmap.width,
+                    (photoR * 2f) / photoBitmap.height,
+                )
+                val dw = photoBitmap.width * scale
+                val dh = photoBitmap.height * scale
+                drawBitmap(
+                    photoBitmap,
+                    photoCx - dw / 2f, photoCy - dh / 2f,
+                    Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
+                )
+            }
         } else {
             val circle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accentArgb }
             canvas.drawCircle(photoCx, photoCy, photoR, circle)
@@ -136,7 +139,11 @@ object RecapImageFactory {
         text(
             canvas,
             if (context != null) {
-                context.getString(R.string.recap_level_line, progress.current.label, identity.sexLabel)
+                context.getString(
+                    R.string.recap_level_line,
+                    rankingLevelLabel(context, progress.current),
+                    identity.sexLabel,
+                )
             } else {
                 "Nível ${progress.current.label} · ${identity.sexLabel}"
             },
@@ -165,7 +172,8 @@ object RecapImageFactory {
             medalCx, medalCy, 54f, white, bold = true,
         )
         text(
-            canvas, progress.current.tier.label,
+            canvas,
+            context?.let { rankTierLabel(it, progress.current.tier) } ?: progress.current.tier.label,
             x = medalCx, y = medalCy + medalR + 40f, size = 26f, color = muted,
             align = Paint.Align.CENTER,
         )

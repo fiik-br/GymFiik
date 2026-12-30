@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.SPECIAL_ACCENTS
 import com.gymfiik.app.ui.theme.AccentOptions
+import com.gymfiik.app.ui.util.accentOptionLabel
+import com.gymfiik.app.ui.util.specialAccentLabel
 
 /**
  * "Cor do app" picker: the accent presets. Picking one persists
@@ -93,7 +95,7 @@ fun AccentPickerSheet(
                         }
                     }
                     Text(
-                        text = special.label,
+                        text = specialAccentLabel(special),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
                         color = if (selected) androidx.compose.ui.graphics.Color(special.argb)
@@ -101,9 +103,10 @@ fun AccentPickerSheet(
                     )
                     Text(
                         text = if (unlocked) {
-                            if (selected) "Selecionada" else "Disponível"
+                            if (selected) stringResource(R.string.theme_selected)
+                            else stringResource(R.string.accent_available)
                         } else {
-                            "🔒 Nível ${special.requiredLevelIndex + 1}"
+                            stringResource(R.string.accent_unlocked_level, special.requiredLevelIndex + 1)
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -142,7 +145,7 @@ fun AccentPickerSheet(
                         }
                     }
                     Text(
-                        option.label,
+                        accentOptionLabel(option),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
                         color = if (selected) option.color else MaterialTheme.colorScheme.onSurface,

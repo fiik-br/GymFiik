@@ -34,6 +34,7 @@ import com.gymfiik.app.ui.screens.body.describeBodyMetricEntry
 import com.gymfiik.app.ui.screens.body.formatBodyMetricDate
 import com.gymfiik.app.domain.model.WorkoutSession
 import com.gymfiik.app.ui.screens.history.sessionDurationLabel
+import androidx.compose.ui.platform.LocalContext
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalAppLocale
 import com.gymfiik.app.ui.theme.LocalMonoFontFamily
@@ -304,7 +305,7 @@ private fun MetricSubRow(
     lastSession: WorkoutSession,
     setCount: Int,
 ) {
-    val duration = sessionDurationLabel(lastSession.startedAt, lastSession.finishedAt)
+    val duration = sessionDurationLabel(lastSession.startedAt, lastSession.finishedAt, LocalContext.current)
     val weightLabel = state.latestBodyMetric?.weightKg?.let { "${formatDecimalValue(it, LocalAppLocale.current)} kg" } ?: "—"
     Row(
         modifier = Modifier
@@ -394,7 +395,7 @@ internal fun ActiveTemplatesSection(
                     val completed = progress?.completedSets ?: 0
                     val target = progress?.targetSets ?: 0
                     val fraction = templateProgressFraction(completed, target)
-                    val badge = if (index == 0) "Principal" else "Complementar"
+                    val badge = if (index == 0) stringResource(R.string.set_type_principal) else stringResource(R.string.set_type_complementary)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()

@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.R
 import com.gymfiik.app.ui.theme.ThemeMode
+import com.gymfiik.app.ui.util.themeModeLabel
 
 /**
  * Seletor do modo de tema: Branco, Escuro ou Dispositivo (padrão).
@@ -63,7 +64,7 @@ fun ThemeModeSheet(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Text(
-                        mode.label,
+                        themeModeLabel(mode),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,

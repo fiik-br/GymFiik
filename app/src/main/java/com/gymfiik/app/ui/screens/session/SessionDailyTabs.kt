@@ -69,6 +69,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalAppLocale
+import com.gymfiik.app.ui.util.weekdayShortName
+import com.gymfiik.app.ui.util.weekdayShortNames
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
@@ -81,7 +83,6 @@ import com.gymfiik.app.domain.model.WATER_GOAL_ML
 import com.gymfiik.app.domain.model.WATER_PRESETS_ML
 import com.gymfiik.app.domain.model.hasWeekday
 import com.gymfiik.app.domain.model.isScheduledOn
-import com.gymfiik.app.domain.model.weekdayShortLabel
 import com.gymfiik.app.domain.model.weekdays
 import com.gymfiik.app.domain.model.withWeekday
 import com.gymfiik.app.R
@@ -296,15 +297,18 @@ private fun WaterHistoryChart(
     val locale = LocalAppLocale.current
     val context = LocalContext.current
 
-    fun bucketLabel(bucket: WaterBucket): String = when (period) {
-        WaterPeriod.SEMANA -> bucket.dayOfWeek?.let { weekdayShortLabel(it) } ?: ""
-        WaterPeriod.MES -> {
-            val day = bucket.dayOfMonth ?: 0
-            if (day == 1 || day % 10 == 0 || day == buckets.size) day.toString() else ""
+    val weekdayNames = weekdayShortNames()
+    val bucketLabels = buckets.map { bucket ->
+        when (period) {
+            WaterPeriod.SEMANA -> bucket.dayOfWeek?.let { weekdayNames[it] } ?: ""
+            WaterPeriod.MES -> {
+                val day = bucket.dayOfMonth ?: 0
+                if (day == 1 || day % 10 == 0 || day == buckets.size) day.toString() else ""
+            }
+            WaterPeriod.ANO -> bucket.month?.let {
+                java.time.Month.of(it).getDisplayName(TextStyle.SHORT, locale)
+            } ?: ""
         }
-        WaterPeriod.ANO -> bucket.month?.let {
-            java.time.Month.of(it).getDisplayName(TextStyle.SHORT, locale)
-        } ?: ""
     }
 
     GymFiikPanel {
@@ -391,9 +395,9 @@ private fun WaterHistoryChart(
                 horizontalArrangement = Arrangement.spacedBy(if (buckets.size > 12) 2.dp else 8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                buckets.forEach { bucket ->
+                buckets.forEachIndexed { index, bucket ->
                     Text(
-                        text = bucketLabel(bucket),
+                        text = bucketLabels[index],
                         style = MaterialTheme.typography.labelSmall,
                         color = if (bucket.isToday) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -624,11 +628,13 @@ private fun TaskRow(
     }
 }
 
+@Composable
 private fun scheduleLabel(task: DailyTask): String =
     if (task.weekdayMask == 0) {
-        "Todo dia"
+        stringResource(R.string.weekday_every_day)
     } else {
-        task.weekdayMask.weekdays().joinToString(", ") { weekdayShortLabel(it) }
+        val names = weekdayShortNames()
+        task.weekdayMask.weekdays().joinToString(", ") { names[it] ?: it.name }
     }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -683,7 +689,7 @@ private fun CreateTaskDialog(
                             FilterChip(
                                 selected = mask.hasWeekday(day),
                                 onClick = { mask = mask.withWeekday(day, !mask.hasWeekday(day)) },
-                                label = { Text(weekdayShortLabel(day)) },
+                                label = { Text(weekdayShortName(day)) },
                                 modifier = Modifier.weight(1f),
                             )
                         }

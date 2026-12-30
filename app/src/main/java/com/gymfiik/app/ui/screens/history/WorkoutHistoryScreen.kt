@@ -17,6 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import android.app.Application
+import android.content.Context
 import com.gymfiik.app.R
 import com.gymfiik.app.ui.components.GymFiikGlassCard
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,6 +59,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.ui.util.localizedString
+import com.gymfiik.app.ui.util.sessionDisplayTitle
+import androidx.compose.ui.platform.LocalContext
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.ExerciseProgressPoint
 import com.gymfiik.app.domain.model.WorkoutSession
@@ -87,10 +92,20 @@ import kotlinx.coroutines.launch
  * return null (the detail shows "Em andamento" instead). A negative
  * span (clock skew) is coerced rather than shown as a negative time.
  */
-internal fun sessionDurationLabel(startedAt: Long, finishedAt: Long?): String? {
+internal fun sessionDurationLabel(
+    startedAt: Long,
+    finishedAt: Long?,
+    context: Context? = null,
+): String? {
     val finished = finishedAt ?: return null
     val minutes = ((finished - startedAt) / 60_000L).coerceAtLeast(0L)
-    return if (minutes == 0L) "menos de 1 min" else "$minutes min"
+    return if (context == null) {
+        if (minutes == 0L) "menos de 1 min" else "$minutes min"
+    } else if (minutes == 0L) {
+        context.getString(R.string.history_less_than_minute)
+    } else {
+        context.getString(R.string.history_minutes, minutes.toInt())
+    }
 }
 
 /** One exercise of a history session with its logged sets. */
@@ -122,6 +137,7 @@ data class SessionDetailState(
 class WorkoutHistoryViewModel(
     private val workoutRepository: WorkoutRepository,
     private val exerciseRepository: ExerciseRepository,
+    private val application: Application? = null,
 ) : ViewModel() {
 
     /** Every recorded session, most recent first (history is append-only). */
@@ -204,7 +220,12 @@ class WorkoutHistoryViewModel(
                 val session = workoutRepository.getSessionById(sessionId)
                 if (session == null) {
                     loadedDetailId = sessionId
-                    _detail.value = SessionDetailState(error = "Sessão não encontrada")
+                    _detail.value = SessionDetailState(
+                        error = application.localizedString(
+                            R.string.session_not_found,
+                            "Sessão não encontrada",
+                        ),
+                    )
                 } else {
                     val sessionExercises = workoutRepository.getSessionExercises(sessionId)
                     val exercisesById = exerciseRepository
@@ -214,14 +235,31 @@ class WorkoutHistoryViewModel(
                     val exercises = sessionExercises.map { line ->
                         SessionDetailExercise(
                             exercise = exercisesById[line.exerciseId]
-                                ?: Exercise(id = line.exerciseId, name = "Exercício ${line.exerciseId}"),
+                                ?: Exercise(
+                                    id = line.exerciseId,
+                                    name = application.localizedString(
+                                        R.string.session_exercise_fallback,
+                                        "Exercício %1\$d",
+                                        line.exerciseId,
+                                    ),
+                                ),
                             sets = setsByLine[line.id].orEmpty(),
                         )
                     }
                     val templateName = session.templateName
                         ?: session.templateId
-                            ?.let { workoutRepository.getTemplateById(it)?.name ?: "Ficha #${it}" }
-                        ?: "Treino livre"
+                            ?.let {
+                            workoutRepository.getTemplateById(it)?.name
+                                ?: application.localizedString(
+                                    R.string.template_fallback_name,
+                                    "Ficha #%1\$d",
+                                    it,
+                                )
+                        }
+                        ?: application.localizedString(
+                            R.string.session_free_workout,
+                            "Treino livre",
+                        )
                     loadedDetailId = sessionId
                     _detail.value = SessionDetailState(
                         session = session,
@@ -230,7 +268,12 @@ class WorkoutHistoryViewModel(
                     )
                 }
             } catch (e: Exception) {
-                _detail.value = SessionDetailState(error = "Erro ao carregar o treino")
+                _detail.value = SessionDetailState(
+                    error = application.localizedString(
+                        R.string.history_error_load,
+                        "Erro ao carregar o treino",
+                    ),
+                )
             } finally {
                 detailJob = null
             }
@@ -246,7 +289,11 @@ class WorkoutHistoryViewModel(
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
                 val container = (application as GymFiikApplication).container
-                WorkoutHistoryViewModel(container.workoutRepository, container.exerciseRepository)
+                WorkoutHistoryViewModel(
+                    container.workoutRepository,
+                    container.exerciseRepository,
+                    application,
+                )
             }
         }
     }
@@ -345,19 +392,28 @@ fun WorkoutHistoryScreen(
                                     }
                                 }
                             }
-                            val name = exerciseOptions.firstOrNull { it.id == id }?.name ?: ""
                             item(key = "exercise-summary") {
+                                val appLocale = LocalAppLocale.current
+                                val summaryName = exerciseOptions.firstOrNull { it.id == id }
+                                    ?.let { exerciseDisplayName(it) } ?: ""
+                                val bestLoadLabel = stringResource(R.string.history_best_load)
+                                val workoutsLabel = if (filteredSessions.size == 1) {
+                                    stringResource(R.string.profile_workouts_one)
+                                } else {
+                                    stringResource(R.string.profile_workouts_many, filteredSessions.size)
+                                }
                                 Text(
                                     text = buildString {
-                                        append(name)
+                                        append(summaryName)
                                         bestWeight?.let {
-                                            append(" · melhor carga ")
-                                            append(formatDecimalValue(it))
+                                            append(" · ")
+                                            append(bestLoadLabel)
+                                            append(" ")
+                                            append(formatDecimalValue(it, appLocale))
                                             append(" kg")
                                         }
                                         append(" · ")
-                                        append(filteredSessions.size)
-                                        append(if (filteredSessions.size == 1) " treino" else " treinos")
+                                        append(workoutsLabel)
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -373,8 +429,11 @@ fun WorkoutHistoryScreen(
                             // row is only possible in a hand-edited database.
                             title = session.templateName
                                 ?: session.templateId
-                                    ?.let { templatesById[it]?.name ?: "Ficha #${it}" }
-                                ?: "Treino livre",
+                                    ?.let { id ->
+                                        templatesById[id]?.name
+                                            ?: stringResource(R.string.template_fallback_name, id)
+                                    }
+                                ?: stringResource(R.string.session_free_workout),
                             onClick = { onOpenSession(session.id) },
                         )
                     }
@@ -409,8 +468,12 @@ private fun SessionListItem(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = formatDateTime(session.startedAt) +
-                    if (session.finishedAt == null) " · Em andamento" else "",
+                text = formatDateTime(session.startedAt, locale = LocalAppLocale.current) +
+                    if (session.finishedAt == null) {
+                        " · " + stringResource(R.string.history_in_progress)
+                    } else {
+                        ""
+                    },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -439,7 +502,7 @@ fun WorkoutSessionDetailScreen(
         containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
-                title = { Text(detail.templateName ?: "Treino") },
+                title = { Text(detail.templateName?.let { sessionDisplayTitle(it) } ?: stringResource(R.string.home_workout_fallback)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
@@ -466,7 +529,7 @@ fun WorkoutSessionDetailScreen(
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Text(
-                        text = detail.error ?: "Sessão não encontrada",
+                        text = detail.error ?: stringResource(R.string.session_not_found),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -502,7 +565,7 @@ private fun SessionDetailContent(
         session.finishedAt?.let { finished ->
             val precise = com.gymfiik.app.ui.components.formatElapsedDuration((finished - session.startedAt).coerceAtLeast(0L))
             Text(text = stringResource(R.string.history_duration, precise), style = MaterialTheme.typography.bodyMedium)
-        } ?: sessionDurationLabel(session.startedAt, session.finishedAt)?.let {
+        } ?: sessionDurationLabel(session.startedAt, session.finishedAt, LocalContext.current)?.let {
             Text(text = stringResource(R.string.history_duration, it), style = MaterialTheme.typography.bodyMedium)
         }
         session.notes?.takeIf { it.isNotBlank() }?.let {
@@ -577,7 +640,7 @@ private fun ExerciseFilterChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         FilterChipItem(
-            label = "Todos",
+            label = stringResource(R.string.exercises_all),
             selected = selectedId == null,
             accent = accent,
             onClick = { onSelect(null) },

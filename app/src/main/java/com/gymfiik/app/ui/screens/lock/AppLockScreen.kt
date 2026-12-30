@@ -80,7 +80,7 @@ fun AppLockScreen(
 
         Spacer(modifier = Modifier.height(32.dp))
         GymFiikPrimaryButton(
-            text = if (unlocking) "Desbloqueando..." else "Desbloquear",
+            text = stringResource(if (unlocking) R.string.lock_unlocking else R.string.lock_unlock),
             onClick = onUnlock,
             enabled = !unlocking,
         )

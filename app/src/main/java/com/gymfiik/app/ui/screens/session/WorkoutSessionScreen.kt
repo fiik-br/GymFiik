@@ -102,6 +102,7 @@ import com.gymfiik.app.ui.screens.templates.ExercisePickerDialog
 import com.gymfiik.app.ui.components.exerciseDisplayName
 import com.gymfiik.app.ui.components.muscleGroupDisplayLabel
 import com.gymfiik.app.ui.components.equipmentDisplayLabel
+import com.gymfiik.app.ui.util.rankingLevelLabel
 
 /**
  * Workout session screen: with no workout running it lists the active
@@ -968,7 +969,7 @@ private fun WorkoutCelebrationDialog(
                 summary.pointsToNextLevel?.let { remaining ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = stringResource(R.string.session_points_to_level, remaining, summary.newRank.label),
+                            text = stringResource(R.string.session_points_to_level, remaining, rankingLevelLabel(summary.newRank)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

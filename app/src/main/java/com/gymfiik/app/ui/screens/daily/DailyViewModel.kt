@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.daily
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
@@ -7,12 +8,15 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.DailyTask
 import com.gymfiik.app.domain.model.TaskCompletion
 import com.gymfiik.app.domain.model.WATER_GOAL_ML
 import com.gymfiik.app.domain.model.WaterLog
 import com.gymfiik.app.domain.model.isScheduledOn
 import com.gymfiik.app.repository.DailyRepository
+import com.gymfiik.app.ui.util.localizedString
+import com.gymfiik.app.ui.util.localizedValidationMessage
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -117,6 +121,7 @@ data class DailyUiState(
 class DailyViewModel(
     private val repository: DailyRepository,
     private val today: () -> LocalDate = { LocalDate.now() },
+    private val application: Application? = null,
 ) : ViewModel() {
 
     private val todayDate: LocalDate get() = today()
@@ -147,7 +152,8 @@ class DailyViewModel(
                 repository.createTask(title, weekdayMask, xp)
                 notice.value = null
             } catch (e: Exception) {
-                notice.value = e.message ?: "Não foi possível criar a tarefa"
+                notice.value = application.localizedValidationMessage(e.message)
+                    ?: application.localizedString(R.string.daily_error_create_task, "Não foi possível criar a tarefa")
             }
         }
     }
@@ -158,7 +164,8 @@ class DailyViewModel(
                 repository.setTaskCompleted(task, todayDate, completed)
                 notice.value = null
             } catch (e: Exception) {
-                notice.value = e.message ?: "Não foi possível concluir a tarefa"
+                notice.value = application.localizedValidationMessage(e.message)
+                    ?: application.localizedString(R.string.daily_error_complete_task, "Não foi possível concluir a tarefa")
             }
         }
     }
@@ -169,7 +176,8 @@ class DailyViewModel(
                 repository.deleteTask(task.id)
                 notice.value = null
             } catch (e: Exception) {
-                notice.value = e.message ?: "Não foi possível excluir a tarefa"
+                notice.value = application.localizedValidationMessage(e.message)
+                    ?: application.localizedString(R.string.daily_error_delete_task, "Não foi possível excluir a tarefa")
             }
         }
     }
@@ -180,7 +188,8 @@ class DailyViewModel(
                 repository.addWater(todayDate, ml)
                 notice.value = null
             } catch (e: Exception) {
-                notice.value = e.message ?: "Não foi possível registrar a água"
+                notice.value = application.localizedValidationMessage(e.message)
+                    ?: application.localizedString(R.string.daily_error_add_water, "Não foi possível registrar a água")
             }
         }
     }
@@ -191,7 +200,8 @@ class DailyViewModel(
                 repository.removeWater(todayDate, ml)
                 notice.value = null
             } catch (e: Exception) {
-                notice.value = e.message ?: "Não foi possível remover a água"
+                notice.value = application.localizedValidationMessage(e.message)
+                    ?: application.localizedString(R.string.daily_error_remove_water, "Não foi possível remover a água")
             }
         }
     }
@@ -205,7 +215,10 @@ class DailyViewModel(
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
                 val container = (application as GymFiikApplication).container
-                DailyViewModel(container.dailyRepository)
+                DailyViewModel(
+                    container.dailyRepository,
+                    application = application as Application,
+                )
             }
         }
     }

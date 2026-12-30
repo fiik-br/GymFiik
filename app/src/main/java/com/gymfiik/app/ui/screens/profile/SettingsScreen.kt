@@ -64,6 +64,11 @@ import com.gymfiik.app.domain.model.isFrameUnlocked
 import com.gymfiik.app.ui.components.GymFiikPrimaryButton
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.ThemeMode
+import com.gymfiik.app.ui.util.accentOptionLabel
+import com.gymfiik.app.ui.util.profileFrameTierLabel
+import com.gymfiik.app.ui.util.profileTitleLabel
+import com.gymfiik.app.ui.util.sexLabel
+import com.gymfiik.app.ui.util.themeModeLabel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -152,7 +157,7 @@ fun SettingsScreen(
                             )
                         }
                         Text(
-                            text = themeMode.label,
+                            text = themeModeLabel(themeMode),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                         )
@@ -199,7 +204,7 @@ fun SettingsScreen(
                             )
                         }
                         Text(
-                            text = AccentOptions.resolve(accentArgb).label,
+                            text = accentOptionLabel(AccentOptions.resolve(accentArgb)),
                             style = MaterialTheme.typography.labelLarge,
                             color = AccentOptions.resolve(accentArgb).color,
                         )
@@ -734,7 +739,13 @@ private fun ProfileInfoDialog(
                             selected = frameTier == frame.tierIndex,
                             onClick = { if (unlocked) frameTier = frame.tierIndex },
                             enabled = unlocked,
-                            label = { Text(if (unlocked) frame.name.removePrefix("Moldura ") else "🔒 ${frame.name.removePrefix("Moldura ")}") },
+                            label = {
+                                val tierName = profileFrameTierLabel(frame)
+                                Text(
+                                    if (unlocked) tierName
+                                    else stringResource(R.string.profile_locked_label, tierName),
+                                )
+                            },
                         )
                     }
                 }
@@ -746,7 +757,13 @@ private fun ProfileInfoDialog(
                             selected = titleId == title.id,
                             onClick = { if (unlocked) titleId = if (titleId == title.id) null else title.id },
                             enabled = unlocked,
-                            label = { Text(if (unlocked) title.label else "🔒 ${title.label}") },
+                            label = {
+                                val titleName = profileTitleLabel(title)
+                                Text(
+                                    if (unlocked) titleName
+                                    else stringResource(R.string.profile_locked_label, titleName),
+                                )
+                            },
                         )
                     }
                 }
@@ -756,13 +773,3 @@ private fun ProfileInfoDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
-
-@Composable
-private fun sexLabel(sex: Sex): String =
-    stringResource(
-        when (sex) {
-            Sex.HOMEM -> R.string.sex_male
-            Sex.MULHER -> R.string.sex_female
-            Sex.UNSPECIFIED -> R.string.sex_unspecified
-        },
-    )

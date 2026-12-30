@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.templates
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
@@ -7,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.Exercise
 import com.gymfiik.app.domain.model.MUSCLE_GROUPS
 import com.gymfiik.app.domain.model.WorkoutTemplate
@@ -19,6 +21,8 @@ import com.gymfiik.app.domain.model.validateTemplateExerciseTargets
 import com.gymfiik.app.domain.model.validateWorkoutTemplateInput
 import com.gymfiik.app.repository.ExerciseRepository
 import com.gymfiik.app.repository.WorkoutRepository
+import com.gymfiik.app.ui.util.localizedString
+import com.gymfiik.app.ui.util.localizedValidationMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -128,6 +132,7 @@ internal fun targetedTemplateExerciseUpdates(
 class WorkoutTemplateViewModel(
     private val workoutRepository: WorkoutRepository,
     private val exerciseRepository: ExerciseRepository,
+    private val application: Application? = null,
 ) : ViewModel() {
 
     /** Every ficha; the list screen shows active ones first and archived ones for reactivation. */
@@ -170,7 +175,13 @@ class WorkoutTemplateViewModel(
 
     private suspend fun loadForm(templateId: Long): WorkoutTemplateFormState {
         val template = workoutRepository.getTemplateById(templateId)
-            ?: return WorkoutTemplateFormState(loaded = true, saveError = "Ficha não encontrada")
+            ?: return WorkoutTemplateFormState(
+                loaded = true,
+                saveError = application.localizedString(
+                    R.string.template_error_not_found,
+                    "Ficha não encontrada",
+                ),
+            )
         val lines = workoutRepository.getTemplateExercises(templateId)
         val exercisesById = exerciseRepository
             .getExercisesByIds(lines.map { it.exerciseId })
@@ -182,7 +193,14 @@ class WorkoutTemplateViewModel(
                 // The FK guarantees the exercise exists; the fallback is
                 // pure defense for a hand-edited database.
                 exercise = exercisesById[line.exerciseId]
-                    ?: Exercise(id = line.exerciseId, name = "Exercício ${line.exerciseId}"),
+                    ?: Exercise(
+                        id = line.exerciseId,
+                        name = application.localizedString(
+                            R.string.session_exercise_fallback,
+                            "Exercício %1\$d",
+                            line.exerciseId,
+                        ),
+                    ),
                 targetSets = line.targetSets?.toString().orEmpty(),
                 targetRepsMin = line.targetRepsMin?.toString().orEmpty(),
                 targetRepsMax = line.targetRepsMax?.toString().orEmpty(),
@@ -244,14 +262,24 @@ class WorkoutTemplateViewModel(
     ) {
         viewModelScope.launch {
             val result = runCatching {
-                require(muscleGroup in MUSCLE_GROUPS) { "Escolha um grupo muscular" }
+                require(muscleGroup in MUSCLE_GROUPS) {
+                    application.localizedString(
+                        R.string.exercise_choose_muscle_group,
+                        "Escolha um grupo muscular",
+                    )
+                }
                 require(validateExerciseInput(name, primaryMuscleGroup = muscleGroup).valid) {
-                    "Informe um nome válido"
+                    application.localizedString(R.string.exercise_invalid_name, "Informe um nome válido")
                 }
                 val duplicate = exerciseRepository.getAllExercises().any {
                     normalizedExerciseName(it.name) == normalizedExerciseName(name)
                 }
-                require(!duplicate) { "Esse exercício já está no catálogo" }
+                require(!duplicate) {
+                    application.localizedString(
+                        R.string.exercise_already_in_catalog,
+                        "Esse exercício já está no catálogo",
+                    )
+                }
                 exerciseRepository.saveExercise(
                     Exercise(name = name.trim(), primaryMuscleGroup = muscleGroup),
                 )
@@ -316,17 +344,32 @@ class WorkoutTemplateViewModel(
         if (!state.loaded || !canSubmitTemplateForm(state)) return
         val nameValidation = validateWorkoutTemplateInput(state.name)
         if (!nameValidation.valid) {
-            _formState.update { it.copy(nameError = nameValidation.message) }
+            _formState.update {
+                it.copy(nameError = application.localizedValidationMessage(nameValidation.message))
+            }
             return
         }
         if (state.lines.isEmpty()) {
-            _formState.update { it.copy(linesError = "Adicione pelo menos um exercício à ficha") }
+            _formState.update {
+                it.copy(
+                    linesError = application.localizedString(
+                        R.string.template_error_need_exercise,
+                        "Adicione pelo menos um exercício à ficha",
+                    ),
+                )
+            }
             return
         }
         val unparseable = state.lines.firstOrNull(::hasUnparseableTarget)
         if (unparseable != null) {
             _formState.update {
-                it.copy(targetError = "Alvos de \"${unparseable.exercise.name}\": use apenas números")
+                it.copy(
+                    targetError = application.localizedString(
+                        R.string.template_error_target_numbers,
+                        "Alvos de \"%1\$s\": use apenas números",
+                        unparseable.exercise.name,
+                    ),
+                )
             }
             return
         }
@@ -352,7 +395,14 @@ class WorkoutTemplateViewModel(
             )
             if (!validation.valid) {
                 _formState.update {
-                    it.copy(targetError = "\"${draft.exercise.name}\": ${validation.message}")
+                    it.copy(
+                        targetError = application.localizedString(
+                            R.string.template_error_target_line,
+                            "\"%1\$s\": %2\$s",
+                            draft.exercise.name,
+                            application.localizedValidationMessage(validation.message).orEmpty(),
+                        ),
+                    )
                 }
                 return
             }
@@ -388,9 +438,23 @@ class WorkoutTemplateViewModel(
                 }
                 _formState.update { it.copy(saving = false, saved = true) }
             } catch (e: IllegalArgumentException) {
-                _formState.update { it.copy(saving = false, saveError = e.message ?: "Ficha inválida") }
+                _formState.update {
+                    it.copy(
+                        saving = false,
+                        saveError = application.localizedValidationMessage(e.message)
+                            ?: application.localizedString(R.string.template_invalid, "Ficha inválida"),
+                    )
+                }
             } catch (e: Exception) {
-                _formState.update { it.copy(saving = false, saveError = "Erro ao salvar a ficha") }
+                _formState.update {
+                    it.copy(
+                        saving = false,
+                        saveError = application.localizedString(
+                            R.string.template_error_save,
+                            "Erro ao salvar a ficha",
+                        ),
+                    )
+                }
             }
         }
     }
@@ -451,9 +515,13 @@ class WorkoutTemplateViewModel(
             try {
                 action()
             } catch (e: IllegalArgumentException) {
-                _listError.value = e.message ?: "Ficha não encontrada"
+                _listError.value = application.localizedValidationMessage(e.message)
+                    ?: application.localizedString(R.string.template_error_not_found, "Ficha não encontrada")
             } catch (e: Exception) {
-                _listError.value = "Erro ao atualizar a ficha"
+                _listError.value = application.localizedString(
+                    R.string.template_error_update,
+                    "Erro ao atualizar a ficha",
+                )
             }
         }
     }
@@ -476,7 +544,11 @@ class WorkoutTemplateViewModel(
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
                 val container = (application as GymFiikApplication).container
-                WorkoutTemplateViewModel(container.workoutRepository, container.exerciseRepository)
+                WorkoutTemplateViewModel(
+                    container.workoutRepository,
+                    container.exerciseRepository,
+                    application as Application,
+                )
             }
         }
     }

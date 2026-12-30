@@ -24,6 +24,9 @@ import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalAppLocale
 import com.gymfiik.app.ui.components.exerciseDisplayName
+import com.gymfiik.app.ui.util.chartBucketLabel
+import com.gymfiik.app.ui.util.sessionDisplayTitle
+import com.gymfiik.app.ui.util.sessionDurationText
 
 /**
  * "Detalhes — {período}": everything about the workouts and loads of the
@@ -82,7 +85,7 @@ fun ChartDetailsSheet(
                     DetailStat(
                         label = stringResource(R.string.chart_peak),
                         value = detail.bestBucket?.let { bucket ->
-                            "${bucket.label} · ${formatVolumeShort(bucket.valueKg, appLocale)}"
+                            "${chartBucketLabel(bucket)} · ${formatVolumeShort(bucket.valueKg, appLocale)}"
                         } ?: "—",
                         modifier = Modifier.weight(1f),
                     )
@@ -99,8 +102,13 @@ fun ChartDetailsSheet(
                         detail.topExercises.forEachIndexed { index, (name, volume) ->
                             if (index > 0) GymFiikPanelDivider()
                             GymFiikPanelRow {
+                                val displayName = if (name == "Exercício removido") {
+                                    stringResource(R.string.chart_exercise_removed)
+                                } else {
+                                    exerciseDisplayName(name)
+                                }
                                 Text(
-                                    exerciseDisplayName(name),
+                                    displayName,
                                     style = MaterialTheme.typography.bodyLarge,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -127,9 +135,9 @@ fun ChartDetailsSheet(
                             if (index > 0) GymFiikPanelDivider()
                             GymFiikPanelRow {
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(line.title, style = MaterialTheme.typography.titleMedium)
+                                    Text(sessionDisplayTitle(line.title), style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        "${line.dateLabel} · ${line.durationLabel}",
+                                        "${line.dateLabel} · ${sessionDurationText(line.durationLabel)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

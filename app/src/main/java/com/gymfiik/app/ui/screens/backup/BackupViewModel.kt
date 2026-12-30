@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
 import com.gymfiik.app.R
 import com.gymfiik.app.ui.util.GymLog
+import com.gymfiik.app.ui.util.localizedString
 import com.gymfiik.app.data.backup.BackupPayload
 import com.gymfiik.app.data.backup.BackupManager
 import com.gymfiik.app.data.backup.BackupPasswordPolicy
@@ -86,7 +87,20 @@ class BackupViewModel(
 
     /** Generates the encrypted document; the screen follows with the SAF picker. */
     fun export(password: String, confirmPassword: String) {
-        BackupPasswordPolicy.validate(password)?.let { problem ->
+        BackupPasswordPolicy.validate(password)?.let {
+            val problem = if (password.length < BackupPasswordPolicy.MIN_LENGTH) {
+                application.localizedString(
+                    R.string.backup_password_too_short,
+                    "A senha precisa ter pelo menos %1\$d caracteres.",
+                    BackupPasswordPolicy.MIN_LENGTH,
+                )
+            } else {
+                application.localizedString(
+                    R.string.backup_password_too_long,
+                    "A senha pode ter no máximo %1\$d caracteres.",
+                    BackupPasswordPolicy.MAX_LENGTH,
+                )
+            }
             _state.value = _state.value.copy(
                 message = problem,
                 isError = true,
@@ -96,7 +110,10 @@ class BackupViewModel(
         }
         if (password != confirmPassword) {
             _state.value = _state.value.copy(
-                message = "As senhas não conferem.",
+                message = application.localizedString(
+                    R.string.backup_passwords_mismatch,
+                    "As senhas não conferem.",
+                ),
                 isError = true,
                 messageFromImport = false,
             )
@@ -115,21 +132,30 @@ class BackupViewModel(
             } catch (e: BackupTooLargeException) {
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "O backup excede o limite de 32 MiB. Remova algumas fotos e tente novamente.",
+                    message = application.localizedString(
+                        R.string.backup_error_too_large,
+                        "O backup excede o limite de 32 MiB. Remova algumas fotos e tente novamente.",
+                    ),
                     isError = true,
                     messageFromImport = false,
                 )
             } catch (e: BackupPhotoUnavailableException) {
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Uma foto referenciada não pôde ser lida. Substitua ou remova a foto e tente novamente.",
+                    message = application.localizedString(
+                        R.string.backup_error_photo_unavailable,
+                        "Uma foto referenciada não pôde ser lida. Substitua ou remova a foto e tente novamente.",
+                    ),
                     isError = true,
                     messageFromImport = false,
                 )
             } catch (e: CorruptBackupException) {
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Há dados locais inválidos que impedem um backup íntegro.",
+                    message = application.localizedString(
+                        R.string.backup_error_corrupt_local,
+                        "Há dados locais inválidos que impedem um backup íntegro.",
+                    ),
                     isError = true,
                     messageFromImport = false,
                 )
@@ -137,7 +163,10 @@ class BackupViewModel(
                 GymLog.e(application, TAG, R.string.log_backup_generate, "Falha ao gerar o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Não foi possível gerar o backup.",
+                    message = application.localizedString(
+                        R.string.backup_error_generate,
+                        "Não foi possível gerar o backup.",
+                    ),
                     isError = true,
                     messageFromImport = false,
                 )
@@ -171,13 +200,19 @@ class BackupViewModel(
                 _state.value = _state.value.copy(
                     busyOperation = null,
                     readyBackup = null,
-                    savedMessage = "Backup salvo. Guarde a senha: sem ela o arquivo não abre.",
+                    savedMessage = application.localizedString(
+                        R.string.backup_saved_message,
+                        "Backup salvo. Guarde a senha: sem ela o arquivo não abre.",
+                    ),
                 )
             } catch (e: Exception) {
                 GymLog.e(application, TAG, R.string.log_backup_save, "Falha ao salvar o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Não foi possível salvar o backup.",
+                    message = application.localizedString(
+                        R.string.backup_error_save,
+                        "Não foi possível salvar o backup.",
+                    ),
                     isError = true,
                     messageFromImport = false,
                 )
@@ -210,13 +245,19 @@ class BackupViewModel(
                     importBytes = bytes,
                     pendingRestore = null,
                     restoredMessage = null,
-                    message = "Arquivo carregado. Digite a senha dele para continuar.",
+                    message = application.localizedString(
+                        R.string.backup_loaded_message,
+                        "Arquivo carregado. Digite a senha dele para continuar.",
+                    ),
                 )
             } catch (e: BackupTooLargeException) {
                 GymLog.e(application, TAG, R.string.log_backup_size, "Backup recusado por tamanho", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "O arquivo é grande demais para ser um backup do GymFiik.",
+                    message = application.localizedString(
+                        R.string.backup_error_file_too_large,
+                        "O arquivo é grande demais para ser um backup do GymFiik.",
+                    ),
                     isError = true,
                     messageFromImport = true,
                 )
@@ -224,7 +265,10 @@ class BackupViewModel(
                 GymLog.e(application, TAG, R.string.log_backup_read, "Falha ao ler o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Não foi possível ler o arquivo.",
+                    message = application.localizedString(
+                        R.string.backup_error_read,
+                        "Não foi possível ler o arquivo.",
+                    ),
                     isError = true,
                     messageFromImport = true,
                 )
@@ -237,7 +281,10 @@ class BackupViewModel(
         val bytes = _state.value.importBytes ?: return
         if (BackupPasswordPolicy.isTooLong(password)) {
             _state.value = _state.value.copy(
-                message = "Senha inválida.",
+                message = application.localizedString(
+                    R.string.backup_password_invalid,
+                    "Senha inválida.",
+                ),
                 isError = true,
                 messageFromImport = true,
             )
@@ -261,14 +308,20 @@ class BackupViewModel(
             } catch (e: InvalidBackupPasswordException) {
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Senha incorreta ou arquivo corrompido.",
+                    message = application.localizedString(
+                        R.string.backup_error_wrong_password,
+                        "Senha incorreta ou arquivo corrompido.",
+                    ),
                     isError = true,
                     messageFromImport = true,
                 )
             } catch (e: CorruptBackupException) {
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Este arquivo não é um backup do GymFiik.",
+                    message = application.localizedString(
+                        R.string.backup_error_not_backup,
+                        "Este arquivo não é um backup do GymFiik.",
+                    ),
                     isError = true,
                     messageFromImport = true,
                 )
@@ -276,7 +329,10 @@ class BackupViewModel(
                 GymLog.e(application, TAG, R.string.log_backup_open, "Falha ao abrir o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Não foi possível abrir o backup.",
+                    message = application.localizedString(
+                        R.string.backup_error_open,
+                        "Não foi possível abrir o backup.",
+                    ),
                     isError = true,
                     messageFromImport = true,
                 )
@@ -299,17 +355,46 @@ class BackupViewModel(
                     importBytes = null,
                     documentLoaded = false,
                     restoredMessage = with(summary) {
-                        "Restaurado: $templates fichas, $sessions treinos, " +
-                            "$metrics métricas e $photos fotos." +
-                            (if (profileApplied) "" else " A foto de perfil não foi aplicada.") +
-                            (if (accentApplied) "" else " A cor do app não foi aplicada.")
+                        buildString {
+                            append(
+                                application.localizedString(
+                                    R.string.backup_restored_message,
+                                    "Restaurado: %1\$d fichas, %2\$d treinos, %3\$d métricas e %4\$d fotos.",
+                                    templates,
+                                    sessions,
+                                    metrics,
+                                    photos,
+                                )
+                            )
+                            if (!profileApplied) {
+                                append(' ')
+                                append(
+                                    application.localizedString(
+                                        R.string.backup_restore_photo_not_applied,
+                                        "A foto de perfil não foi aplicada.",
+                                    )
+                                )
+                            }
+                            if (!accentApplied) {
+                                append(' ')
+                                append(
+                                    application.localizedString(
+                                        R.string.backup_restore_accent_not_applied,
+                                        "A cor do app não foi aplicada.",
+                                    )
+                                )
+                            }
+                        }
                     },
                 )
             } catch (e: Exception) {
                 GymLog.e(application, TAG, R.string.log_backup_restore, "Falha ao restaurar o backup", e)
                 _state.value = _state.value.copy(
                     busyOperation = null,
-                    message = "Não foi possível restaurar o backup.",
+                    message = application.localizedString(
+                        R.string.backup_error_restore,
+                        "Não foi possível restaurar o backup.",
+                    ),
                     isError = true,
                     messageFromImport = true,
                 )

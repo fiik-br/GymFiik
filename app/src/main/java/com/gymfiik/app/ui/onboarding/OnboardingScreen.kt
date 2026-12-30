@@ -82,6 +82,8 @@ import com.gymfiik.app.ui.screens.profile.ProfileMediaViewModel
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.ThemeMode
+import com.gymfiik.app.ui.util.accentOptionLabel
+import com.gymfiik.app.ui.util.themeModeLabel
 import kotlinx.coroutines.launch
 
 private enum class OnboardingStep(
@@ -255,7 +257,7 @@ fun OnboardingScreen(
                             )
                             OnboardingStep.THEME -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ThemeMode.entries.forEach { mode ->
-                                    ChoiceChip(mode.label, mode == themeMode, animatedAccent) {
+                                    ChoiceChip(themeModeLabel(mode), mode == themeMode, animatedAccent) {
                                         scope.launch { repository.setThemeMode(mode) }
                                     }
                                 }
@@ -358,7 +360,7 @@ private fun AccentGrid(currentArgb: Int, accent: Color, onPick: (Int) -> Unit) {
             ) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(26.dp).clip(CircleShape).background(opt.color))
-                    Text(opt.label, Modifier.weight(1f))
+                    Text(accentOptionLabel(opt), Modifier.weight(1f))
                     if (selected) Icon(Icons.Filled.Add, contentDescription = null, tint = accent)
                 }
             }

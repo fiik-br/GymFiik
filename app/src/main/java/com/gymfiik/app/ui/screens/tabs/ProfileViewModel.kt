@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.tabs
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
@@ -7,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.BodyMetricEntry
 import com.gymfiik.app.domain.model.Sex
 import com.gymfiik.app.domain.model.RankingProgress
@@ -24,6 +26,7 @@ import com.gymfiik.app.ui.screens.home.ongoingSession
 import com.gymfiik.app.ui.screens.home.sessionTitle
 import com.gymfiik.app.ui.theme.AccentOptions
 import com.gymfiik.app.ui.theme.ThemeMode
+import com.gymfiik.app.ui.util.localizedString
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
@@ -271,6 +274,7 @@ class ProfileViewModel(
     private val settingsRepository: SettingsRepository,
     private val dailyRepository: com.gymfiik.app.repository.DailyRepository? = null,
     private val challengeRepository: com.gymfiik.app.repository.ChallengeRepository? = null,
+    private val application: Application? = null,
 ) : ViewModel() {
 
     /** ARGB of the accent chosen in "Cor do app". */
@@ -422,7 +426,21 @@ class ProfileViewModel(
             ongoing = ongoing,
             lastSession = last,
             lastSessionTitle = last?.let {
-                sessionTitle(it, templates.associateBy { template -> template.id })
+                sessionTitle(
+                    it,
+                    templates.associateBy { template -> template.id },
+                    templateFallback = { id ->
+                        application.localizedString(
+                            R.string.template_fallback_name,
+                            "Ficha #%1\$d",
+                            id,
+                        )
+                    },
+                    freeWorkoutLabel = application.localizedString(
+                        R.string.session_free_workout,
+                        "Treino livre",
+                    ),
+                )
             },
             activeTemplates = templates.filter { it.active },
             latestBodyMetric = entries.firstOrNull(),
@@ -573,7 +591,10 @@ class ProfileViewModel(
                 )
             }
             val counts = sessions.filter { it.finishedAt != null }
-                .groupingBy { it.templateName ?: it.templateId?.toString() ?: "Treino livre" }
+                .groupingBy {
+                    it.templateName ?: it.templateId?.toString()
+                        ?: application.localizedString(R.string.session_free_workout, "Treino livre")
+                }
                 .eachCount()
             val topTemplate = counts.maxByOrNull { it.value }?.key
             com.gymfiik.app.domain.model.buildMonthlyRecap(
@@ -599,6 +620,7 @@ class ProfileViewModel(
                     container.settingsRepository,
                     container.dailyRepository,
                     container.challengeRepository,
+                    application as Application,
                 )
             }
         }

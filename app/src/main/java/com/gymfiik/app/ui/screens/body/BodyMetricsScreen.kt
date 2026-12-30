@@ -18,6 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -25,9 +28,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,8 +52,11 @@ import com.gymfiik.app.ui.components.gymFiikPanelItemShape
 import com.gymfiik.app.ui.components.formatDecimalValue
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalAppLocale
+import com.gymfiik.app.ui.util.metricKindLabel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.io.IOException
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 internal fun formatBodyMetricDate(
@@ -89,9 +97,30 @@ fun BodyMetricsScreen(
     var selectedKind by remember { mutableStateOf<BodyMetricKind?>(null) }
     val effectiveKind = availableKinds.firstOrNull { it == selectedKind }
         ?: availableKinds.firstOrNull()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val csvSuccess = stringResource(R.string.metrics_csv_success)
+    val csvError = stringResource(R.string.metrics_csv_error)
+    val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) {
+            try {
+                val output = context.contentResolver.openOutputStream(uri, "wt")
+                    ?: throw IOException("Unable to open output stream")
+                output.use { out -> out.write(bodyMetricsCsv(entries, context).toByteArray()) }
+                scope.launch { snackbarHostState.showSnackbar(csvSuccess) }
+            } catch (e: Exception) {
+                scope.launch { snackbarHostState.showSnackbar(csvError) }
+            }
+        }
+    }
 
+    Scaffold(
+        containerColor = Color.Transparent,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { scaffoldPadding ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 28.dp, bottom = 96.dp),
     ) {
         item(key = "header") {
@@ -104,16 +133,6 @@ fun BodyMetricsScreen(
             }
         }
         item(key = "body-map") {
-            val context = LocalContext.current
-            val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-                uri?.let { target ->
-                    runCatching {
-                        context.contentResolver.openOutputStream(target, "wt")?.use { out ->
-                            out.write(bodyMetricsCsv(entries).toByteArray())
-                        }
-                    }
-                }
-            }
             Box(modifier = Modifier.padding(bottom = 18.dp)) { BodyMapPanel(latest, sex, entries.getOrNull(1), measuredProgress(latest)) }
             androidx.compose.material3.TextButton(
                 onClick = { csvLauncher.launch("metricas.csv") },
@@ -150,8 +169,8 @@ fun BodyMetricsScreen(
                 GymFiikEmptyState(
                     state = EmptyStateUi(
                         title = stringResource(R.string.metrics_none),
-                        description = "Registre peso ou medidas para acompanhar sua evolução.",
-                        actionLabel = "Adicionar agora",
+                        description = stringResource(R.string.metrics_empty_description),
+                        actionLabel = stringResource(R.string.metrics_empty_action),
                     ),
                     onAction = onAddEntry,
                 )
@@ -171,6 +190,7 @@ fun BodyMetricsScreen(
                 }
             }
         }
+    }
     }
 }
 
@@ -205,7 +225,7 @@ private fun BodyMetricTrendPanel(
                     FilterChip(
                         selected = option == kind,
                         onClick = { onKindSelected(option) },
-                        label = { Text(bodyMetricKindLabel(option)) },
+                        label = { Text(metricKindLabel(option)) },
                     )
                 }
             }
@@ -350,10 +370,20 @@ private fun measuredProgress(entry: BodyMetricEntry?): Float {
 
 
 /** Exportação offline das métricas em CSV (texto, sem dependências). */
-fun bodyMetricsCsv(entries: List<BodyMetricEntry>): String {
+fun bodyMetricsCsv(entries: List<BodyMetricEntry>, context: Context? = null): String {
+    fun label(id: Int, fallback: String): String = context?.getString(id) ?: fallback
     val header = listOf(
-        "data", "peso_kg", "gordura_%", "peito_cm", "cintura_cm", "quadril_cm",
-        "braco_esq_cm", "braco_dir_cm", "coxa_esq_cm", "coxa_dir_cm", "observacoes",
+        label(R.string.metrics_csv_date, "data"),
+        label(R.string.metrics_csv_weight_kg, "peso_kg"),
+        label(R.string.metrics_csv_body_fat_percent, "gordura_%"),
+        label(R.string.metrics_csv_chest_cm, "peito_cm"),
+        label(R.string.metrics_csv_waist_cm, "cintura_cm"),
+        label(R.string.metrics_csv_hips_cm, "quadril_cm"),
+        label(R.string.metrics_csv_left_arm_cm, "braco_esq_cm"),
+        label(R.string.metrics_csv_right_arm_cm, "braco_dir_cm"),
+        label(R.string.metrics_csv_left_thigh_cm, "coxa_esq_cm"),
+        label(R.string.metrics_csv_right_thigh_cm, "coxa_dir_cm"),
+        label(R.string.metrics_csv_notes, "observacoes"),
     )
     fun cell(value: String): String = "\"" + value.replace("\"", "\"\"") + "\""
     fun num(v: Double?): String = v?.let { formatDecimalValue(it) } ?: ""
@@ -366,19 +396,3 @@ fun bodyMetricsCsv(entries: List<BodyMetricEntry>): String {
     }
     return (listOf(header.joinToString(",")) + rows).joinToString("\n")
 }
-
-@Composable
-private fun bodyMetricKindLabel(kind: BodyMetricKind): String =
-    stringResource(
-        when (kind) {
-            BodyMetricKind.WEIGHT -> R.string.metrics_weight
-            BodyMetricKind.BODY_FAT -> R.string.metrics_body_fat
-            BodyMetricKind.CHEST -> R.string.metrics_chest
-            BodyMetricKind.WAIST -> R.string.metrics_waist
-            BodyMetricKind.HIP -> R.string.metrics_hips
-            BodyMetricKind.LEFT_ARM -> R.string.metrics_left_arm
-            BodyMetricKind.RIGHT_ARM -> R.string.metrics_right_arm
-            BodyMetricKind.LEFT_THIGH -> R.string.metrics_left_thigh
-            BodyMetricKind.RIGHT_THIGH -> R.string.metrics_right_thigh
-        },
-    )

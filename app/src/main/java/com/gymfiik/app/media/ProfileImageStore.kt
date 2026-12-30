@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Bitmap.CompressFormat
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -124,11 +125,10 @@ class ProfileImageStore(
     private fun Bitmap.resizeWithin(maxDimension: Int): Bitmap {
         val largestSide = maxOf(width, height)
         if (largestSide <= maxDimension) return this
-        val scale = maxDimension.toFloat() / largestSide
-        return Bitmap.createScaledBitmap(
-            this,
-            (width * scale).roundToInt().coerceAtLeast(1),
-            (height * scale).roundToInt().coerceAtLeast(1),
+        val ratio = maxDimension.toFloat() / largestSide
+        return scale(
+            (width * ratio).roundToInt().coerceAtLeast(1),
+            (height * ratio).roundToInt().coerceAtLeast(1),
             true,
         )
     }

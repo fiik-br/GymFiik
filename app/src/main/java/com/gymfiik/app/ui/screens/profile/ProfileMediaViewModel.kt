@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.profile
 
+import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -8,9 +9,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
 import com.gymfiik.app.media.ProfileImageKind
 import com.gymfiik.app.media.ProfileImageStore
 import com.gymfiik.app.repository.SettingsRepository
+import com.gymfiik.app.ui.util.localizedString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +36,7 @@ data class ProfileMediaUiState(
 class ProfileMediaViewModel(
     private val imageStore: ProfileImageStore,
     private val settingsRepository: SettingsRepository,
+    private val application: Application? = null,
 ) : ViewModel() {
 
     private val busy = MutableStateFlow(false)
@@ -71,7 +75,10 @@ class ProfileMediaViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error.value = e.message ?: "Não foi possível atualizar a imagem"
+                error.value = e.message ?: application.localizedString(
+                    R.string.profile_media_error_update,
+                    "Não foi possível atualizar a imagem",
+                )
             } finally {
                 busy.value = false
             }
@@ -91,7 +98,10 @@ class ProfileMediaViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error.value = e.message ?: "Não foi possível remover a imagem"
+                error.value = e.message ?: application.localizedString(
+                    R.string.profile_media_error_remove,
+                    "Não foi possível remover a imagem",
+                )
             } finally {
                 busy.value = false
             }
@@ -113,7 +123,11 @@ class ProfileMediaViewModel(
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
                 val container = (application as GymFiikApplication).container
-                ProfileMediaViewModel(container.profileImageStore, container.settingsRepository)
+                ProfileMediaViewModel(
+                    container.profileImageStore,
+                    container.settingsRepository,
+                    application as Application,
+                )
             }
         }
     }

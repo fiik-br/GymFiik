@@ -1,7 +1,7 @@
 package com.gymfiik.app.data.backup
 
 import android.content.Context
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.gymfiik.app.GymFiikApplication
@@ -50,7 +50,7 @@ class AutoBackupWorker(
                 settings = settings,
                 passwordProvider = { secret },
                 folderFactory = { uri ->
-                    SafBackupFolder(Uri.parse(uri), applicationContext.contentResolver)
+                    SafBackupFolder(uri.toUri(), applicationContext.contentResolver)
                 },
                 buildDocument = container.backupManager::buildBackupDocument,
             )

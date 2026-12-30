@@ -2,10 +2,9 @@ package com.gymfiik.app.data.update
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import java.io.File
 
 /**
@@ -14,9 +13,7 @@ import java.io.File
  */
 class ApkInstaller(private val context: Context) {
 
-    fun canInstall(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-            context.packageManager.canRequestPackageInstalls()
+    fun canInstall(): Boolean = context.packageManager.canRequestPackageInstalls()
 
     fun install(file: File) {
         val uri = FileProvider.getUriForFile(
@@ -35,7 +32,7 @@ class ApkInstaller(private val context: Context) {
     /** Tela do sistema para permitir instalar atualizações deste app. */
     fun openInstallPermissionSettings() {
         val perApp = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
-            data = Uri.parse("package:${context.packageName}")
+            data = "package:${context.packageName}".toUri()
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { context.startActivity(perApp) }.onFailure {

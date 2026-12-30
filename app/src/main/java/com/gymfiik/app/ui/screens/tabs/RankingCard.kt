@@ -52,6 +52,9 @@ import com.gymfiik.app.domain.model.RankingProgress
 import com.gymfiik.app.domain.model.rankingRewards
 import com.gymfiik.app.ui.components.GymFiikPanel
 import com.gymfiik.app.R
+import com.gymfiik.app.ui.util.rankingLevelLabel
+import com.gymfiik.app.ui.util.rankingMedalLabel
+import com.gymfiik.app.ui.util.rankingPerkLabel
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import java.text.NumberFormat
 import java.util.Locale
@@ -72,7 +75,7 @@ fun RankingCard(
 ) {
     var showPass by remember { mutableStateOf(false) }
     val accent = LocalAccentColor.current
-    val rankingCd = stringResource(R.string.ranking_personal_cd, progress.current.label)
+    val rankingCd = stringResource(R.string.ranking_personal_cd, rankingLevelLabel(progress.current))
 
     GymFiikPanel(modifier = modifier) {
         Column(
@@ -97,7 +100,7 @@ fun RankingCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        text = progress.current.label,
+                        text = rankingLevelLabel(progress.current),
                         style = MaterialTheme.typography.headlineMedium,
                     )
                 }
@@ -122,7 +125,7 @@ fun RankingCard(
                 text = if (progress.next == null) {
                     stringResource(R.string.ranking_max_level)
                 } else {
-                    stringResource(R.string.ranking_points_to_next, formatRankingPoints(progress.pointsToNext ?: 0), progress.next.label)
+                    stringResource(R.string.ranking_points_to_next, formatRankingPoints(progress.pointsToNext ?: 0), rankingLevelLabel(progress.next))
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -177,7 +180,7 @@ private fun RankingPassSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = stringResource(R.string.ranking_current_line, progress.current.label, formatRankingPoints(progress.totalPoints)),
+                    text = stringResource(R.string.ranking_current_line, rankingLevelLabel(progress.current), formatRankingPoints(progress.totalPoints)),
                     style = MaterialTheme.typography.titleSmall,
                 )
                 if (progress.next != null) {
@@ -206,8 +209,9 @@ private fun RankingPassSheet(
             ) {
                 items(rewards, key = { it.level.index }) { reward ->
                     val level = reward.level
+                    val done = progress.totalPoints >= level.threshold
                     val state = when {
-                        progress.totalPoints >= level.threshold -> stringResource(R.string.ranking_state_done)
+                        done -> stringResource(R.string.ranking_state_done)
                         level.index == progress.current.index -> stringResource(R.string.ranking_state_here)
                         else -> stringResource(R.string.ranking_state_soon)
                     }
@@ -236,7 +240,7 @@ private fun RankingPassSheet(
                                 .background(tierColor(level.tier).copy(alpha = 0.22f)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (state == "Concluído") {
+                            if (done) {
                                 Icon(
                                     Icons.Filled.Check,
                                     contentDescription = stringResource(R.string.medals_completed),
@@ -253,18 +257,18 @@ private fun RankingPassSheet(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${level.label} · ${reward.medal}",
+                                text = "${rankingLevelLabel(level)} · ${rankingMedalLabel(reward)}",
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
-                                text = reward.perk,
+                                text = rankingPerkLabel(reward),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                text = formatRankingPoints(level.threshold) + " pts",
+                                text = stringResource(R.string.ranking_points_value, formatRankingPoints(level.threshold)),
                                 style = MaterialTheme.typography.labelMedium,
                             )
                             Text(
@@ -360,23 +364,23 @@ fun MedalShowcase(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        text = currentReward.level.label,
+                        text = rankingLevelLabel(currentReward.level),
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Text(
-                        text = currentReward.medal,
+                        text = rankingMedalLabel(currentReward),
                         style = MaterialTheme.typography.titleSmall,
                         color = tierColor(currentReward.level.tier),
                     )
                     Text(
-                        text = currentReward.perk,
+                        text = rankingPerkLabel(currentReward),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     progress.next?.let { next ->
                         val nextReward = rewards[next.index]
                         Text(
-                            text = stringResource(R.string.medals_next_short, nextReward.medal, formatRankingPoints(progress.pointsToNext ?: 0)),
+                            text = stringResource(R.string.medals_next_short, rankingMedalLabel(nextReward), formatRankingPoints(progress.pointsToNext ?: 0)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -395,13 +399,15 @@ fun MedalShowcase(
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(earnedRewards, key = { it.level.index }) { reward ->
+                    val levelLabel = rankingLevelLabel(reward.level)
+                    val medalLabel = rankingMedalLabel(reward)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                         modifier = Modifier
                             .clickable { selectedIndex = reward.level.index }
                             .semantics {
-                                contentDescription = "${reward.level.label}, ${reward.medal}. $completedCd"
+                                contentDescription = "$levelLabel, $medalLabel. $completedCd"
                             },
                     ) {
                         MedalDisc(
@@ -411,7 +417,7 @@ fun MedalShowcase(
                             size = 48.dp,
                         )
                         Text(
-                            text = reward.level.label,
+                            text = levelLabel,
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 1,
                         )
@@ -433,6 +439,8 @@ fun MedalShowcase(
                     rowRewards.forEach { reward ->
                         val unlocked = progress.totalPoints >= reward.level.threshold
                         val isCurrent = reward.level.index == progress.current.index
+                        val levelLabel = rankingLevelLabel(reward.level)
+                        val medalLabel = rankingMedalLabel(reward)
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -441,7 +449,7 @@ fun MedalShowcase(
                                 .clickable { selectedIndex = reward.level.index }
                                 .semantics {
                                     contentDescription =
-                                        "${reward.level.label}, ${reward.medal}. " +
+                                        "$levelLabel, $medalLabel. " +
                                             if (unlocked) completedCd else blockedCd
                                 },
                         ) {
@@ -452,7 +460,7 @@ fun MedalShowcase(
                                 size = 52.dp,
                             )
                             Text(
-                                text = reward.level.label,
+                                text = levelLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (unlocked) MaterialTheme.colorScheme.onSurface
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -473,14 +481,14 @@ fun MedalShowcase(
         val unlocked = progress.totalPoints >= reward.level.threshold
         AlertDialog(
             onDismissRequest = { selectedIndex = null },
-            title = { Text(reward.medal) },
+            title = { Text(rankingMedalLabel(reward)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = stringResource(R.string.medals_level_points, reward.level.label, formatRankingPoints(reward.level.threshold)),
+                        text = stringResource(R.string.medals_level_points, rankingLevelLabel(reward.level), formatRankingPoints(reward.level.threshold)),
                         style = MaterialTheme.typography.titleSmall,
                     )
-                    Text(reward.perk)
+                    Text(rankingPerkLabel(reward))
                     Text(
                         text = when {
                             unlocked && reward.level.index == progress.current.index ->

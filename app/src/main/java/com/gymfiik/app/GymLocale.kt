@@ -2,6 +2,7 @@ package com.gymfiik.app
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.core.content.edit
 import com.gymfiik.app.ui.theme.AppLanguage
 
 /**
@@ -24,12 +25,12 @@ object GymLocale {
 
     /** Espelho síncrono da escolha, lido no `attachBaseContext`. */
     fun save(context: Context, language: AppLanguage) {
+        // commit (não apply): o valor precisa estar no disco antes de
+        // um eventual reinício do processo ler o espelho.
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_LANGUAGE, language.storageValue)
-            // commit (não apply): o valor precisa estar no disco antes de
-            // um eventual reinício do processo ler o espelho.
-            .commit()
+            .edit(commit = true) {
+                putString(KEY_LANGUAGE, language.storageValue)
+            }
     }
 
     /** Escolha salva; `null` quando o app nunca gravou um idioma. */

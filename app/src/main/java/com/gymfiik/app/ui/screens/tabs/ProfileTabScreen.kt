@@ -65,6 +65,14 @@ import com.gymfiik.app.ui.screens.profile.ProfileHeader
 import com.gymfiik.app.ui.screens.profile.ProfileMediaViewModel
 import com.gymfiik.app.ui.theme.LocalAccentColor
 import com.gymfiik.app.ui.theme.LocalAppLocale
+import com.gymfiik.app.ui.util.achievementDetailText
+import com.gymfiik.app.ui.util.achievementTitleText
+import com.gymfiik.app.ui.util.challengeTypeLabel
+import com.gymfiik.app.ui.util.chartPeriodLabel
+import com.gymfiik.app.ui.util.companionAccessoryLabel
+import com.gymfiik.app.ui.util.companionStageLabel
+import com.gymfiik.app.ui.util.profileTitleLabel
+import com.gymfiik.app.ui.util.weeklyChestOpenedLabel
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
@@ -156,7 +164,7 @@ fun ProfileTabScreen(
                     modifier = Modifier.weight(1f),
                     label = stringResource(R.string.profile_last_workout),
                     value = lastSession?.let {
-                        sessionDurationLabel(it.startedAt, it.finishedAt) ?: "Em andamento"
+                        sessionDurationLabel(it.startedAt, it.finishedAt) ?: stringResource(R.string.history_in_progress)
                     } ?: "—",
                     detail = lastSession?.let { formatDateTime(it.startedAt, locale = LocalAppLocale.current) } ?: stringResource(R.string.profile_no_workouts_yet),
                     icon = { HourglassIcon() },
@@ -347,9 +355,9 @@ private fun AchievementsSection(state: ProfileUiState) {
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(achievement.title, style = MaterialTheme.typography.titleSmall)
+                            Text(achievementTitleText(achievement), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = achievement.detail,
+                                text = achievementDetailText(achievement),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -378,9 +386,14 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
     val context = androidx.compose.ui.platform.LocalContext.current
     val accent = LocalAccentColor.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val recapTitleLabel = com.gymfiik.app.domain.model.titleById(selectedTitleId)
+        ?.takeIf { state.ranking.current.index >= it.requiredLevelIndex }
+        ?.let { profileTitleLabel(it) }
+    val profileLabel = stringResource(R.string.nav_profile)
     val appLocale = LocalAppLocale.current
     val recapSaveFailedMessage = stringResource(R.string.profile_recap_save_failed)
     val recapGenerateFailedMessage = stringResource(R.string.profile_recap_generate_failed)
+    val shareRecapChooser = stringResource(R.string.profile_share_recap_chooser)
     var exportError by remember { mutableStateOf<String?>(null) }
     val saveLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.CreateDocument("image/png"),
@@ -451,16 +464,14 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                                 runCatching {
                                     val identity = RecapIdentity(
                                         displayName = displayName,
-                                        titleLabel = com.gymfiik.app.domain.model.titleById(selectedTitleId)
-                                            ?.takeIf { state.ranking.current.index >= it.requiredLevelIndex }
-                                            ?.label,
+                                        titleLabel = recapTitleLabel,
                                         accentArgb = accent.toArgb(),
                                         frameColorArgb = selectedFrameTier
                                             ?.let { com.gymfiik.app.domain.model.frameByTierIndex(it) }
                                             ?.takeIf { state.ranking.current.index >= it.requiredLevelIndex }
                                             ?.color?.let { colorToArgb(it) },
                                         photoPath = mediaState.selectedPhotoPath,
-                                        sexLabel = "Perfil",
+                                        sexLabel = profileLabel,
                                     )
                                     val bitmap = RecapImageFactory.render(r, state.ranking, identity, accent, locale = appLocale, context = context)
                                     pendingRecapBitmap = bitmap
@@ -476,7 +487,7 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                                         addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }
                                     context.startActivity(
-                                        android.content.Intent.createChooser(send, "Compartilhar retrospectiva"),
+                                        android.content.Intent.createChooser(send, shareRecapChooser),
                                     )
                                 }.onFailure {
                                     withContext(Dispatchers.Main) {
@@ -492,16 +503,14 @@ private fun MonthlyRecapCard(state: ProfileUiState, viewModel: ProfileViewModel)
                                 runCatching {
                                     val identity = RecapIdentity(
                                         displayName = displayName,
-                                        titleLabel = com.gymfiik.app.domain.model.titleById(selectedTitleId)
-                                            ?.takeIf { state.ranking.current.index >= it.requiredLevelIndex }
-                                            ?.label,
+                                        titleLabel = recapTitleLabel,
                                         accentArgb = accent.toArgb(),
                                         frameColorArgb = selectedFrameTier
                                             ?.let { com.gymfiik.app.domain.model.frameByTierIndex(it) }
                                             ?.takeIf { state.ranking.current.index >= it.requiredLevelIndex }
                                             ?.color?.let { colorToArgb(it) },
                                         photoPath = mediaState.selectedPhotoPath,
-                                        sexLabel = "Perfil",
+                                        sexLabel = profileLabel,
                                     )
                                     pendingRecapBitmap = RecapImageFactory.render(r, state.ranking, identity, accent, locale = appLocale, context = context)
                                 }.onFailure {
@@ -563,7 +572,7 @@ private fun StreakCompanionCard(state: ProfileUiState, viewModel: ProfileViewMod
                     )
                     Text(
                         text = stringResource(R.string.profile_companion, companionStageLabel(evolution.stage)) +
-                            (evolution.accessory?.let { " · " + stringResource(R.string.profile_accessory, it) } ?: ""),
+                            (evolution.accessory?.let { " · " + stringResource(R.string.profile_accessory, companionAccessoryLabel(it) ?: it) } ?: ""),
                         style = MaterialTheme.typography.labelLarge,
                         color = accent,
                     )
@@ -614,7 +623,7 @@ private fun StreakCompanionCard(state: ProfileUiState, viewModel: ProfileViewMod
             )
             chestReward?.let { chest ->
                 Text(
-                    text = stringResource(R.string.profile_chest_opened, chest.rewardLabel, chest.rewardXp),
+                    text = weeklyChestOpenedLabel(chest),
                     style = MaterialTheme.typography.titleSmall,
                     color = accent,
                 )
@@ -852,37 +861,3 @@ private fun CreateChallengeDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
     )
 }
-
-@Composable
-private fun companionStageLabel(stage: com.gymfiik.app.domain.model.CompanionStage): String =
-    stringResource(
-        when (stage) {
-            com.gymfiik.app.domain.model.CompanionStage.SEED -> R.string.companion_seed
-            com.gymfiik.app.domain.model.CompanionStage.SPROUT -> R.string.companion_sprout
-            com.gymfiik.app.domain.model.CompanionStage.FLAME -> R.string.companion_flame
-            com.gymfiik.app.domain.model.CompanionStage.BLAZE -> R.string.companion_blaze
-            com.gymfiik.app.domain.model.CompanionStage.LEGEND -> R.string.companion_legend
-        },
-    )
-
-@Composable
-private fun challengeTypeLabel(type: com.gymfiik.app.domain.model.ChallengeType): String =
-    stringResource(
-        when (type) {
-            com.gymfiik.app.domain.model.ChallengeType.SESSIONS -> R.string.challenge_type_sessions
-            com.gymfiik.app.domain.model.ChallengeType.WATER_GOAL_DAYS -> R.string.challenge_type_water_days
-            com.gymfiik.app.domain.model.ChallengeType.TASKS -> R.string.challenge_type_tasks
-            com.gymfiik.app.domain.model.ChallengeType.VOLUME_KG -> R.string.challenge_type_volume
-        },
-    )
-
-@Composable
-private fun chartPeriodLabel(period: ChartPeriod): String =
-    stringResource(
-        when (period) {
-            ChartPeriod.DIA -> R.string.profile_period_day
-            ChartPeriod.SEMANA -> R.string.profile_period_week
-            ChartPeriod.MES -> R.string.profile_period_month
-            ChartPeriod.ANO -> R.string.profile_period_year
-        },
-    )

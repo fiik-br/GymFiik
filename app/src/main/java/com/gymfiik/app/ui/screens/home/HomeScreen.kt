@@ -65,7 +65,8 @@ import com.gymfiik.app.ui.theme.gymFiikMonoMedium
 import com.gymfiik.app.domain.model.hasWeekdaySchedule
 import com.gymfiik.app.domain.model.isScheduledOn
 import com.gymfiik.app.domain.model.templateForWeekday
-import com.gymfiik.app.domain.model.weekdayShortLabel
+import com.gymfiik.app.ui.util.weekdayShortName
+import com.gymfiik.app.ui.util.weekdayShortNames
 import com.gymfiik.app.domain.model.weekdays
 import com.gymfiik.app.ui.components.exerciseDisplayName
 import java.time.DayOfWeek
@@ -296,6 +297,7 @@ private fun HeroSection(
     onEditTemplate: (Long) -> Unit,
     onOpenTemplates: () -> Unit,
 ) {
+    val weekdayNames = weekdayShortNames()
     val ongoing = state.ongoing
     val template = selectedHomeTemplate(state, selectedDay, selectedTemplateId)
     val templateIndex = template?.let { state.activeTemplates.indexOf(it) } ?: -1
@@ -390,7 +392,7 @@ private fun HeroSection(
                     FilterChip(
                         selected = day == selectedDay,
                         onClick = { onDaySelected(day) },
-                        label = { Text(weekdayShortLabel(day)) },
+                        label = { Text(weekdayShortName(day)) },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -442,7 +444,7 @@ private fun HeroSection(
                         text = stringResource(
                             R.string.home_days_label,
                             scheduled.weekdayMask.weekdays()
-                                .joinToString(", ") { weekdayShortLabel(it) },
+                                .joinToString(", ") { weekdayNames[it] ?: it.name },
                         ),
                         style = MaterialTheme.typography.labelMedium,
                         fontFamily = LocalMonoFontFamily.current,

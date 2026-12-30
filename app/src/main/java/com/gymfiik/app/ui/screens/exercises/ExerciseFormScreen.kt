@@ -86,9 +86,10 @@ fun ExerciseFormScreen(
     }
 
     val cameraUnavailableMessage = stringResource(R.string.camera_unavailable)
+    val cameraOpenFailedMessage = stringResource(R.string.exercise_camera_open_failed)
     fun launchCamera() {
         val uri = viewModel.prepareCapture() ?: run {
-            actionError = "Falha ao abrir a câmera"
+            actionError = cameraOpenFailedMessage
             return
         }
         val cameraIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {

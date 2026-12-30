@@ -8,11 +8,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
 import com.gymfiik.app.data.update.ApkDownloader
 import com.gymfiik.app.data.update.ApkInstaller
 import com.gymfiik.app.data.update.CachedUpdate
 import com.gymfiik.app.data.update.UpdateCheckOutcome
 import com.gymfiik.app.data.update.UpdateManager
+import com.gymfiik.app.ui.util.localizedString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,13 +81,26 @@ class UpdateViewModel(
             } catch (e: Exception) {
                 UpdateCheckOutcome.Failed(e.javaClass.simpleName)
             }
+            val application = getApplication<Application>()
             _manualMessage.value = when (outcome) {
-                UpdateCheckOutcome.Disabled -> "Verificação de atualizações desativada."
-                is UpdateCheckOutcome.Available -> "Nova versão ${outcome.update.versionName} disponível!"
-                UpdateCheckOutcome.UpToDate -> "Você já está na versão mais recente."
-                is UpdateCheckOutcome.Failed ->
-                    "Não foi possível verificar agora (${outcome.detail}). " +
-                        "Confira a internet e tente de novo."
+                UpdateCheckOutcome.Disabled -> application.localizedString(
+                    R.string.update_check_disabled,
+                    "Verificação de atualizações desativada.",
+                )
+                is UpdateCheckOutcome.Available -> application.localizedString(
+                    R.string.update_new_available,
+                    "Nova versão %1\$s disponível",
+                    outcome.update.versionName,
+                )
+                UpdateCheckOutcome.UpToDate -> application.localizedString(
+                    R.string.update_check_up_to_date,
+                    "Você já está na versão mais recente.",
+                )
+                is UpdateCheckOutcome.Failed -> application.localizedString(
+                    R.string.update_check_failed,
+                    "Não foi possível verificar agora (%1\$s). Confira a internet e tente de novo.",
+                    outcome.detail,
+                )
             }
         }
     }
@@ -119,8 +134,11 @@ class UpdateViewModel(
                 throw e
             } catch (e: Exception) {
                 _downloadState.value = UpdateDownloadState(
-                    error = "Não foi possível baixar a atualização (${e.javaClass.simpleName}). " +
-                        "Confira a internet e tente de novo.",
+                    error = getApplication<Application>().localizedString(
+                        R.string.update_download_failed,
+                        "Não foi possível baixar a atualização (%1\$s). Confira a internet e tente de novo.",
+                        e.javaClass.simpleName,
+                    ),
                 )
             }
         }

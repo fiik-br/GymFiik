@@ -1,5 +1,6 @@
 package com.gymfiik.app.ui.screens.body
 
+import android.app.Application
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
@@ -7,12 +8,14 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gymfiik.app.GymFiikApplication
+import com.gymfiik.app.R
 import com.gymfiik.app.domain.model.BodyMetricEntry
 import com.gymfiik.app.domain.model.Sex
 import com.gymfiik.app.repository.SettingsRepository
 import com.gymfiik.app.repository.BodyMetricsRepository
 import com.gymfiik.app.repository.validateBodyMetricEntry
 import com.gymfiik.app.ui.components.formatDecimalValue
+import com.gymfiik.app.ui.util.localizedString
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -201,6 +204,7 @@ data class BodyMetricFormState(
 class BodyMetricsViewModel(
     private val repository: BodyMetricsRepository,
     settingsRepository: SettingsRepository,
+    private val application: Application? = null,
 ) : ViewModel() {
 
     /** Sexo escolhido; define a figura das métricas. */
@@ -253,7 +257,13 @@ class BodyMetricsViewModel(
                         }
                     } catch (e: Exception) {
                         _formState.update {
-                            it.copy(saving = false, formError = errorStrings.saveFailed)
+                            it.copy(
+                                saving = false,
+                                formError = application?.localizedString(
+                                    R.string.metrics_error_save_failed,
+                                    errorStrings.saveFailed,
+                                ) ?: errorStrings.saveFailed,
+                            )
                         }
                     }
                 }
@@ -270,7 +280,11 @@ class BodyMetricsViewModel(
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
                 val container = (application as GymFiikApplication).container
-                BodyMetricsViewModel(container.bodyMetricsRepository, container.settingsRepository)
+                BodyMetricsViewModel(
+                    container.bodyMetricsRepository,
+                    container.settingsRepository,
+                    application = application as Application,
+                )
             }
         }
     }

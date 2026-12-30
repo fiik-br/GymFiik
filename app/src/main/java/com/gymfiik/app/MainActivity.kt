@@ -208,8 +208,7 @@ class MainActivity : FragmentActivity() {
                                                 },
                                                 onFailure = {
                                                     GymLog.e(this@MainActivity, TAG, R.string.log_restore_prepare, "Falha ao preparar a restauração", it)
-                                                    restoreError = "Não foi possível preparar a " +
-                                                        "restauração. Seus dados continuam no aparelho."
+                                                    restoreError = getString(R.string.recovery_restore_prepare_failed)
                                                 },
                                             )
                                         }
@@ -326,8 +325,8 @@ class MainActivity : FragmentActivity() {
         }
 
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("GymFiik bloqueado")
-            .setSubtitle("Confirme sua identidade para continuar")
+            .setTitle(getString(R.string.lock_title))
+            .setSubtitle(getString(R.string.lock_subtitle))
             .setConfirmationRequired(false)
             .apply {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

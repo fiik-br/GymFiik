@@ -231,7 +231,7 @@ fun AutoBackupScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Guarde essa senha: ela abre os backups automáticos em qualquer aparelho.",
+                        stringResource(R.string.autobackup_password_keep),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
