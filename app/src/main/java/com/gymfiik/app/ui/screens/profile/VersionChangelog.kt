@@ -14,6 +14,20 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.28",
+        highlight = "Textos traduzidos e CSV mais claro",
+        newItems = listOf(
+            "Avisos, erros de validação, backup automático, histórico, perfil, recuperação de banco e ferramentas agora seguem o idioma escolhido",
+            "Gráficos, medalhas, molduras, títulos, dias da semana e meses localizados nos cartões e retrospectivas",
+            "Exportação de métricas em CSV mostra confirmação de sucesso, aviso de erro e orientação quando ainda não há medidas",
+        ),
+        fixItems = listOf(
+            "Aviso de descanso concluído aparece uma única vez a cada descanso, sem repetir em cada atualização da tela",
+            "Pequenos erros de digitação corrigidos em nomes e orientações de exercícios do catálogo",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.27",
         highlight = "Pet mais vivo na sessão",
         newItems = listOf(

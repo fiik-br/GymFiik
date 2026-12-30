@@ -3,8 +3,9 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Novo: o pet da sessão tem mais reações — comenta o tipo de série, a primeira série e cada 5 séries, reage à metade e ao fim do descanso e responde ao toque.",
-    "O balão de fala do pet fica mais tempo na tela a cada série concluída e ao finalizar o treino.",
+    "Novo: as mensagens que ainda apareciam em português agora seguem o idioma escolhido nos 7 idiomas — avisos de backup, treino, exercícios, histórico, perfil, recuperação do banco e ferramentas.",
+    "Exportar métricas em CSV agora confirma quando o arquivo é salvo, avisa em caso de erro e mostra uma orientação quando ainda não há medidas.",
+    "Correções: o aviso de descanso concluído aparece uma única vez por descanso e alguns nomes de exercícios do catálogo foram corrigidos.",
 )
 
 internal fun releaseNotesDecision(

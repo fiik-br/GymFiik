@@ -9,7 +9,7 @@ class VersionChangelogTest {
 
     @Test
     fun entriesAreOrderedNewestFirstWithCurrentOnTop() {
-        assertEquals("0.1.27", VERSION_CHANGELOG.first().version)
+        assertEquals("0.1.28", VERSION_CHANGELOG.first().version)
         assertEquals("0.1.0", VERSION_CHANGELOG.last().version)
         assertTrue(VERSION_CHANGELOG.all { it.highlight.isNotBlank() })
         assertTrue(
@@ -30,5 +30,7 @@ class VersionChangelogTest {
         assertTrue(byVersion.getValue("0.1.7").newItems.any { "onboarding" in it.lowercase() })
         assertTrue(byVersion.getValue("0.1.6").newItems.any { "backup" in it.lowercase() })
         assertTrue("FORJA" in byVersion.getValue("0.1.4").highlight)
+        assertTrue(byVersion.getValue("0.1.28").newItems.any { "idioma escolhido" in it })
+        assertTrue(byVersion.getValue("0.1.28").newItems.any { "CSV" in it })
     }
 }
