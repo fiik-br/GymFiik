@@ -3,9 +3,8 @@ package com.gymfiik.app.release
 enum class ReleaseNotesDecision { RECORD_CURRENT, SHOW, NONE }
 
 internal val CURRENT_RELEASE_NOTES = listOf(
-    "Novo: marque cada série como Aquecimento, Principal, Back-off ou Falha.",
-    "Novo: escolha em Configurações se séries de aquecimento contam para o ranking, XP, volume, recordes e progresso.",
-    "Novo: o pet da sessão agora é arrastável, guarda a posição entre treinos e comemora com balão de fala.",
+    "Novo: o pet da sessão tem mais reações — comenta o tipo de série, a primeira série e cada 5 séries, reage à metade e ao fim do descanso e responde ao toque.",
+    "O balão de fala do pet fica mais tempo na tela a cada série concluída e ao finalizar o treino.",
 )
 
 internal fun releaseNotesDecision(

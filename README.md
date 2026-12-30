@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.26 (`versionCode 27`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.27 (`versionCode 28`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Leia em: [Português](README.md) · [English](README.en.md)
@@ -441,6 +441,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.24 | Correções de problemas de versões antigas |
 | 0.1.25 | Escolha dos dias de treino da semana (a sequência não se perde nos descansos); XP evolui o Companheiro; UI de desafio/perfil reorganizada; períodos Dia/Semana/Mês/Ano corrigidos |
 | 0.1.26 | Tipos de série (Aquecimento, Principal, Back-off, Falha); opção de contabilizar aquecimento no ranking; pet da sessão arrastável com posição salva e balão de fala |
+| 0.1.27 | Pet da sessão com mais reações (tipo de série, primeira série, marcos, descanso e toque) e balão de fala mais duradouro |
 
 ## Limitações conhecidas
 

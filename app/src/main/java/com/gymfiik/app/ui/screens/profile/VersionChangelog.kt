@@ -14,6 +14,16 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.27",
+        highlight = "Pet mais vivo na sessão",
+        newItems = listOf(
+            "Pet da sessão ganhou mais reações: falas diferentes por tipo de série, primeira série e a cada 5 séries, além de reação à metade e ao fim do descanso e ao toque único",
+            "Balão de fala do pet fica mais tempo visível a cada série concluída (2,6 s) e ao finalizar o treino (3,2 s)",
+            "Toque duplo no pet continua voltando ao canto padrão, agora com mensagem própria",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.26",
         highlight = "Tipos de série e pet interativo",
         newItems = listOf(

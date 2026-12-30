@@ -34,14 +34,14 @@ class ReleaseNotesTest {
     @Test
     fun currentNotesHaveUserFacingCopy() {
         assertTrue(CURRENT_RELEASE_NOTES.all { it.isNotBlank() && '!' !in it })
-        assertEquals(3, CURRENT_RELEASE_NOTES.size)
+        assertEquals(2, CURRENT_RELEASE_NOTES.size)
     }
 
     @Test
-    fun currentNotesDescribe0126() {
-        assertEquals(3, CURRENT_RELEASE_NOTES.size)
-        assertTrue(CURRENT_RELEASE_NOTES.any { "Aquecimento" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "aquecimento contam" in it })
+    fun currentNotesDescribe0127() {
+        assertEquals(2, CURRENT_RELEASE_NOTES.size)
         assertTrue(CURRENT_RELEASE_NOTES.any { "pet da sessão" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "descanso" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "balão de fala" in it })
     }
 }
