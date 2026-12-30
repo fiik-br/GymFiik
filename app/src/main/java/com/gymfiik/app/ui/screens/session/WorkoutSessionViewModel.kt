@@ -203,10 +203,8 @@ data class WorkoutSessionUiState(
     val exercisesChangedFromTemplate: Boolean = false,
     /** Resumo comemorativo apresentado logo após finalizar (null = nada a mostrar). */
     val finishedSummary: com.gymfiik.app.domain.model.WorkoutSummary? = null,
-    /** Pet da sessão: pulo curto ao registrar uma série. */
-    val petCelebrate: Boolean = false,
-    /** Pet da sessão: pulo maior ao concluir o treino. */
-    val petCheer: Boolean = false,
+    /** Reação atual do pet da sessão (balão de fala + animação). */
+    val petReaction: PetReaction? = null,
     /**
      * Data (epochDay) do treino perdido que esta sessão representa
      * quando o usuário inicia a ficha de um dia anterior; null quando o
@@ -251,6 +249,7 @@ class WorkoutSessionViewModel(
 
     fun resetPetOffset() {
         viewModelScope.launch { settingsRepository?.resetPetOffset() }
+        publishPetReaction(PetReactionKind.RESET)
     }
 
     /** Active fichas offered by the chooser (archived ones must be reactivated first). */
@@ -278,6 +277,16 @@ class WorkoutSessionViewModel(
     /** Running rest countdown (re-created per logged set). */
     private var restJob: Job? = null
 
+    /** Id crescente das reações do pet para a UI reiniciar animação/balão. */
+    private var petReactionSequence = 0L
+    private var petTapVariant = 0
+
+    private fun publishPetReaction(kind: PetReactionKind, variant: Int = 0) {
+        petReactionSequence += 1
+        val reaction = PetReaction(id = petReactionSequence, kind = kind, variant = variant)
+        _state.update { it.copy(petReaction = reaction) }
+    }
+
     /**
      * Starts (or restarts) the rest countdown after a set, using the
      * rest target of that exercise's line in the ficha. No target
@@ -296,10 +305,15 @@ class WorkoutSessionViewModel(
                 it.copy(restRemainingSeconds = totalSeconds, restTotalSeconds = totalSeconds)
             }
             var remaining = totalSeconds
+            var halfNotified = false
             while (remaining > 0) {
                 delay(1_000)
                 remaining -= 1
                 _state.update { it.copy(restRemainingSeconds = remaining) }
+                if (!halfNotified && totalSeconds >= 10 && remaining == totalSeconds / 2) {
+                    halfNotified = true
+                    publishPetReaction(PetReactionKind.REST_HALF)
+                }
             }
         }
     }
@@ -487,8 +501,13 @@ class WorkoutSessionViewModel(
                             sessionExerciseId = sessionExerciseId,
                             draftBeforeLog = draftBefore,
                         )
-                        // O companheiro da sessão dá um pulinho a cada série.
-                        _state.update { it.copy(petCelebrate = true) }
+                        // O companheiro reage à série: tipo, primeira série, marcos e falas variadas.
+                        val completedSets = _state.value.ongoing?.exercises?.sumOf { it.sets.size } ?: 1
+                        val reactionKind = petReactionKindForSet(parsed.setType, completedSets)
+                        publishPetReaction(
+                            kind = reactionKind,
+                            variant = petReactionVariantForSet(reactionKind, completedSets),
+                        )
                         // Rest countdown uses the ficha's target for this line.
                         startRest(state.restTargets[sessionExerciseId])
                     } catch (e: IllegalArgumentException) {
@@ -661,7 +680,7 @@ class WorkoutSessionViewModel(
                 )
                 _state.update { it.copy(finishing = false, finishedSummary = summary) }
                 // O companheiro comemora o treino concluído.
-                _state.update { it.copy(petCheer = true) }
+                publishPetReaction(PetReactionKind.FINISH)
             } catch (e: IllegalArgumentException) {
                 _state.update { it.copy(finishing = false) }
                 _message.value = e.message ?: "Sessão não encontrada"
@@ -684,8 +703,7 @@ class WorkoutSessionViewModel(
                 it.copy(
                     finishedSummary = null,
                     awaitingDayChoice = true,
-                    petCelebrate = false,
-                    petCheer = false,
+                    petReaction = null,
                 )
             }
         } else {
@@ -693,8 +711,7 @@ class WorkoutSessionViewModel(
                 it.copy(
                     finishedSummary = null,
                     finished = true,
-                    petCelebrate = false,
-                    petCheer = false,
+                    petReaction = null,
                 )
             }
         }
@@ -723,20 +740,24 @@ class WorkoutSessionViewModel(
                 it.copy(
                     finishing = false,
                     finished = true,
-                    petCelebrate = false,
-                    petCheer = false,
+                    petReaction = null,
                 )
             }
         }
     }
 
-    /** O companheiro terminou o pulinho (a UI limpa o gatilho). */
-    fun consumePetCelebrate() {
-        _state.update { it.copy(petCelebrate = false) }
+    /** O balão da reação atual terminou o tempo na tela (a UI limpa pelo id). */
+    fun consumePetReaction(id: Long) {
+        _state.update { current ->
+            if (current.petReaction?.id == id) current.copy(petReaction = null) else current
+        }
     }
 
-    fun consumePetCheer() {
-        _state.update { it.copy(petCheer = false) }
+    /** Toque único no pet: fala de incentivo variada sem sair do lugar. */
+    fun onPetTapped() {
+        val variant = petTapVariant % PET_TAP_VARIANT_COUNT
+        petTapVariant += 1
+        publishPetReaction(PetReactionKind.TAP, variant)
     }
 
     /** Called once when the rest countdown reaches zero (snackbar + haptic). */
@@ -744,6 +765,7 @@ class WorkoutSessionViewModel(
         if (_message.value != "Descanso concluído") {
             _message.value = "Descanso concluído"
         }
+        publishPetReaction(PetReactionKind.REST_DONE)
     }
 
     fun clearMessage() {

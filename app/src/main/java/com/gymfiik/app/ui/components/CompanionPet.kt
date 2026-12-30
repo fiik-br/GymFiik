@@ -59,6 +59,7 @@ fun CompanionPet(
     sad: Boolean = false,
     celebrate: Boolean = false,
     cheer: Boolean = false,
+    reactionId: Long = 0L,
     evolutionPulse: Boolean = false,
     contentDescription: String? = null,
 ) {
@@ -69,7 +70,7 @@ fun CompanionPet(
     // Pulinho (celebrate/cheer) e anel de evolução.
     val hop = remember { Animatable(0f) }
     val ring = remember { Animatable(0f) }
-    LaunchedEffect(celebrate, cheer) {
+    LaunchedEffect(celebrate, cheer, reactionId) {
         if (celebrate || cheer) {
             hop.animateTo(
                 targetValue = 1f,
@@ -241,8 +242,8 @@ fun CompanionPet(
                 drawCircle(Color.White.copy(alpha = 0.7f), radius = w * 0.045f, center = Offset(cx + w * 0.20f, bodyCenter.y - w * 0.30f))
             }
 
-            // Faísca da celebração (+XP flutuando).
-            if (celebrate) {
+            // Faísca da celebração (+XP flutuando) acompanha o pulinho.
+            if (celebrate && hop.value > 0f) {
                 drawCircle(
                     accent.copy(alpha = 0.5f * (1f - hop.value)),
                     radius = w * (0.10f + hop.value * 0.25f),

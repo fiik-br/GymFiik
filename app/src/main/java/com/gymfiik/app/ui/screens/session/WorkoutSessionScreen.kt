@@ -57,8 +57,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -254,10 +257,9 @@ fun WorkoutSessionScreen(
                     containerWidthPx = constraints.maxWidth,
                     containerHeightPx = constraints.maxHeight,
                     savedOffset = petOffset,
-                    celebrate = state.petCelebrate,
-                    cheer = state.petCheer,
-                    onCelebrateConsumed = viewModel::consumePetCelebrate,
-                    onCheerConsumed = viewModel::consumePetCheer,
+                    reaction = state.petReaction,
+                    onReactionConsumed = viewModel::consumePetReaction,
+                    onTap = viewModel::onPetTapped,
                     onOffsetSaved = viewModel::setPetOffset,
                     onReset = viewModel::resetPetOffset,
                 )
@@ -1002,21 +1004,23 @@ private fun formatVolumeKg(valueKg: Double, locale: java.util.Locale = java.util
 /**
  * Pet flutuante da sessão: arrastável dentro da área do treino, com a
  * posição salva entre sessões (normalizada 0..1), toque duplo para
- * voltar ao canto padrão e balão de fala ao registrar série/finalizar.
+ * voltar ao canto padrão, toque único para pedir um incentivo e balão
+ * de fala para cada reação (série, descanso, marco, finalização).
  */
 @Composable
 private fun SessionPetOverlay(
     containerWidthPx: Int,
     containerHeightPx: Int,
     savedOffset: Pair<Float, Float>,
-    celebrate: Boolean,
-    cheer: Boolean,
-    onCelebrateConsumed: () -> Unit,
-    onCheerConsumed: () -> Unit,
+    reaction: PetReaction?,
+    onReactionConsumed: (Long) -> Unit,
+    onTap: () -> Unit,
     onOffsetSaved: (Float, Float) -> Unit,
     onReset: () -> Unit,
 ) {
     val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    var tapJob by remember { mutableStateOf<Job?>(null) }
     val petSizePx = with(density) { 64.dp.toPx() }
     val gapPx = with(density) { 8.dp.toPx() }
     val maxX = (containerWidthPx - petSizePx).coerceAtLeast(0f)
@@ -1036,7 +1040,6 @@ private fun SessionPetOverlay(
             .offset { IntOffset(pxX.roundToInt(), pxY.roundToInt()) }
             .size(64.dp)
             .pointerInput(maxX, maxY) {
-                var lastTapUptime = 0L
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
@@ -1058,13 +1061,17 @@ private fun SessionPetOverlay(
                                     offset.second.coerceIn(0f, 1f),
                                 )
                             } else {
-                                val now = change.uptimeMillis
-                                if (now - lastTapUptime <= viewConfiguration.doubleTapTimeoutMillis) {
-                                    lastTapUptime = 0L
+                                val pending = tapJob
+                                if (pending != null && pending.isActive) {
+                                    pending.cancel()
+                                    tapJob = null
                                     offset = 1f to 1f
                                     onReset()
                                 } else {
-                                    lastTapUptime = now
+                                    tapJob = scope.launch {
+                                        delay(viewConfiguration.doubleTapTimeoutMillis.toLong())
+                                        onTap()
+                                    }
                                 }
                             }
                             break
@@ -1075,6 +1082,8 @@ private fun SessionPetOverlay(
                         if (!draggingNow && (abs(totalDx) > touchSlop || abs(totalDy) > touchSlop)) {
                             draggingNow = true
                             dragging = true
+                            tapJob?.cancel()
+                            tapJob = null
                         }
                         if (draggingNow) {
                             val newPxX = (startPxX + totalDx).coerceIn(0f, maxX)
@@ -1092,14 +1101,12 @@ private fun SessionPetOverlay(
         contentAlignment = Alignment.Center,
     ) {
         OngoingSessionPet(
-            celebrate = celebrate,
-            cheer = cheer,
-            onCelebrateConsumed = onCelebrateConsumed,
-            onCheerConsumed = onCheerConsumed,
+            reaction = reaction,
+            onReactionConsumed = onReactionConsumed,
         )
     }
 
-    if ((celebrate || cheer) && containerWidthPx > 0 && containerHeightPx > 0) {
+    if (reaction != null && containerWidthPx > 0 && containerHeightPx > 0) {
         var bubbleHeightPx by remember { mutableStateOf(0f) }
         val bubbleMaxPx = with(density) { 200.dp.toPx() }
             .coerceAtMost(containerWidthPx.toFloat())
@@ -1134,9 +1141,7 @@ private fun SessionPetOverlay(
                 shadowElevation = 4.dp,
             ) {
                 Text(
-                    text = stringResource(
-                        if (celebrate) R.string.pet_cheer_set else R.string.pet_cheer_finish,
-                    ),
+                    text = stringResource(petReactionMessageRes(reaction)),
                     style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 )
@@ -1147,13 +1152,13 @@ private fun SessionPetOverlay(
 
 @Composable
 private fun OngoingSessionPet(
-    celebrate: Boolean,
-    cheer: Boolean,
-    onCelebrateConsumed: () -> Unit,
-    onCheerConsumed: () -> Unit,
+    reaction: PetReaction?,
+    onReactionConsumed: (Long) -> Unit,
 ) {
     val petStage = rememberPetStage()
     val petDesc = stringResource(R.string.session_pet_cd)
+    val celebrate = reaction != null && petReactionUsesCelebrate(reaction.kind)
+    val cheer = reaction != null && !petReactionUsesCelebrate(reaction.kind)
     Box(
         modifier = Modifier.size(64.dp),
         contentAlignment = Alignment.Center,
@@ -1165,20 +1170,14 @@ private fun OngoingSessionPet(
             sad = false,
             celebrate = celebrate,
             cheer = cheer,
+            reactionId = reaction?.id ?: 0L,
             contentDescription = petDesc,
         )
     }
-    LaunchedEffect(celebrate) {
-        if (celebrate) {
-            kotlinx.coroutines.delay(700)
-            onCelebrateConsumed()
-        }
-    }
-    LaunchedEffect(cheer) {
-        if (cheer) {
-            kotlinx.coroutines.delay(900)
-            onCheerConsumed()
-        }
+    LaunchedEffect(reaction?.id) {
+        val active = reaction ?: return@LaunchedEffect
+        delay(petReactionDurationMillis(active.kind))
+        onReactionConsumed(active.id)
     }
 }
 
