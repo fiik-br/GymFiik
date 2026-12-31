@@ -395,6 +395,22 @@ class ProfileViewModel(
         }
     }
 
+    /** Lembretes locais de treino nos dias da ficha (opt-in, offline). */
+    val workoutRemindersEnabled: StateFlow<Boolean> = settingsRepository.workoutRemindersEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setWorkoutRemindersEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setWorkoutRemindersEnabled(enabled) }
+    }
+
+    /** Aviso local de backup atrasado (opt-in, offline). */
+    val backupReminderEnabled: StateFlow<Boolean> = settingsRepository.backupReminderEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setBackupReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setBackupReminderEnabled(enabled) }
+    }
+
     /** Idioma do app (AUTO = seguir o sistema a cada abertura). */
     val appLanguage: StateFlow<com.gymfiik.app.ui.theme.AppLanguage> =
         settingsRepository.appLanguage

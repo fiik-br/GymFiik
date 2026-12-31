@@ -192,6 +192,10 @@ class WorkoutRepository(
     suspend fun getTemplateById(id: Long): WorkoutTemplate? =
         templateDao.getTemplateById(id)?.toDomain()
 
+    /** Active fichas (one-shot read used by the daily local reminders). */
+    suspend fun getActiveTemplates(): List<WorkoutTemplate> =
+        templateDao.getActiveTemplates().map { it.toDomain() }
+
     /** Returns the ordered exercise lines of a ficha. */
     suspend fun getTemplateExercises(templateId: Long): List<WorkoutTemplateExercise> =
         templateDao.getTemplateExercises(templateId).map { it.toDomain() }
@@ -573,11 +577,80 @@ class WorkoutRepository(
         return sessionDao.getBestWeightForExerciseExcluding(exerciseId, excludeSessionId, includeWarmups)
     }
 
+    /**
+     * True when the best counted set of [exerciseId] in the finished
+     * session [sessionId] beats every earlier finished session. Warms
+     * follow the same preference as ranking/records.
+     */
+    suspend fun isPersonalRecordInSession(
+        exerciseId: Long,
+        sessionId: Long,
+        sessionStartedAt: Long,
+        sets: List<WorkoutSet>,
+    ): Boolean {
+        val includeWarmups = settingsRepository?.warmupSetsCountForRanking?.first() ?: false
+        val counted = if (includeWarmups) sets else sets.filterNot { it.setType == WorkoutSetType.WARMUP }
+        val bestToday = counted.maxOfOrNull { it.weightKg }
+        if (bestToday == null || bestToday <= 0.0) return false
+        val previous = sessionDao.getBestWeightForExerciseBefore(
+            exerciseId = exerciseId,
+            excludeSessionId = sessionId,
+            beforeStartedAt = sessionStartedAt,
+            includeWarmups = includeWarmups,
+        )
+        return com.gymfiik.app.domain.model.isPersonalRecord(bestToday, previous)
+    }
+
     /** Heaviest set ever logged for [exerciseId] (null when never trained). */
     fun observeBestWeightForExercise(exerciseId: Long): Flow<Double?> =
         includeWarmupsFlow().flatMapLatest { include ->
             sessionDao.observeBestWeightForExercise(exerciseId, include)
         }
+
+    /** Best estimated 1RM for [exerciseId] (Epley, null when never trained). */
+    fun observeBestEstimatedOneRmForExercise(exerciseId: Long): Flow<Double?> =
+        includeWarmupsFlow().flatMapLatest { include ->
+            sessionDao.observeBestEstimatedOneRmForExercise(exerciseId, include)
+        }
+
+    /**
+     * Loads every finished session with its exercises and sets for the
+     * history CSV export. Reads the full tables once — the same shape
+     * the backup already reads, and bounded by the local dataset.
+     */
+    suspend fun getFinishedSessionsForExport(): List<com.gymfiik.app.domain.model.HistoryExportSession> {
+        val sessions = sessionDao.getAllSessions().map { it.toDomain() }
+            .filter { it.finishedAt != null }
+        val templateNames = templateDao.getAllTemplates().associate { it.id to it.name }
+        val exercisesById = database.exerciseDao().getAll()
+            .map { it.toDomain() }
+            .associateBy { it.id }
+        val linesBySession = sessionDao.getAllSessionExercises()
+            .map { it.toDomain() }
+            .groupBy { it.sessionId }
+        val setsByLine = sessionDao.getAllSets()
+            .map { it.toDomain() }
+            .groupBy { it.sessionExerciseId }
+        return sessions.map { session ->
+            com.gymfiik.app.domain.model.HistoryExportSession(
+                session = session,
+                templateName = session.templateName
+                    ?: session.templateId?.let { templateNames[it] },
+                exercises = linesBySession[session.id].orEmpty()
+                    .sortedBy { it.orderIndex }
+                    .map { line ->
+                        com.gymfiik.app.domain.model.HistoryExportExercise(
+                            exercise = exercisesById[line.exerciseId],
+                            sets = setsByLine[line.id].orEmpty().sortedBy { it.setNumber },
+                        )
+                    },
+            )
+        }
+    }
+
+    /** True when at least one workout was finished in [start, end). */
+    suspend fun hasFinishedSessionBetween(start: Long, end: Long): Boolean =
+        sessionDao.countFinishedSessionsBetween(start, end) > 0
 
     /** Returns the logged sets of one session exercise, by set number. */
     suspend fun getSetsForSessionExercise(sessionExerciseId: Long): List<WorkoutSet> =

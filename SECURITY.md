@@ -6,11 +6,12 @@ do que só existe quando houver um backend.
 
 ## Resumo
 
-O GymFiik é **100% offline**: não declara a permissão `INTERNET`, não
-possui biblioteca de rede, API, login ou conta de usuário. Os dados
-(catálogo, fichas, treinos, métricas e fotos) ficam no sandbox privado
-do app, e a transferência entre aparelhos é feita por um arquivo `.gfk`
-cifrado com senha.
+O GymFiik é **local-first**: os dados (catálogo, fichas, treinos,
+métricas, fotos, lembretes e backups) ficam no sandbox privado do app e
+não há conta, login, telemetria ou anúncios. A única função de rede é a
+verificação/download opcional de atualizações no GitHub (pode ser desligada
+nas Configurações); a transferência entre aparelhos usa um arquivo
+`.gfk` cifrado com senha.
 
 Isso torna inaplicáveis, hoje, os controles que dependem de servidor —
 hash de senha de conta, MFA/TOTP, JWT/refresh, RBAC, HTTPS, rate
@@ -51,13 +52,25 @@ padrão, e valem na próxima abertura do app.
 
 ### Superfície e permissões
 
-- Não há `INTERNET` nem biblioteca de rede. As únicas permissões são
-  `USE_BIOMETRIC` e `USE_FINGERPRINT`, declaradas pela biblioteca
-  AndroidX do `BiometricPrompt`, e a permissão interna
-  `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` adicionada pelo AndroidX.
-  O único link externo é o perfil `github.com/fiik-br`, aberto por
-  `ACTION_VIEW` no navegador do usuário; o app não envia dados nem
-  recebe a resposta.
+- O app declara `INTERNET` somente para verificar e baixar releases do
+  GitHub (`api.github.com` e o APK da release) com TLS e âncoras do
+  sistema; `network_security_config.xml` bloqueia HTTP em claro. A
+  checagem automática respeita o interruptor das Configurações; nenhum
+  dado de treino, medida ou conta é enviado — só o `User-Agent` com a
+  versão do app. `REQUEST_INSTALL_PACKAGES` só abre a tela do sistema
+  para instalar uma atualização já baixada e conferida; o Android sempre
+  pede confirmação.
+- Também são declaradas `VIBRATE` (vibração opcional no fim do descanso),
+  `POST_NOTIFICATIONS` (pedida só ao ativar lembretes locais no Android
+  13+), `USE_BIOMETRIC`/`USE_FINGERPRINT` (biblioteca AndroidX do
+  `BiometricPrompt`) e a permissão interna
+  `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. O link externo do perfil
+  `github.com/fiik-br` abre no navegador o usuário via `ACTION_VIEW`.
+- O download de atualização confere tamanho, pacote, versão mais nova e
+  coincidência da assinatura SHA-256 do APK com a do app instalado antes
+  de oferecer o instalador; arquivos parciais são apagados em erro ou
+  cancelamento. O APK baixado fica em `cache/updates`, exposto apenas ao
+  instalador pelo `FileProvider` com grant de leitura temporário.
 - Câmera e galeria são acessadas por `Intent` do sistema, sem permissão
   própria.
 - A `MainActivity` aplica `FLAG_SECURE` antes de montar a UI somente
@@ -68,8 +81,10 @@ padrão, e valem na próxima abertura do app.
 - A `MainActivity` é o único componente do app com `exported=true`
   (launcher). O `FileProvider` é `exported=false` e usa uma allow-list
   (`file_paths.xml`) com somente `cache/exercise_capture` (staging da
-  câmera) e `cache/backup_share` (cópia temporária do `.gfk`). `filesDir`
-  — banco SQLCipher, preferências e fotos permanentes — não é exposto.
+  câmera), `cache/backup_share` (cópia temporária do `.gfk`),
+  `cache/updates` (APK baixado para instalação) e `cache/recap_share`
+  (retrato compartilhado). `filesDir` — banco SQLCipher, preferências e
+  fotos permanentes — não é exposto.
   O `ProfileInstallReceiver`, adicionado pelo AndroidX, é exportado, mas
   exige `android.permission.DUMP`, indisponível para um app comum.
 - O compartilhamento usa `FLAG_GRANT_READ_URI_PERMISSION` (somente
@@ -89,7 +104,7 @@ padrão, e valem na próxima abertura do app.
 - Banco Room, preferências e fotos ficam em armazenamento interno
   privado, protegido pelo sandbox do Android e pela criptografia de
   arquivos (FBE) do sistema.
-- **Banco Room cifrado com SQLCipher 4.19.1.** A passphrase tem 32 bytes
+- **Banco Room cifrado com SQLCipher 4.22.0.** A passphrase tem 32 bytes
   gerados por `SecureRandom` e não é persistida em claro: ela é
   embrulhada com AES-256-GCM por uma chave não exportável do Android
   Keystore (alias `gymfiik_db_wrap_v1`) e guardada como
@@ -118,8 +133,10 @@ padrão, e valem na próxima abertura do app.
 - `android:allowBackup="false"` + `data_extraction_rules.xml` impedem
   cópia do banco/preferências/fotos para nuvem ou transferência entre
   aparelhos pelo sistema. O caminho suportado é o backup `.gfk` cifrado.
-- O app não guarda senhas, tokens ou documentos. A única preferência
-  persistida fora do envelope do banco é a cor de destaque.
+- O app não guarda senhas, tokens ou documentos. Preferências locais
+  (tema, idioma, cor, privacidade, lembretes, último backup e cache de
+  atualização) ficam em DataStore/SharedPreferences privados; a senha do
+  backup automático só é persistida cifrada pelo Android Keystore.
 
 ### Bloqueio do app
 
@@ -224,8 +241,8 @@ padrão, e valem na próxima abertura do app.
 
 ### Erros e privacidade
 
-- A UI recebe mensagens de validação em português ou mensagens genéricas
-  de falha ("Não foi possível ler o arquivo."), nunca stack trace ou
+- A UI recebe mensagens de validação no idioma escolhido (com fallback
+  localizado) ou mensagens genéricas de falha, nunca stack trace ou
   caminho interno.
 - Em builds debug, o Logcat registra apenas a exceção técnica, sem
   conteúdo de treino, medidas ou senha.
@@ -238,8 +255,9 @@ padrão, e valem na próxima abertura do app.
 ### Build de produção
 
 - R8 com `proguard-android-optimize.txt` remove código e recursos não
-  usados, ofusca símbolos e reduz o APK (no build de referência, de
-  28 MB para 9,8 MB).
+  usados, ofusca símbolos e reduz o APK. O release inclui só ABIs ARM
+  (`armeabi-v7a` e `arm64-v8a`), o que corta o SQLCipher nativo de
+  emuladores x86/x86_64 (~4,2 MB); debug e testes mantêm as quatro ABIs.
 - As regras de keep de Room, SQLCipher e AndroidX vêm das consumer rules
   das próprias bibliotecas; `app/proguard-rules.pro` só acrescenta a
   remoção de logs.
@@ -257,12 +275,12 @@ padrão, e valem na próxima abertura do app.
   Ao atualizar uma dependência, regenere os checksums e revise o diff:
   ```bash
   ./gradlew --write-verification-metadata sha256 \
-    testDebugUnitTest assembleDebug assembleRelease \
-    assembleReleaseTestAndroidTest :app:lint
+    :app:testDebugUnitTest :app:lintRelease :app:assembleRelease
   ```
-- `./gradlew :app:lint` roda o Android Lint em todos os variants. O
-  build falha em erros de lint; os avisos ficam em
-  `app/build/reports/lint-results-*.txt`.
+- `./gradlew :app:lintRelease` roda o Android Lint no release. O build
+  falha em erros de lint; o relatório fica em
+  `app/build/reports/lint-results-release.txt`. O CI do GitHub Actions
+  roda testes unitários e lintRelease em push/PR.
 
 ## Itens exclusivos de backend
 
@@ -275,13 +293,23 @@ tiver servidor. Eles permanecem no roadmap de segurança:
 | MFA/TOTP | Não há login. |
 | JWT de 15 min + refresh | Não há sessão, API ou emissor de token. |
 | RBAC | Não há usuários, papéis ou recursos remotos. |
-| HTTPS/TLS 1.2/1.3 | Não há tráfego de rede. A base já bloqueia HTTP em claro e confia apenas nas âncoras do sistema. |
+| HTTPS/TLS 1.2/1.3 | A única chamada de rede é a checagem/download de atualizações no GitHub em HTTPS; não há API do produto. A base bloqueia HTTP em claro e confia apenas nas âncoras do sistema. |
 | Rate limiting | Não há endpoint. O equivalente local é o teto de importação e o limite de senha. |
 | CORS estrito | Não há navegador nem API HTTP. |
 | Mascaramento de documentos/cartões | O app não coleta CPF, cartão ou documento. |
 
 ## Riscos residuais
 
+- **Consulta de atualizações no GitHub.** Com a verificação ligada (padrão),
+  o app contata `api.github.com` ao abrir e expõe IP e versão no
+  `User-Agent` ao GitHub; a resposta também informa qual versão está
+  disponível. O usuário pode desligar a checagem nas Configurações; a
+  instalação continua dependendo do instalador do sistema e da
+  conferência de assinatura.
+- **Lembretes locais.** Notificações de treino e de backup atrasado são
+  geradas por WorkManager no aparelho, sem servidor, e só aparecem depois
+  de ativadas nas Configurações com a permissão de notificação do Android
+  13+ concedida. O conteúdo exibido não sai do aparelho.
 - **Força da senha do backup.** O arquivo pode sofrer brute force
   offline; PBKDF2 com 310k iterações encarece o ataque, mas uma senha
   fraca continua fraca.
@@ -360,10 +388,10 @@ Checklist mínimo antes de integrar o app a um servidor:
 ## Verificação
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug
-./gradlew assembleRelease
+./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleRelease
 ./gradlew :app:lintRelease
-./gradlew connectedReleaseTestAndroidTest   # R8, precisa de emulador/aparelho
+./gradlew :app:connectedReleaseTestAndroidTest   # R8, precisa de emulador/aparelho
 ```
 
 O build type `releaseTest` existe só para instrumentação: reaplica o R8

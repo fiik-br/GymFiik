@@ -229,6 +229,21 @@ fun exerciseDisplayName(name: String, custom: Boolean = false): String {
     return stringResource(resId)
 }
 
+/**
+ * Non-composable variant for exports/logs: resolves the catalog name in
+ * the active locale through [context] (custom/renamed keeps the typed
+ * text). Falls back to the stored name when no context is available.
+ */
+fun exerciseDisplayNameForContext(
+    name: String,
+    custom: Boolean = false,
+    context: android.content.Context? = null,
+): String {
+    if (custom) return name
+    val resId = SEED_EXERCISE_NAME_RES[name] ?: return name
+    return context?.getString(resId) ?: name
+}
+
 /** Rótulo localizado de um grupo muscular do catálogo (valor desconhecido = como está). */
 @Composable
 fun muscleGroupDisplayLabel(value: String?): String? {

@@ -66,7 +66,6 @@ class StopwatchViewModel(
 
     override fun onCleared() {
         tickJob?.cancel()
-        super.onCleared()
     }
 
     companion object {

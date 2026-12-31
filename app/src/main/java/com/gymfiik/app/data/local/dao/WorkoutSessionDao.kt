@@ -75,6 +75,13 @@ interface WorkoutSessionDao {
     @Query("SELECT * FROM workout_sessions WHERE finishedAt IS NULL ORDER BY startedAt DESC, id DESC LIMIT 1")
     suspend fun getLatestUnfinishedSession(): WorkoutSessionEntity?
 
+    /** Quantos treinos foram concluídos no intervalo [start, end). */
+    @Query(
+        "SELECT COUNT(*) FROM workout_sessions " +
+            "WHERE finishedAt IS NOT NULL AND finishedAt >= :start AND finishedAt < :end"
+    )
+    suspend fun countFinishedSessionsBetween(start: Long, end: Long): Int
+
     @Query(
         "SELECT t.id AS templateId, " +
             "COALESCE((SELECT SUM(te.targetSets) FROM workout_template_exercises te " +
@@ -223,6 +230,22 @@ interface WorkoutSessionDao {
     )
     fun observeBestWeightForExercise(exerciseId: Long, includeWarmups: Boolean): Flow<Double?>
 
+    /**
+     * Best estimated 1RM for [exerciseId] using Epley (reps capped at
+     * 30, matching the app's Carga 1RM tool). Bodyweight/zero-load sets
+     * do not produce an estimate.
+     */
+    @Query(
+        "SELECT MAX(CASE WHEN s.weightKg > 0 AND s.reps > 0 " +
+            "THEN s.weightKg * (1 + MIN(s.reps, 30) / 30.0) END) " +
+            "FROM workout_sets s " +
+            "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
+            "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL " +
+            "AND (:includeWarmups = 1 OR s.setType != 'WARMUP')"
+    )
+    fun observeBestEstimatedOneRmForExercise(exerciseId: Long, includeWarmups: Boolean): Flow<Double?>
+
     /** Melhor carga em sessões concluídas antes de [excludeSessionId]. */
     @Query(
         "SELECT MAX(s.weightKg) FROM workout_sets s " +
@@ -235,6 +258,22 @@ interface WorkoutSessionDao {
     suspend fun getBestWeightForExerciseExcluding(
         exerciseId: Long,
         excludeSessionId: Long,
+        includeWarmups: Boolean,
+    ): Double?
+
+    /** Melhor carga antes de [beforeStartedAt] (recordes por sessão no histórico). */
+    @Query(
+        "SELECT MAX(s.weightKg) FROM workout_sets s " +
+            "INNER JOIN workout_session_exercises se ON se.id = s.sessionExerciseId " +
+            "INNER JOIN workout_sessions ws ON ws.id = se.sessionId " +
+            "WHERE se.exerciseId = :exerciseId AND ws.finishedAt IS NOT NULL " +
+            "AND ws.startedAt < :beforeStartedAt AND ws.id != :excludeSessionId " +
+            "AND (:includeWarmups = 1 OR s.setType != 'WARMUP')"
+    )
+    suspend fun getBestWeightForExerciseBefore(
+        exerciseId: Long,
+        excludeSessionId: Long,
+        beforeStartedAt: Long,
         includeWarmups: Boolean,
     ): Double?
 

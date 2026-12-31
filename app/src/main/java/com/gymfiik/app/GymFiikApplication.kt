@@ -21,6 +21,8 @@ import com.gymfiik.app.data.local.MIGRATION_9_10
 import com.gymfiik.app.data.local.MIGRATION_10_11
 import com.gymfiik.app.data.local.MIGRATION_11_12
 import com.gymfiik.app.data.local.DatabaseKeyStore
+import com.gymfiik.app.data.reminder.ReminderNotifier
+import com.gymfiik.app.data.reminder.ReminderScheduler
 import com.gymfiik.app.data.seed.CATALOG_EXPANSION_MIGRATION
 import com.gymfiik.app.data.seed.CATALOG_SEED_MIGRATION
 import com.gymfiik.app.data.seed.CatalogSeedCallback
@@ -53,11 +55,19 @@ class GymFiikApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
         seedLocaleMirror()
+        ReminderNotifier.ensureChannels(this)
         // Cache housekeeping for the FileProvider share directory: drop
         // copies from previous sessions without blocking the main thread.
         container.applicationScope.launch {
             container.backupShareStore.prune()
             container.exerciseImageStore.pruneCaptureStaging()
+            val settings = container.settingsRepository
+            settings.ensureFirstLaunchAt(System.currentTimeMillis())
+            ReminderScheduler.sync(
+                context = this@GymFiikApplication,
+                workoutRemindersEnabled = settings.workoutRemindersEnabled.first(),
+                backupReminderEnabled = settings.backupReminderEnabled.first(),
+            )
         }
     }
 

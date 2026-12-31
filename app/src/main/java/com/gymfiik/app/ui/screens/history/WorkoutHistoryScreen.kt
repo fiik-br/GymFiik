@@ -1,5 +1,7 @@
 package com.gymfiik.app.ui.screens.history
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +29,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -74,6 +79,8 @@ import com.gymfiik.app.ui.components.formatDateTime
 import com.gymfiik.app.ui.components.exerciseDisplayName
 import com.gymfiik.app.ui.components.muscleGroupDisplayLabel
 import com.gymfiik.app.ui.components.equipmentDisplayLabel
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flatMapLatest
@@ -85,6 +92,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /**
  * Duration label of a finished session: whole minutes, or
@@ -112,6 +121,8 @@ internal fun sessionDurationLabel(
 data class SessionDetailExercise(
     val exercise: Exercise,
     val sets: List<WorkoutSet>,
+    /** True when this exercise's best set beat every earlier session. */
+    val personalRecord: Boolean = false,
 )
 
 /**
@@ -196,9 +207,90 @@ class WorkoutHistoryViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Best estimated 1RM (Epley) of the filtered exercise; null when "all". */
+    val bestEstimatedOneRmForFilter: StateFlow<Double?> =
+        _exerciseFilter
+            .flatMapLatest { exerciseId ->
+                if (exerciseId == null) {
+                    flowOf(null)
+                } else {
+                    workoutRepository.observeBestEstimatedOneRmForExercise(exerciseId)
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     /** Chips and summary line: null = all workouts. */
     fun selectExerciseFilter(exerciseId: Long?) {
         _exerciseFilter.value = exerciseId
+    }
+
+    /** Pending CSV document waiting for the SAF create-document picker. */
+    data class HistoryCsvExport(val fileName: String, val content: String)
+
+    private val _csvExport = MutableStateFlow<HistoryCsvExport?>(null)
+    val csvExport: StateFlow<HistoryCsvExport?> = _csvExport.asStateFlow()
+
+    private val _csvMessage = MutableStateFlow<String?>(null)
+    val csvMessage: StateFlow<String?> = _csvMessage.asStateFlow()
+
+    /** Builds the history CSV off the main thread before opening the picker. */
+    fun prepareCsvExport() {
+        if (_csvExport.value != null) return
+        viewModelScope.launch {
+            try {
+                val data = withContext(Dispatchers.IO) {
+                    workoutRepository.getFinishedSessionsForExport()
+                }
+                if (data.isEmpty()) {
+                    _csvMessage.value = application.localizedString(
+                        R.string.history_csv_empty,
+                        "Nenhum treino concluído para exportar.",
+                    )
+                    return@launch
+                }
+                val locale = application?.resources?.configuration?.locales?.get(0)
+                val content = withContext(Dispatchers.Default) {
+                    if (locale != null) {
+                        workoutHistoryCsv(data, application, locale = locale)
+                    } else {
+                        workoutHistoryCsv(data, application)
+                    }
+                }
+                _csvExport.value = HistoryCsvExport(
+                    fileName = "gymfiik-historico-${LocalDate.now()}.csv",
+                    content = content,
+                )
+            } catch (e: Exception) {
+                _csvMessage.value = application?.localizedString(
+                    R.string.history_csv_error,
+                    "Não foi possível exportar o histórico.",
+                )
+            }
+        }
+    }
+
+    /** Writes the pending CSV to the picked document (null = cancelled). */
+    fun onCsvDestinationPicked(uri: Uri?) {
+        val pending = _csvExport.value
+        _csvExport.value = null
+        if (pending == null || uri == null) return
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    application?.contentResolver?.openOutputStream(uri, "wt")?.use { output ->
+                        output.write(pending.content.toByteArray())
+                    } ?: error("destino indisponível")
+                }.isSuccess
+            }
+            _csvMessage.value = application?.localizedString(
+                if (ok) R.string.history_csv_success else R.string.history_csv_error,
+                if (ok) "Histórico exportado em CSV." else "Não foi possível exportar o histórico.",
+            )
+        }
+    }
+
+    fun clearCsvMessage() {
+        _csvMessage.value = null
     }
 
     private val _detail = MutableStateFlow(SessionDetailState())
@@ -233,6 +325,7 @@ class WorkoutHistoryViewModel(
                         .associateBy { it.id }
                     val setsByLine = workoutRepository.getSetsForSession(sessionId)
                     val exercises = sessionExercises.map { line ->
+                        val sets = setsByLine[line.id].orEmpty()
                         SessionDetailExercise(
                             exercise = exercisesById[line.exerciseId]
                                 ?: Exercise(
@@ -243,7 +336,15 @@ class WorkoutHistoryViewModel(
                                         line.exerciseId,
                                     ),
                                 ),
-                            sets = setsByLine[line.id].orEmpty(),
+                            sets = sets,
+                            personalRecord = sets.isNotEmpty() &&
+                                session.finishedAt != null &&
+                                workoutRepository.isPersonalRecordInSession(
+                                    exerciseId = line.exerciseId,
+                                    sessionId = session.id,
+                                    sessionStartedAt = session.startedAt,
+                                    sets = sets,
+                                ),
                         )
                     }
                     val templateName = session.templateName
@@ -315,19 +416,44 @@ fun WorkoutHistoryScreen(
     val filteredSessions by viewModel.filteredSessions.collectAsState()
     val exerciseOptions by viewModel.exerciseFilterOptions.collectAsState()
     val bestWeight by viewModel.bestWeightForFilter.collectAsState()
+    val bestOneRm by viewModel.bestEstimatedOneRmForFilter.collectAsState()
     val progressPoints by viewModel.progressForFilter.collectAsState()
     var selectedExerciseId by remember { mutableStateOf<Long?>(null) }
     val templates by viewModel.templates.collectAsState()
     val templatesById = templates.associateBy { it.id }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val csvExport by viewModel.csvExport.collectAsState()
+    val csvMessage by viewModel.csvMessage.collectAsState()
+    val csvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri -> viewModel.onCsvDestinationPicked(uri) }
+    LaunchedEffect(csvExport) {
+        csvExport?.let { csvLauncher.launch(it.fileName) }
+    }
+    LaunchedEffect(csvMessage) {
+        csvMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearCsvMessage()
+        }
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.history_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
+                    }
+                },
+                actions = {
+                    TextButton(
+                        onClick = viewModel::prepareCsvExport,
+                        enabled = sessions.any { it.finishedAt != null },
+                    ) {
+                        Text(stringResource(R.string.history_export_csv))
                     }
                 },
             )
@@ -397,6 +523,12 @@ fun WorkoutHistoryScreen(
                                 val summaryName = exerciseOptions.firstOrNull { it.id == id }
                                     ?.let { exerciseDisplayName(it) } ?: ""
                                 val bestLoadLabel = stringResource(R.string.history_best_load)
+                                val oneRmLabel = bestOneRm?.let {
+                                    stringResource(
+                                        R.string.history_estimated_one_rm,
+                                        formatDecimalValue(it, appLocale),
+                                    )
+                                }
                                 val workoutsLabel = if (filteredSessions.size == 1) {
                                     stringResource(R.string.profile_workouts_one)
                                 } else {
@@ -411,6 +543,10 @@ fun WorkoutHistoryScreen(
                                             append(" ")
                                             append(formatDecimalValue(it, appLocale))
                                             append(" kg")
+                                        }
+                                        oneRmLabel?.let {
+                                            append(" · ")
+                                            append(it)
                                         }
                                         append(" · ")
                                         append(workoutsLabel)
@@ -598,10 +734,29 @@ private fun SessionExerciseCard(
 ) {
     GymFiikGlassCard {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = "${position + 1}. ${exerciseDisplayName(exercise.exercise)}",
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "${position + 1}. ${exerciseDisplayName(exercise.exercise)}",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                if (exercise.personalRecord) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = LocalAccentColor.current.copy(alpha = 0.18f),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.history_personal_record),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LocalAccentColor.current,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+            }
             if (exercise.sets.isEmpty()) {
                 Text(
                     text = stringResource(R.string.history_no_sets),

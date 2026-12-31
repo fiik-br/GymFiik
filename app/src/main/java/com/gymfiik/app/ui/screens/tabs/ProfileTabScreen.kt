@@ -41,6 +41,7 @@ import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -788,8 +789,8 @@ private fun CreateChallengeDialog(
 ) {
     var title by remember { mutableStateOf("") }
     var type by remember { mutableStateOf(com.gymfiik.app.domain.model.ChallengeType.SESSIONS) }
-    var target by remember { mutableStateOf(com.gymfiik.app.domain.model.challengeTargetOptions(type).first()) }
-    var days by remember { mutableStateOf(7) }
+    var target by remember { mutableIntStateOf(com.gymfiik.app.domain.model.challengeTargetOptions(type).first()) }
+    var days by remember { mutableIntStateOf(7) }
     val locale = LocalAppLocale.current
     val numberFormat = remember(locale) { java.text.NumberFormat.getInstance(locale) }
 

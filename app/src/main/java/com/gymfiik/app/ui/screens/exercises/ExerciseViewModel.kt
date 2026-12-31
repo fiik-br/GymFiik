@@ -491,7 +491,6 @@ class ExerciseViewModel(
         if (!state.saved && pending != null && pending != state.photoAtLoad) {
             cleanupScope.launch { imageStore.deleteIfExists(pending) }
         }
-        super.onCleared()
     }
 
     private suspend fun deleteFile(path: String) {

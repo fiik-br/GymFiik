@@ -644,8 +644,8 @@ private fun CreateTaskDialog(
     onCreate: (title: String, weekdayMask: Int, xp: Int) -> Unit,
 ) {
     var title by remember { mutableStateOf("") }
-    var mask by remember { mutableStateOf(0) }
-    var xp by remember { mutableStateOf(25) }
+    var mask by remember { mutableIntStateOf(0) }
+    var xp by remember { mutableIntStateOf(25) }
     var displayIndex by remember { mutableIntStateOf(TASK_XP_OPTIONS.indexOf(25)) }
     var spinning by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()

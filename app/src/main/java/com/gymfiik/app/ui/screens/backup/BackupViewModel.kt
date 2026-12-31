@@ -80,6 +80,7 @@ class BackupViewModel(
     private val application: Application,
     private val backupManager: BackupManager,
     private val backupShareStore: BackupShareStore,
+    private val settingsRepository: com.gymfiik.app.repository.SettingsRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupUiState())
@@ -195,6 +196,8 @@ class BackupViewModel(
                     // prunes stale copies before writing the new one.
                     val shareFile = backupShareStore.prepare(_state.value.suggestedFileName)
                     shareFile.writeBytes(bytes)
+                    // Marca o backup manual para o aviso de backup atrasado.
+                    settingsRepository.setLastBackupAt(System.currentTimeMillis())
                     _state.value = _state.value.copy(shareableFile = shareFile)
                 }
                 _state.value = _state.value.copy(
@@ -420,10 +423,12 @@ class BackupViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = checkNotNull(this[AndroidViewModelFactory.APPLICATION_KEY])
+                val app = application as GymFiikApplication
                 BackupViewModel(
                     application = application as Application,
-                    backupManager = (application as GymFiikApplication).container.backupManager,
-                    backupShareStore = (application as GymFiikApplication).container.backupShareStore,
+                    backupManager = app.container.backupManager,
+                    backupShareStore = app.container.backupShareStore,
+                    settingsRepository = app.container.settingsRepository,
                 )
             }
         }

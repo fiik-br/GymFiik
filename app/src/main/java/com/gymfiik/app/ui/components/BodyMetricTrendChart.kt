@@ -10,11 +10,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -33,9 +33,8 @@ fun BodyMetricTrendChart(
 ) {
     if (trend.points.isEmpty()) return
     val accent = LocalAccentColor.current
-    val chartContext = LocalContext.current
     val appLocale = LocalAppLocale.current
-    val kindLabel = chartContext.getString(
+    val kindLabel = stringResource(
         when (kind) {
             com.gymfiik.app.ui.screens.body.BodyMetricKind.WEIGHT -> R.string.metrics_weight
             com.gymfiik.app.ui.screens.body.BodyMetricKind.BODY_FAT -> R.string.metrics_body_fat
@@ -48,6 +47,11 @@ fun BodyMetricTrendChart(
             com.gymfiik.app.ui.screens.body.BodyMetricKind.RIGHT_THIGH -> R.string.metrics_right_thigh
         },
     )
+    val variationLabel = if (trend.points.size > 1) {
+        stringResource(R.string.body_trend_variation)
+    } else {
+        ""
+    }
     val current = trend.points.last().value
     val description = buildString {
         append(kindLabel)
@@ -57,7 +61,7 @@ fun BodyMetricTrendChart(
         append(kind.unit)
         if (trend.points.size > 1) {
             append(". ")
-            append(chartContext.getString(R.string.body_trend_variation))
+            append(variationLabel)
             append(' ')
             append(formatDecimalValue(trend.delta, appLocale))
             append(' ')

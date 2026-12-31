@@ -1,5 +1,6 @@
 package com.gymfiik.app.data.backup
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -33,12 +34,14 @@ class BackupPasswordVault(
         preferences.getString(WRAPPED_PASSWORD_KEY, null) != null
 
     /** Apaga a senha guardada. Não apaga os backups já gravados no Drive. */
+    @SuppressLint("UseKtx") // commit() síncrono: o retorno de sucesso é verificado.
     override fun clear() {
         check(preferences.edit().remove(WRAPPED_PASSWORD_KEY).commit()) {
             "Não foi possível remover a senha do backup automático."
         }
     }
 
+    @SuppressLint("UseKtx") // commit() síncrono: o retorno de sucesso é verificado.
     override fun setPassword(password: CharArray) {
         val envelope = cipher.wrap(password)
         val stored = Base64.encodeToString(envelope, Base64.NO_WRAP)

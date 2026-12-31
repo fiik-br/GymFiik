@@ -14,8 +14,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -156,25 +156,32 @@ fun BodyMapFigure(
 ) {
     val accent = LocalAccentColor.current
     val isFemale = sex == com.gymfiik.app.domain.model.Sex.MULHER
-    val figureContext = LocalContext.current
     val appLocale = LocalAppLocale.current
-    val chestLabel = figureContext.getString(R.string.metrics_chest)
-    val waistLabel = figureContext.getString(R.string.metrics_waist)
-    val hipsLabel = figureContext.getString(R.string.metrics_hips)
-    val leftArmLabel = figureContext.getString(R.string.metrics_left_arm)
-    val rightArmLabel = figureContext.getString(R.string.metrics_right_arm)
-    val leftThighLabel = figureContext.getString(R.string.metrics_left_thigh)
-    val rightThighLabel = figureContext.getString(R.string.metrics_right_thigh)
+    val chestLabel = stringResource(R.string.metrics_chest)
+    val waistLabel = stringResource(R.string.metrics_waist)
+    val hipsLabel = stringResource(R.string.metrics_hips)
+    val leftArmLabel = stringResource(R.string.metrics_left_arm)
+    val rightArmLabel = stringResource(R.string.metrics_right_arm)
+    val leftThighLabel = stringResource(R.string.metrics_left_thigh)
+    val rightThighLabel = stringResource(R.string.metrics_right_thigh)
+    val figureMode = stringResource(
+        if (isFemale) R.string.body_figure_female else R.string.body_figure_male,
+    )
+    val figureState = if (entry != null) {
+        stringResource(R.string.body_figure_today)
+    } else {
+        stringResource(R.string.body_figure_no_measures)
+    }
+    val figureParts = stringResource(R.string.body_figure_parts)
+    val measuredParts = listOfNotNull(
+        entry?.chestCm, entry?.waistCm, entry?.hipCm,
+        entry?.leftArmCm, entry?.rightArmCm, entry?.leftThighCm, entry?.rightThighCm,
+    ).count()
     val summary = buildString {
-        append(if (isFemale) figureContext.getString(R.string.body_figure_female) else figureContext.getString(R.string.body_figure_male))
-        entry?.let { append(figureContext.getString(R.string.body_figure_today)) } ?: append(figureContext.getString(R.string.body_figure_no_measures))
-        append(figureContext.getString(R.string.body_figure_parts))
-        append(
-            listOfNotNull(
-                entry?.chestCm, entry?.waistCm, entry?.hipCm,
-                entry?.leftArmCm, entry?.rightArmCm, entry?.leftThighCm, entry?.rightThighCm,
-            ).count(),
-        )
+        append(figureMode)
+        append(figureState)
+        append(figureParts)
+        append(measuredParts)
     }
     val fillColor = MaterialTheme.colorScheme.surface
     val outlineColor = MaterialTheme.colorScheme.onSurfaceVariant

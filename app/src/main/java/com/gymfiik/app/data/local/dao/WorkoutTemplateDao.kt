@@ -14,6 +14,9 @@ interface WorkoutTemplateDao {
     @Query("SELECT * FROM workout_templates WHERE active = 1 ORDER BY sortOrder, name")
     fun observeActiveTemplates(): Flow<List<WorkoutTemplateEntity>>
 
+    @Query("SELECT * FROM workout_templates WHERE active = 1 ORDER BY sortOrder, name")
+    suspend fun getActiveTemplates(): List<WorkoutTemplateEntity>
+
     /**
      * All templates, including archived ones. Added in Task 5: the
      * "arquivar/reativar ficha" flow needs to list archived templates

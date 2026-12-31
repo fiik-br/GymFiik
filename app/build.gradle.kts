@@ -16,18 +16,19 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "com.gymfiik.app"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.gymfiik.app"
         minSdk = 26
         targetSdk = 37
-        // APK universal travado: 32 e 64 bits de ARM (aparelhos reais) e
-        // x86/x86_64 (emuladores). Sem isto, uma dependência futura pode
-        // derrubar uma ABI em silêncio e o app quebra nesses aparelhos.
-        ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-        }
+        // ABIs definidas por build type: o release leva só ARM (aparelhos
+        // reais) para não carregar ~4,2 MB de SQLCipher só de emuladores;
+        // debug/releaseTest mantêm x86/x86_64 para rodar em emulador.
         versionCode = 29
         versionName = "0.1.28"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -64,7 +65,18 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Emuladores também precisam rodar o app de desenvolvimento.
+            ndk {
+                abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            }
+        }
         release {
+            // Só aparelhos reais: ARM 32 e 64 bits. Sem x86/x86_64, o APK
+            // publicado fica cerca de 4,2 MB menor (SQLCipher nativo).
+            ndk {
+                abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             // Instalacao final comeca sem fichas de exemplo: o usuario
@@ -92,6 +104,9 @@ android {
             // A instrumentacao exercita o fluxo com as fichas de exemplo,
             // como no debug; o artefato de producao e que sai sem elas.
             buildConfigField("boolean", "SEED_WORKOUT_TEMPLATES", "true")
+            ndk {
+                abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            }
             proguardFiles("proguard-test-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
         }
@@ -102,6 +117,13 @@ android {
     lint {
         // Erros de lint quebram o build; avisos continuam no relatório.
         abortOnError = true
+        // Heurística de plural: várias strings combinam mais de uma
+        // quantidade (ex.: contagens de backup) e os casos de um/muitos
+        // usam pares _one/_many explícitos com paridade nos 7 locales.
+        disable.add("PluralsCandidate")
+        // x86/x86_64 são removidos só do APK release de propósito para
+        // reduzir o tamanho do SQLCipher nativo (~4,2 MB); debug mantém.
+        disable.add("ChromeOsAbiSupport")
     }
 
     bundle {
@@ -160,27 +182,28 @@ androidComponents {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2025.09.00"))
-    implementation("androidx.activity:activity-compose:1.11.0")
-    implementation("androidx.biometric:biometric:1.1.0")
-    implementation("androidx.fragment:fragment:1.9.1")
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.biometric:biometric:1.4.0")
+    implementation("androidx.fragment:fragment:1.9.2")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.navigation:navigation-compose:2.9.3")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.2")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
-    implementation("androidx.room:room-runtime:2.8.0")
-    implementation("androidx.datastore:datastore-preferences:1.1.7")
+    implementation("androidx.compose.material:material-icons-core")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
-    implementation("androidx.room:room-ktx:2.8.0")
-    implementation("androidx.sqlite:sqlite:2.7.0")
-    implementation("net.zetetic:sqlcipher-android:4.19.1")
-    ksp("androidx.room:room-compiler:2.8.0")
+    implementation("androidx.room:room-ktx:2.8.5")
+    implementation("androidx.sqlite:sqlite:2.7.1")
+    implementation("net.zetetic:sqlcipher-android:4.22.0")
+    ksp("androidx.room:room-compiler:2.8.5")
     testImplementation("junit:junit:4.13.2")
     // Real org.json for JVM unit tests (runtime uses the Android built-in)
-    testImplementation("org.json:json:20260814")
+    testImplementation("org.json:json:20261213")
     androidTestImplementation("androidx.test:core:1.7.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
-    androidTestImplementation("androidx.room:room-testing:2.8.0")
+    androidTestImplementation("androidx.room:room-testing:2.8.5")
 }

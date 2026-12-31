@@ -1,5 +1,6 @@
 package com.gymfiik.app.data.local
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
@@ -51,6 +52,7 @@ class DatabaseKeyStore(
      * deleted here: the encrypted database stays exactly where it is and
      * the user can still restore a `.gfk` backup.
      */
+    @SuppressLint("UseKtx") // commit() síncrono: a chave precisa estar durável antes do banco.
     fun passphrase(): ByteArray = synchronized(LOCK) {
         val preferences = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
         val stored = preferences.getString(KEY_WRAPPED_PASSPHRASE, null)
@@ -82,6 +84,7 @@ class DatabaseKeyStore(
      * the encrypted bytes are preserved even when they can no longer be
      * opened.
      */
+    @SuppressLint("UseKtx") // commit() síncrono: o retorno de sucesso é verificado.
     fun resetKeyMaterial() = synchronized(LOCK) {
         val cleared = context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
             .edit().remove(KEY_WRAPPED_PASSPHRASE).commit()

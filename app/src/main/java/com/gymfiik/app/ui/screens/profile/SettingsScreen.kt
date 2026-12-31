@@ -1,5 +1,11 @@
 package com.gymfiik.app.ui.screens.profile
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -70,6 +77,8 @@ import com.gymfiik.app.ui.util.profileTitleLabel
 import com.gymfiik.app.ui.util.sexLabel
 import com.gymfiik.app.ui.util.themeModeLabel
 
+private enum class ReminderToggle { WORKOUT, BACKUP }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -88,6 +97,8 @@ fun SettingsScreen(
     )
     val blockScreenCapture by viewModel.blockScreenCapture.collectAsState(initialValue = false)
     val blockOnLaunch by viewModel.blockOnLaunch.collectAsState(initialValue = false)
+    val workoutRemindersEnabled by viewModel.workoutRemindersEnabled.collectAsState(initialValue = false)
+    val backupReminderEnabled by viewModel.backupReminderEnabled.collectAsState(initialValue = false)
     val displayName by viewModel.displayName.collectAsState(initialValue = "")
     val age by viewModel.age.collectAsState(initialValue = null)
     val sex by viewModel.sex.collectAsState(initialValue = Sex.UNSPECIFIED)
@@ -117,6 +128,48 @@ fun SettingsScreen(
     var showAccentPicker by remember { mutableStateOf(false) }
     var showThemeModePicker by remember { mutableStateOf(false) }
     var showLanguagePicker by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val permissionNeededMessage = stringResource(R.string.settings_notification_permission_needed)
+    var pendingReminderToggle by remember { mutableStateOf<ReminderToggle?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val kind = pendingReminderToggle
+        pendingReminderToggle = null
+        if (granted) {
+            when (kind) {
+                ReminderToggle.WORKOUT -> viewModel.setWorkoutRemindersEnabled(true)
+                ReminderToggle.BACKUP -> viewModel.setBackupReminderEnabled(true)
+                null -> Unit
+            }
+        } else {
+            Toast.makeText(context, permissionNeededMessage, Toast.LENGTH_LONG).show()
+        }
+    }
+    fun toggleReminder(kind: ReminderToggle, enabled: Boolean) {
+        if (!enabled) {
+            when (kind) {
+                ReminderToggle.WORKOUT -> viewModel.setWorkoutRemindersEnabled(false)
+                ReminderToggle.BACKUP -> viewModel.setBackupReminderEnabled(false)
+            }
+            return
+        }
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            pendingReminderToggle = kind
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            when (kind) {
+                ReminderToggle.WORKOUT -> viewModel.setWorkoutRemindersEnabled(true)
+                ReminderToggle.BACKUP -> viewModel.setBackupReminderEnabled(true)
+            }
+        }
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -301,6 +354,57 @@ fun SettingsScreen(
                             stringResource(R.string.settings_auto_backup_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            GymFiikSectionHeader(title = stringResource(R.string.settings_reminders))
+            GymFiikPanel {
+                GymFiikPanelRow {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(stringResource(R.string.settings_workout_reminders), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.settings_workout_reminders_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = workoutRemindersEnabled,
+                            onCheckedChange = { toggleReminder(ReminderToggle.WORKOUT, it) },
+                        )
+                    }
+                }
+                GymFiikPanelDivider()
+                GymFiikPanelRow {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(stringResource(R.string.settings_backup_reminder), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.settings_backup_reminder_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = backupReminderEnabled,
+                            onCheckedChange = { toggleReminder(ReminderToggle.BACKUP, it) },
                         )
                     }
                 }

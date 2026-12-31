@@ -57,6 +57,15 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     private val availableUpdateNotesKey = stringPreferencesKey("available_update_notes")
     private val availableUpdateSizeKey = longPreferencesKey("available_update_size")
 
+    private val workoutRemindersEnabledKey = booleanPreferencesKey("workout_reminders_enabled")
+    private val backupReminderEnabledKey = booleanPreferencesKey("backup_reminder_enabled")
+    private val lastBackupAtKey = longPreferencesKey("last_backup_at")
+    private val firstLaunchAtKey = longPreferencesKey("first_launch_at")
+    private val workoutReminderLastNotifiedEpochDayKey =
+        longPreferencesKey("workout_reminder_last_notified_epoch_day")
+    private val backupReminderLastNotifiedAtKey =
+        longPreferencesKey("backup_reminder_last_notified_at")
+
     val accentArgb: Flow<Int> = context.appSettingsDataStore.data
         .map { prefs -> prefs[accentKey] ?: AccentOptions.GRAFITE.argb }
 
@@ -135,6 +144,30 @@ class SettingsRepository(private val context: Context) : UpdateStore {
     /** Máscara de bits dos dias de treino (0 = não escolhida). */
     val trainingWeekdaysMask: Flow<Int> = context.appSettingsDataStore.data
         .map { prefs -> prefs[trainingWeekdaysMaskKey] ?: 0 }
+
+    /** Lembretes locais de treino nos dias da ficha (opt-in, offline). */
+    val workoutRemindersEnabled: Flow<Boolean> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[workoutRemindersEnabledKey] ?: false }
+
+    /** Aviso local quando o último backup fica atrasado (opt-in, offline). */
+    val backupReminderEnabled: Flow<Boolean> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[backupReminderEnabledKey] ?: false }
+
+    /** Momento do último backup manual salvo com sucesso; null = nunca. */
+    val lastBackupAt: Flow<Long?> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[lastBackupAtKey] }
+
+    /** Primeiro uso registrado (referência para avisar quando nunca houve backup). */
+    val firstLaunchAt: Flow<Long?> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[firstLaunchAtKey] }
+
+    /** Dia (epochDay) do último lembrete de treino exibido. */
+    val workoutReminderLastNotifiedEpochDay: Flow<Long?> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[workoutReminderLastNotifiedEpochDayKey] }
+
+    /** Momento do último aviso de backup atrasado exibido. */
+    val backupReminderLastNotifiedAt: Flow<Long?> = context.appSettingsDataStore.data
+        .map { prefs -> prefs[backupReminderLastNotifiedAtKey] }
 
     /** Última versão (versionCode) que concluiu a configuração inicial. */
     val onboardingCompletedVersion: Flow<Int> = context.appSettingsDataStore.data
@@ -285,6 +318,46 @@ class SettingsRepository(private val context: Context) : UpdateStore {
 
     suspend fun setOnboardingCompletedVersion(version: Int) {
         context.appSettingsDataStore.edit { prefs -> prefs[onboardingCompletedVersionKey] = version }
+    }
+
+    suspend fun setWorkoutRemindersEnabled(enabled: Boolean) {
+        val prefs = context.appSettingsDataStore.edit { p -> p[workoutRemindersEnabledKey] = enabled }
+        com.gymfiik.app.data.reminder.ReminderScheduler.sync(
+            context = context,
+            workoutRemindersEnabled = prefs[workoutRemindersEnabledKey] ?: false,
+            backupReminderEnabled = prefs[backupReminderEnabledKey] ?: false,
+        )
+    }
+
+    suspend fun setBackupReminderEnabled(enabled: Boolean) {
+        val prefs = context.appSettingsDataStore.edit { p -> p[backupReminderEnabledKey] = enabled }
+        com.gymfiik.app.data.reminder.ReminderScheduler.sync(
+            context = context,
+            workoutRemindersEnabled = prefs[workoutRemindersEnabledKey] ?: false,
+            backupReminderEnabled = prefs[backupReminderEnabledKey] ?: false,
+        )
+    }
+
+    suspend fun setLastBackupAt(atMillis: Long) {
+        context.appSettingsDataStore.edit { prefs -> prefs[lastBackupAtKey] = atMillis }
+    }
+
+    suspend fun ensureFirstLaunchAt(atMillis: Long) {
+        context.appSettingsDataStore.edit { prefs ->
+            if (prefs[firstLaunchAtKey] == null) prefs[firstLaunchAtKey] = atMillis
+        }
+    }
+
+    suspend fun setWorkoutReminderLastNotifiedEpochDay(epochDay: Long) {
+        context.appSettingsDataStore.edit { prefs ->
+            prefs[workoutReminderLastNotifiedEpochDayKey] = epochDay
+        }
+    }
+
+    suspend fun setBackupReminderLastNotifiedAt(atMillis: Long) {
+        context.appSettingsDataStore.edit { prefs ->
+            prefs[backupReminderLastNotifiedAtKey] = atMillis
+        }
     }
 
     suspend fun setOnboardingCompleted(completed: Boolean) {

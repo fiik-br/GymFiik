@@ -54,6 +54,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -113,7 +114,7 @@ fun OnboardingScreen(
     val accent = LocalAccentColor.current
     val scope = rememberCoroutineScope()
 
-    var stepIndex by remember { mutableStateOf(0) }
+    var stepIndex by remember { mutableIntStateOf(0) }
     var name by remember { mutableStateOf("") }
     var ageText by remember { mutableStateOf("") }
     var sex by remember { mutableStateOf(Sex.UNSPECIFIED) }

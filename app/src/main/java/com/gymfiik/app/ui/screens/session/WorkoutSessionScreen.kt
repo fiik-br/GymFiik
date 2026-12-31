@@ -54,6 +54,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.res.stringResource
 import com.gymfiik.app.R
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -64,6 +65,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import androidx.lifecycle.compose.collectAsStateWithLifecycle as collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -82,7 +84,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -129,6 +133,8 @@ fun WorkoutSessionScreen(
     val message by viewModel.message.collectAsState()
     val undoCandidate by viewModel.undoCandidate.collectAsState()
     val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val view = LocalView.current
     val snackbarHostState = remember { SnackbarHostState() }
     val setRegisteredLabel = stringResource(R.string.session_set_registered)
     val undoLabel = stringResource(R.string.session_undo)
@@ -164,12 +170,20 @@ fun WorkoutSessionScreen(
         }
     }
 
-    // Vibration when the rest reaches zero.
+    // Vibration + short beep when the rest reaches zero.
     LaunchedEffect(state.restRemainingSeconds) {
         if (state.restRemainingSeconds == 0) {
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            RestAlert.notifyDone(context)
             viewModel.reportRestDone()
         }
+    }
+
+    // Keep the screen on while a workout is running, so the rest timer
+    // stays visible between sets without the display timing out.
+    val keepScreenOn = state.ongoing != null && !state.finished
+    DisposableEffect(keepScreenOn) {
+        view.keepScreenOn = keepScreenOn
+        onDispose { view.keepScreenOn = false }
     }
 
     // A finished workout lands on the history; the session entry is
@@ -1108,7 +1122,7 @@ private fun SessionPetOverlay(
     }
 
     if (reaction != null && containerWidthPx > 0 && containerHeightPx > 0) {
-        var bubbleHeightPx by remember { mutableStateOf(0f) }
+        var bubbleHeightPx by remember { mutableFloatStateOf(0f) }
         val bubbleMaxPx = with(density) { 200.dp.toPx() }
             .coerceAtMost(containerWidthPx.toFloat())
         val bubbleX: Float

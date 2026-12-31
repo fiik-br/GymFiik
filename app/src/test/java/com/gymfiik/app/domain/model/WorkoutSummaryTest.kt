@@ -39,6 +39,16 @@ class WorkoutSummaryTest {
     }
 
     @Test
+    fun personalRecordHelperRequiresPositiveAndHigherLoad() {
+        assertTrue(isPersonalRecord(100.0, null))
+        assertTrue(isPersonalRecord(100.0, 99.5))
+        assertFalse(isPersonalRecord(100.0, 100.0))
+        assertFalse(isPersonalRecord(100.0, 100.5))
+        assertFalse(isPersonalRecord(0.0, null))
+        assertFalse(isPersonalRecord(null, null))
+    }
+
+    @Test
     fun personalRecordRequiresBeatingPreviousBest() {
         val summary = buildWorkoutSummary(
             startedAt = 0L,

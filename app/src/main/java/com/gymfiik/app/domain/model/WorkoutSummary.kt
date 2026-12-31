@@ -26,6 +26,13 @@ data class WorkoutSummary(
         if (leveledUp) "Novo nível: ${newRank.label}!" else null
 }
 
+/**
+ * A set/load counts as a personal record only when it beats a positive
+ * previous best. Ties and bodyweight sets never produce a record.
+ */
+internal fun isPersonalRecord(bestToday: Double?, previousBest: Double?): Boolean =
+    bestToday != null && bestToday > 0.0 && bestToday > (previousBest ?: 0.0)
+
 private fun grossVolumeKg(sets: List<WorkoutSet>): Double =
     sets.sumOf { it.weightKg * it.reps * (1.0 + minOf(it.reps, 20) / 100.0) }
 
@@ -61,8 +68,7 @@ internal fun buildWorkoutSummary(
     val records = exercises.mapNotNull { (name, sets) ->
         val id = exerciseIds[name] ?: return@mapNotNull null
         val bestToday = counted(sets).maxOfOrNull { it.weightKg } ?: return@mapNotNull null
-        val previousBest = previousBestByExercise[id] ?: 0.0
-        if (bestToday > previousBest && bestToday > 0.0) name else null
+        if (isPersonalRecord(bestToday, previousBestByExercise[id])) name else null
     }
     val helpedGoal = weeklySessionsBefore < weeklyGoal && allSets.isNotEmpty()
     return WorkoutSummary(
