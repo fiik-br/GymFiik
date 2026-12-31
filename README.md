@@ -5,7 +5,7 @@ fichas, execução das sessões, cargas, histórico, métricas corporais e
 evolução — tudo salvo **no próprio aparelho**, sem conta, anúncios ou
 servidor próprio.
 
-> **Versão atual:** 0.1.28 (`versionCode 29`) · **Android:** 8.0+ (API 26) ·
+> **Versão atual:** 0.1.29 (`versionCode 30`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Leia em: [Português](README.md) · [English](README.en.md)
@@ -62,7 +62,9 @@ Ele foi desenhado para ser **offline-first**:
   com **desfazer** logo após o registro e o botão **repetir última série**
   para preencher o próximo campo com os números anteriores.
 - **Descanso cronometrado** fixado na parte inferior da tela enquanto
-  você rola a lista de exercícios.
+  você rola a lista de exercícios. Ao terminar o descanso o app vibra e
+  toca um bipe curto (respeitando os modos silencioso e vibrar do
+  aparelho), e a tela fica ligada durante toda a sessão.
 - Ao finalizar, o app mostra o **tempo total** da sessão; no histórico,
   a duração fica registrada com início, fim e duração precisa.
 - **Deslizando para o lado** na aba inicial (Treinos), você alterna
@@ -85,6 +87,10 @@ Ele foi desenhado para ser **offline-first**:
 
 - Histórico completo de sessões: data/hora de início e fim, duração,
   exercícios, séries e cargas.
+- **Histórico em CSV e evolução por exercício:** exporte os treinos
+  concluídos em CSV (data, ficha, exercício, série, tipo, reps, carga,
+  RPE e observações) e acompanhe, por exercício, a carga máxima, o 1RM
+  estimado (Epley) e o selo de recorde pessoal na sessão.
 - Métricas corporais: **peso, gordura corporal %, peito, cintura,
   quadril, braço esquerdo/direito e coxa esquerda/direita**, além de
   observações, com gráfico de evolução.
@@ -133,6 +139,11 @@ saudação da tela inicial (“Olá, \<nome\>”).
   o cinza grafite.
 - **Privacidade do aparelho:** opção para bloquear capturas de tela e
   opção para pedir a credencial do aparelho ao abrir o app.
+- **Lembretes locais (0.1.29+):** em Configurações → Lembretes, receba
+  um lembrete nos dias das fichas em que você ainda não treinou e o
+  aviso de backup atrasado. Tudo é gerado no aparelho, funciona offline
+  e a permissão de notificações do Android 13+ só é pedida quando você
+  ativa.
 
 ### Backup e restauração
 
@@ -148,6 +159,9 @@ saudação da tela inicial (“Olá, \<nome\>”).
   backup automático fica guardada **cifrada com chave do Android
   Keystore** neste aparelho, só para permitir a gravação automática;
   o arquivo continua abrindo em outro aparelho com essa senha.
+- **Aviso de backup atrasado (0.1.29+):** notificação local opcional
+  quando você fica 7 dias sem um backup novo, ligada em
+  Configurações → Lembretes (offline).
 
 ### Atualizações do app (0.1.8+)
 
@@ -172,7 +186,7 @@ saudação da tela inicial (“Olá, \<nome\>”).
 | Dado | Onde fica |
 | --- | --- |
 | Fichas, sessões, séries, métricas, exercícios | Banco local Room + SQLCipher (criptografado) |
-| Preferências (tema, cor, perfil, atualizações) | DataStore privado do app |
+| Preferências (tema, cor, perfil, atualizações, lembretes) | DataStore privado do app |
 | Senha do backup automático | Cofre cifrado por chave do Android Keystore (neste aparelho) |
 | Fotos de exercícios/perfil/banner | Armazenamento interno gerenciado pelo app |
 | APK de atualização baixado | Cache temporário, removido em erro/cancelamento |
@@ -191,6 +205,7 @@ arquivo do banco geraria um banco ilegível.
 | Backup manual | Só o `.gfk` que você salva/compartilha pelo seletor do sistema |
 | Backup automático | O app escreve na pasta escolhida via SAF; quem sincroniza com o Drive é o próprio provedor |
 | Verificar/baixar atualização | Uma consulta HTTPS ao GitHub (o GitHub vê IP, user-agent com a versão e a hora); nenhum dado de treino é enviado |
+| Lembretes locais e aviso de backup | Nada sai: as notificações são geradas no próprio aparelho |
 
 ### Permissões
 
@@ -198,6 +213,8 @@ arquivo do banco geraria um banco ilegível.
 | --- | --- |
 | `INTERNET` | Apenas verificar e baixar atualizações das releases |
 | `REQUEST_INSTALL_PACKAGES` | Abrir o instalador do Android ao atualizar (a instalação sempre pede confirmação) |
+| `VIBRATE` | Vibrar no fim do descanso e no lembrete local |
+| `POST_NOTIFICATIONS` | Notificações locais opcionais (Android 13+), pedida só ao ativar lembretes |
 
 Não são declaradas permissões de armazenamento amplo, contatos ou
 localização. Fotos e pastas são escolhidas pelos seletores do sistema;
@@ -215,9 +232,6 @@ de rede permitido é somente HTTPS (sem texto claro).
 Para o modelo de ameaça completo e os controles atuais, veja
 [SECURITY.md](SECURITY.md).
 
-> Observação: a seção “resumo” do `SECURITY.md` ainda descreve a era
-> “sem `INTERNET`”; a partir da 0.1.8 a única exceção é a verificação
-> de atualizações descrita neste README.
 
 ## Instalação
 
@@ -236,11 +250,12 @@ Requisitos: Android 8.0 (API 26) ou superior.
 ### Compatibilidade
 
 - **Android:** do 8.0 (API 26) até as versões mais recentes — o app é
-  compilado e tem como alvo a API 37.
-- **Arquiteturas (32 e 64 bits):** o APK de release é **universal** e
-  traz bibliotecas nativas (incl. SQLCipher) para `armeabi-v7a` (ARM
-  32 bits), `arm64-v8a` (ARM 64 bits — aparelhos atuais), `x86` e
-  `x86_64` (emuladores). Um único APK instala em qualquer um deles.
+  compilado e tem como alvo a API 37 (compileSdk 37.2).
+- **Arquiteturas (ARM 32 e 64 bits):** o APK de release traz
+  bibliotecas nativas (incl. SQLCipher) somente para `armeabi-v7a`
+  (ARM 32 bits) e `arm64-v8a` (ARM 64 bits — aparelhos atuais), o que
+  deixa o APK cerca de 4,2 MB menor. Emuladores `x86`/`x86_64` usam os
+  builds de debug e de teste, que mantêm as quatro ABIs.
 - **Páginas de 16 KB:** as bibliotecas nativas são empacotadas sem
   compressão e alinhadas a 16 KB, como exigem aparelhos recentes com
   páginas de memória de 16 KB.
@@ -352,7 +367,7 @@ gh release create v<VERSÃO> ~/Downloads/GymFiik-<VERSÃO>-release.apk \
 ### Pré-requisitos
 
 - JDK usado pelo wrapper do projeto e Android SDK com a plataforma
-  correspondente ao `compileSdk` (atualmente 37); aponte
+  correspondente ao `compileSdk` (atualmente 37.2); aponte
   `ANDROID_HOME` para o SDK ou crie `local.properties` com `sdk.dir`.
 ### Comandos
 
@@ -389,8 +404,8 @@ de assinatura. Nesse caso, desinstale o app antes de rodar
 ### Stack principal
 
 - Kotlin + Jetpack Compose (Material 3), Navigation Compose
-- Room 2.8 + SQLCipher 4.19.1, DataStore Preferences
-- WorkManager 2.12 (backup automático), AndroidX Biometric (bloqueio de entrada)
+- Room 2.8 + SQLCipher 4.22.0, DataStore Preferences
+- WorkManager 2.12 (backup automático e lembretes locais), AndroidX Biometric (bloqueio de entrada)
 - Sem biblioteca de rede: a checagem de atualizações usa
   `HttpURLConnection` da plataforma
 
@@ -443,6 +458,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.26 | Tipos de série (Aquecimento, Principal, Back-off, Falha); opção de contabilizar aquecimento no ranking; pet da sessão arrastável com posição salva e balão de fala |
 | 0.1.27 | Pet da sessão com mais reações (tipo de série, primeira série, marcos, descanso e toque) e balão de fala mais duradouro |
 | 0.1.28 | Avisos e rótulos restantes localizados nos 7 idiomas; exportação de métricas em CSV com confirmação, erro e estado vazio; correções de digitação e aviso de descanso único |
+| 0.1.29 | Histórico em CSV; evolução por exercício com carga máxima, 1RM estimado e recorde pessoal; lembretes locais de treino e aviso de backup atrasado; vibração/som no descanso e tela ligada; APK de release só ARM; CI, lint e dependências em dia |
 
 ## Limitações conhecidas
 

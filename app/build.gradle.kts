@@ -29,8 +29,8 @@ android {
         // ABIs definidas por build type: o release leva só ARM (aparelhos
         // reais) para não carregar ~4,2 MB de SQLCipher só de emuladores;
         // debug/releaseTest mantêm x86/x86_64 para rodar em emulador.
-        versionCode = 29
-        versionName = "0.1.28"
+        versionCode = 30
+        versionName = "0.1.29"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Debug e testes ganham as fichas de exemplo; o release comeca
         // limpo, apenas com o catalogo de exercicios. O valor e trocado

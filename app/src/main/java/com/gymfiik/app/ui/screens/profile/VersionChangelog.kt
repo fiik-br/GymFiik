@@ -14,6 +14,23 @@ internal data class VersionChangelogEntry(
 
 internal val VERSION_CHANGELOG: List<VersionChangelogEntry> = listOf(
     VersionChangelogEntry(
+        version = "0.1.29",
+        highlight = "Histórico em CSV, evolução e lembretes locais",
+        newItems = listOf(
+            "Histórico: exportação de todos os treinos concluídos em CSV, com data, ficha, exercício, série, tipo, reps, carga, RPE e observações",
+            "Evolução por exercício no Histórico com carga máxima, 1RM estimado (Epley) e selo de recorde pessoal na sessão",
+            "Lembretes locais de treino nos dias das fichas e aviso quando você fica 7 dias sem um backup novo, ligados em Configurações (funcionam offline)",
+            "Alerta de descanso com vibração e som ao terminar, e tela sempre ligada durante a sessão",
+            "APK de release só com arquiteturas ARM (armeabi-v7a e arm64-v8a), cerca de 4,5 MB menor; debug e testes mantêm x86/x86_64",
+            "CI no GitHub Actions rodando testes unitários e lintRelease em push e pull request",
+        ),
+        fixItems = listOf(
+            "Lint zerado em erros e avisos e recursos/strings não usados removidos dos 7 idiomas",
+            "Dependências atualizadas (Compose BOM 2026.12.00, Room 2.8.5, SQLCipher 4.22.0, Gradle 9.9.4), SECURITY.md e documentação de releases em dia",
+        ),
+    ),
+
+    VersionChangelogEntry(
         version = "0.1.28",
         highlight = "Textos traduzidos e CSV mais claro",
         newItems = listOf(

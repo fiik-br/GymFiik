@@ -9,7 +9,7 @@ class VersionChangelogTest {
 
     @Test
     fun entriesAreOrderedNewestFirstWithCurrentOnTop() {
-        assertEquals("0.1.28", VERSION_CHANGELOG.first().version)
+        assertEquals("0.1.29", VERSION_CHANGELOG.first().version)
         assertEquals("0.1.0", VERSION_CHANGELOG.last().version)
         assertTrue(VERSION_CHANGELOG.all { it.highlight.isNotBlank() })
         assertTrue(
@@ -32,5 +32,9 @@ class VersionChangelogTest {
         assertTrue("FORJA" in byVersion.getValue("0.1.4").highlight)
         assertTrue(byVersion.getValue("0.1.28").newItems.any { "idioma escolhido" in it })
         assertTrue(byVersion.getValue("0.1.28").newItems.any { "CSV" in it })
+        assertTrue(byVersion.getValue("0.1.29").newItems.any { "Histórico" in it && "CSV" in it })
+        assertTrue(byVersion.getValue("0.1.29").newItems.any { "1RM estimado" in it })
+        assertTrue(byVersion.getValue("0.1.29").newItems.any { "Lembretes locais" in it })
+        assertTrue(byVersion.getValue("0.1.29").newItems.any { "tela sempre ligada" in it })
     }
 }

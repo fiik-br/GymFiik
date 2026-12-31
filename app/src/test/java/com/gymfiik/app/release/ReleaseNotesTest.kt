@@ -38,10 +38,11 @@ class ReleaseNotesTest {
     }
 
     @Test
-    fun currentNotesDescribe0128() {
+    fun currentNotesDescribe0129() {
         assertEquals(3, CURRENT_RELEASE_NOTES.size)
-        assertTrue(CURRENT_RELEASE_NOTES.any { "idioma escolhido" in it })
         assertTrue(CURRENT_RELEASE_NOTES.any { "CSV" in it })
-        assertTrue(CURRENT_RELEASE_NOTES.any { "descanso concluído" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "1RM estimado" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "Lembretes locais" in it })
+        assertTrue(CURRENT_RELEASE_NOTES.any { "vibra e toca" in it })
     }
 }

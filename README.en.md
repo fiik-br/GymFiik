@@ -5,7 +5,7 @@ routines, session execution, loads, history, body metrics and progress —
 everything stored **on the device itself**, with no account, ads or
 own server.
 
-> **Current version:** 0.1.28 (`versionCode 29`) · **Android:** 8.0+ (API 26) ·
+> **Current version:** 0.1.29 (`versionCode 30`) · **Android:** 8.0+ (API 26) ·
 > **Stack:** Kotlin, Jetpack Compose, Room/SQLCipher, DataStore, WorkManager
 
 Read in: [English](README.en.md) · [Português](README.md)
@@ -66,7 +66,9 @@ It is designed to be **offline-first**:
   right after logging and a **repeat last set** button to prefill the
   next field with the previous numbers.
 - **Timed rest** pinned to the bottom of the screen while you scroll
-  the exercise list.
+  the exercise list. When rest ends the app vibrates and plays a short
+  beep (respecting the device's silent and vibrate modes), and the
+  screen stays on for the whole session.
 - On finish, the app shows the session's **total time**; in history,
   the duration is recorded with start, end and precise duration.
 - **Swiping sideways** on the home (Workouts) tab switches between
@@ -89,6 +91,10 @@ It is designed to be **offline-first**:
 
 - Full session history: start/end date and time, duration, exercises,
   sets and loads.
+- **History CSV and per-exercise progress:** export finished workouts
+  to CSV (date, routine, exercise, set, type, reps, load, RPE and
+  notes) and follow, per exercise, max load, estimated 1RM (Epley) and
+  a personal-record badge for the session.
 - Body metrics: **weight, body-fat %, chest, waist, hips, left/right
   arm and left/right thigh**, plus notes, with a progress chart.
 - **Body figure** with **male and female** versions, following the sex
@@ -137,6 +143,11 @@ sections of the app. The name appears in the home greeting
   default is graphite gray.
 - **Device privacy:** option to block screenshots and option to
   require the device credential when opening the app.
+- **Local reminders (0.1.29+):** in Settings → Reminders, get a
+  reminder on routine days when you have not worked out yet and an
+  overdue-backup notice. Everything is generated on the device, works
+  offline, and the Android 13+ notification permission is requested
+  only when you turn it on.
 
 ### Backup and restore
 
@@ -152,6 +163,9 @@ sections of the app. The name appears in the home greeting
   automatic-backup password is kept **encrypted with an Android
   Keystore key** on this device, only to allow automatic writing; the
   file still opens on another device with that password.
+- **Overdue-backup notice (0.1.29+):** optional local notification
+  when you go 7 days without a new backup, enabled in
+  Settings → Reminders (offline).
 
 ### App updates (0.1.8+)
 
@@ -176,7 +190,7 @@ sections of the app. The name appears in the home greeting
 | Data | Where it lives |
 | --- | --- |
 | Routines, sessions, sets, metrics, exercises | Local Room + SQLCipher database (encrypted) |
-| Preferences (theme, color, profile, updates) | Private app DataStore |
+| Preferences (theme, color, profile, updates, reminders) | Private app DataStore |
 | Automatic-backup password | Vault encrypted by an Android Keystore key (on this device) |
 | Exercise/profile/banner photos | App-managed internal storage |
 | Downloaded update APK | Temporary cache, removed on error/cancellation |
@@ -195,6 +209,7 @@ database file would produce an unreadable database.
 | Manual backup | Only the `.gfk` you save/share through the system picker |
 | Automatic backup | The app writes to the chosen folder via SAF; the provider (e.g. Google Drive) syncs it |
 | Checking/downloading an update | One HTTPS request to GitHub (GitHub sees IP, user-agent with the version, and time); no workout data is sent |
+| Local reminders and backup notice | Nothing leaves: notifications are generated on the device itself |
 
 ### Permissions
 
@@ -202,6 +217,8 @@ database file would produce an unreadable database.
 | --- | --- |
 | `INTERNET` | Only to check and download release updates |
 | `REQUEST_INSTALL_PACKAGES` | Open the Android installer when updating (installation always asks for confirmation) |
+| `VIBRATE` | Vibrate when rest ends and on local reminders |
+| `POST_NOTIFICATIONS` | Optional local notifications (Android 13+), requested only when enabling reminders |
 
 No broad storage, contacts or location permissions are declared.
 Photos and folders are chosen through system pickers; exercise photo
@@ -220,9 +237,6 @@ HTTPS only (no cleartext).
 For the full threat model and current controls, see
 [SECURITY.md](SECURITY.md).
 
-> Note: the “summary” section of `SECURITY.md` still describes the
-> “no `INTERNET`” era; from 0.1.8 on, the only exception is the update
-> check described in this README.
 
 ## Installation
 
@@ -241,11 +255,12 @@ Requirements: Android 8.0 (API 26) or newer.
 ### Compatibility
 
 - **Android:** from 8.0 (API 26) to the newest releases — the app is
-  compiled against and targets API 37.
-- **Architectures (32 and 64 bits):** the release APK is **universal**
-  and ships native libraries (incl. SQLCipher) for `armeabi-v7a` (ARM
-  32-bit), `arm64-v8a` (ARM 64-bit — current devices), `x86` and
-  `x86_64` (emulators). A single APK installs on any of them.
+  compiled against and targets API 37 (compileSdk 37.2).
+- **Architectures (32-bit and 64-bit ARM):** the release APK ships
+  native libraries (incl. SQLCipher) only for `armeabi-v7a` (ARM
+  32-bit) and `arm64-v8a` (ARM 64-bit — current devices), making the
+  APK about 4.2 MB smaller. `x86`/`x86_64` emulators use the debug and
+  test builds, which keep all four ABIs.
 - **16 KB pages:** native libraries are packaged uncompressed and
   aligned to 16 KB, as required by recent devices with 16 KB memory
   pages.
@@ -362,7 +377,7 @@ gh release create v<VERSION> ~/Downloads/GymFiik-<VERSION>-release.apk \
 ### Prerequisites
 
 - JDK used by the project wrapper and the Android SDK platform
-  matching `compileSdk` (currently 37); point `ANDROID_HOME` to the
+  matching `compileSdk` (currently 37.2); point `ANDROID_HOME` to the
   SDK or create `local.properties` with `sdk.dir`.
 
 ### Commands
@@ -400,8 +415,8 @@ mismatch. In that case, uninstall the app before running
 ### Main stack
 
 - Kotlin + Jetpack Compose (Material 3), Navigation Compose
-- Room 2.8 + SQLCipher 4.19.1, DataStore Preferences
-- WorkManager 2.12 (automatic backup), AndroidX Biometric (app lock)
+- Room 2.8 + SQLCipher 4.22.0, DataStore Preferences
+- WorkManager 2.12 (automatic backup and local reminders), AndroidX Biometric (app lock)
 - No networking library: the update check uses the platform's
   `HttpURLConnection`
 
@@ -454,6 +469,7 @@ app/src/main/java/com/gymfiik/app/
 | 0.1.26 | Set types (Warm-up, Working, Back-off, Failure); option to count warm-up sets toward ranking; draggable session pet with saved position and speech bubble |
 | 0.1.27 | Session pet with more reactions (set type, first set, milestones, rest and tap) and longer-lasting speech bubble |
 | 0.1.28 | Remaining notices and labels localized in all 7 languages; CSV metrics export with success, error and empty-state feedback; typo fixes and single rest-done notice |
+| 0.1.29 | History CSV; per-exercise progress with max load, estimated 1RM and personal record; local workout reminders and overdue-backup notice; rest vibration/sound and screen stays on; release APK ARM-only; CI, lint and dependencies up to date |
 
 ## Known limitations
 
